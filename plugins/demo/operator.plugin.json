@@ -1,0 +1,24 @@
+{
+  "id": "demo",
+  "name": "Demo",
+  "version": "1.0.0",
+  "contract": 1,
+  "main": "index.js",
+  "contributes": [
+    { "kind": "agent", "id": "demo", "name": "Demo agent", "sigil": "D", "glyphs": "ﾃﾞﾓ01" },
+    {
+      "kind": "platform",
+      "id": "demo/cli",
+      "agent": "demo",
+      "surface": "cli",
+      "name": "Demo CLI",
+      "settings": [
+        { "key": "titlePrefix", "label": "Title prefix", "help": "Put in front of every invented title.", "type": "text" },
+        { "key": "quiet", "label": "Quiet", "help": "No session is running.", "type": "toggle", "default": false },
+        { "key": "folder", "label": "Unused folder", "help": "Shows how a folder setting looks.", "type": "folder" }
+      ]
+    },
+    { "kind": "platform", "id": "demo/desktop", "agent": "demo", "surface": "desktop", "name": "Demo desktop" }
+  ],
+  "access": { "reads": [], "writes": [], "network": [] }
+}

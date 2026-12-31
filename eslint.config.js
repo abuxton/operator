@@ -12,7 +12,8 @@ const layer = (dir, forbidden, packages = []) => ({
     'no-restricted-imports': ['error', {
       paths: packages.map((name) => ({ name, message: `${dir}/ must not depend on ${name}.` })),
       patterns: [{
-        group: forbidden.map((other) => `**/${other}/**`),
+        // Only from the top folder: electron/ has a plugins folder of its own.
+        regex: `^(\\.\\./)+(${forbidden.join('|')})/`,
         message: `${dir}/ must not import from ${forbidden.join('/, ')}/. Shared code belongs in core/.`,
       }],
     }],
