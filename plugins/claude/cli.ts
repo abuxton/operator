@@ -1,0 +1,175 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, ThreadRecord } from '../../core/contract'
+import { fileFingerprint, forEachLine, isPidAlive, liveClaudeSessionIds, mapWithConcurrency, type Fingerprint } from './lib/files'
+import { listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, type ForEachLine, type ParsedClaudeSession } from './lib/transcripts'
+
+const AT_ONCE = 8
+const IDLE_FOR = 10 * 60_000
+/** A thread counts as running for this long after it last did something. */
+const BUSY_FOR = 60_000
+const MAX_SUBAGENTS = 20
+/** The list is sent to the window whole, so a pasted file must not travel with it. `detail` has every prompt in full. */
+const MAX_LAST_PROMPT = 2000
+
+interface Options {
+  /** Claude Code's data folder. */
+  dir: string
+  log: PluginContext['log']
+  readLines?: ForEachLine
+}
+type Status = SessionRecord['status']
+/** What a transcript says that doesn't depend on the time of day. Null when there is nothing in it to show. */
+type Facts = { record: Omit<SessionRecord, 'status' | 'threads'>; activity: ParsedClaudeSession['activity'] } | null
+
+/** Claude Code sessions, from the transcripts it keeps. Reads only. */
+export function createCli({ dir, log, readLines = forEachLine }: Options) {
+  const projects = path.join(dir, 'projects')
+  const read = new Map<string, Fingerprint & { facts: Facts }>()
+  const unreadable = new Set<string>()
+  const agentTypes = new Map<string, string>()
+
+  /** The transcript as it is now, read again only if it changed. Undefined when it can't be read. */
+  async function factsOf(id: string, file: string): Promise<Facts | undefined> {
+    const now = await fileFingerprint(file)
+    if (!now) return undefined
+    const known = read.get(file)
+    if (known && known.size === now.size && known.mtimeMs === now.mtimeMs) return known.facts
+    const parsed = await parseClaudeTranscript(file, id, readLines)
+    if (!parsed) {
+      if (!unreadable.has(file)) log('warn', `Could not read ${file}`)
+      unreadable.add(file)
+      return known?.facts
+    }
+    unreadable.delete(file)
+    const facts = toFacts(parsed, now.mtimeMs)
+    read.set(file, { ...now, facts })
+    return facts
+  }
+
+  async function subagentThreads(transcript: string, running: boolean): Promise<ThreadRecord[]> {
+    const folder = path.join(transcript.replace(/\.jsonl$/, ''), 'subagents')
+    const names = await fs.promises.readdir(folder).catch(() => [])
+    const found = await Promise.all(names.filter((name) => /^agent-.+\.jsonl$/.test(name)).map(async (name) => {
+      const file = path.join(folder, name)
+      return { name, file, changed: (await fileFingerprint(file))?.mtimeMs ?? 0 }
+    }))
+    found.sort((a, b) => b.changed - a.changed)
+    return Promise.all(found.slice(0, MAX_SUBAGENTS).map(async ({ name, file, changed }) => ({
+      id: name.slice(0, -'.jsonl'.length),
+      kind: 'subagent' as const,
+      label: await agentType(file),
+      running: running && Date.now() - changed < BUSY_FOR,
+      lastAt: new Date(changed).toISOString(),
+    })))
+  }
+
+  async function agentType(transcript: string): Promise<string> {
+    const known = agentTypes.get(transcript)
+    if (known) return known
+    try {
+      const meta = JSON.parse(await fs.promises.readFile(transcript.replace(/\.jsonl$/, '.meta.json'), 'utf8'))
+      if (typeof meta?.agentType === 'string' && meta.agentType) {
+        agentTypes.set(transcript, meta.agentType)
+        return meta.agentType
+      }
+    } catch { /* it has no description, or not yet */ }
+    return 'Subagent'
+  }
+
+  /** A session's transcript. The one changed last, if two project folders have it. */
+  async function find(id: string): Promise<string | undefined> {
+    const files = (await listClaudeTranscripts(projects)).filter((transcript) => transcript.id === id).map(({ file }) => file)
+    if (files.length < 2) return files[0]
+    const changed = await Promise.all(files.map(async (file) => (await fileFingerprint(file))?.mtimeMs ?? 0))
+    return files[changed.indexOf(Math.max(...changed))]
+  }
+
+  return {
+    async detect() {
+      const found = await fs.promises.stat(projects).then((stat) => stat.isDirectory(), () => false)
+      return found ? { available: true } : { available: false, reason: `No Claude Code data at ${dir}` }
+    },
+
+    async scan() {
+      const transcripts = await listClaudeTranscripts(projects)
+      const live = await liveClaudeSessionIds(path.join(dir, 'sessions'), isPidAlive)
+      const here = new Set(transcripts.map(({ file }) => file))
+      for (const file of read.keys()) if (!here.has(file)) read.delete(file)
+
+      const records = await mapWithConcurrency(transcripts, AT_ONCE, async ({ id, file }): Promise<SessionRecord | null> => {
+        const facts = await factsOf(id, file)
+        if (!facts) return null
+        const { record, activity } = facts
+        const status: Status = !live ? 'unknown' : live.has(id) ? 'running'
+          : Date.now() - Date.parse(record.updatedAt) < IDLE_FOR ? 'idle' : 'ended'
+        const running = status === 'running'
+        const threads = [...activityThreads(activity, running), ...await subagentThreads(file, running)]
+        return { ...record, status, threads }
+      })
+      const latest = new Map<string, SessionRecord>()
+      for (const record of records) {
+        const other = record && latest.get(record.nativeId)
+        if (record && (!other || other.updatedAt < record.updatedAt)) latest.set(record.nativeId, record)
+      }
+      return [...latest.values()]
+    },
+
+    async detail(id: string): Promise<SessionDetail | null> {
+      const file = await find(id)
+      if (!file) return null
+      const [parsed, subagents] = await Promise.all([parseClaudeTranscript(file, id, readLines), parseClaudeSubagents(file, readLines)])
+      if (!parsed) throw new Error('This transcript could not be read.')
+      const { userMessages, tokenHistory, compactions, filesModified } = parsed
+      return { userMessages, tokenHistory, compactions, filesModified, subagents }
+    },
+
+    async revealRoots(id: string) {
+      const file = await find(id)
+      if (!file) return []
+      const cwd = (await factsOf(id, file))?.record.cwd
+      return [...(cwd ? [cwd] : []), path.dirname(file)]
+    },
+  } satisfies PlatformRuntime
+}
+
+function toFacts(parsed: ParsedClaudeSession, changed: number): Facts {
+  const { id, userMessages, peakTokens, activity } = parsed
+  // Some hold only settings, such as a start that was given up.
+  if (!userMessages.length && !peakTokens) return null
+  const written = parsed.updatedAt ? Date.parse(parsed.updatedAt) : 0
+  const lastPrompt = parsed.lastPrompt ?? userMessages.at(-1)?.content
+  return {
+    activity,
+    record: {
+      nativeId: id,
+      title: parsed.title,
+      cwd: parsed.cwd || undefined,
+      branch: parsed.branch,
+      createdAt: parsed.createdAt ?? new Date(changed).toISOString(),
+      updatedAt: new Date(Math.max(written, changed)).toISOString(),
+      kind: parsed.agentTypes.some((type) => /review/i.test(type)) ? 'review' : 'coding',
+      lastPrompt: lastPrompt && lastPrompt.length > MAX_LAST_PROMPT ? `${lastPrompt.slice(0, MAX_LAST_PROMPT)}…` : lastPrompt,
+      promptCount: userMessages.length,
+      toolsUsed: parsed.toolsUsed,
+      agentTypes: parsed.agentTypes,
+      models: parsed.models,
+      agentVersion: parsed.claudeVersion,
+      ...(peakTokens
+        ? { context: { peak: peakTokens, initial: parsed.initialTokens, window: parsed.contextWindow, estimated: parsed.contextWindowEstimated } }
+        : { contextMissing: 'not-recorded' as const }),
+      usage: parsed.cost,
+      daily: parsed.daily,
+    },
+  }
+}
+
+function activityThreads({ tools, files, skills }: ParsedClaudeSession['activity'], running: boolean): ThreadRecord[] {
+  const thread = (id: string, kind: ThreadRecord['kind'], label: string, { count, lastAt }: { count: number; lastAt?: string }) =>
+    ({ id, kind, label, running: running && lastAt !== undefined && Date.now() - Date.parse(lastAt) < BUSY_FOR, count, lastAt })
+  return [
+    ...(tools.count ? [thread('tools', 'tools', 'Tools', tools)] : []),
+    ...(files.count ? [thread('files', 'files', 'Files', files)] : []),
+    ...skills.map((skill) => thread(`skill:${skill.name}`, 'skill', skill.name, skill)),
+  ]
+}
