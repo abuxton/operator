@@ -4,6 +4,7 @@ import {
   type PlatformArgs, type PlatformContribution, type PlatformMethod, type PlatformResult, type Port, type SettingValues,
 } from '../../core/contract'
 import type { LogLine, PluginStatus } from '../../core/plugins'
+import { systemNames } from '../../core/support'
 import type { PluginPackage } from './discover'
 import { createRpcClient, RpcTimeout, type RpcClient } from './rpc'
 
@@ -42,7 +43,6 @@ const RESTART_AFTER = [1_000, 5_000, 30_000]
 const CRASH_WINDOW = 10 * 60_000
 const LOG_LINES = 200
 const EXIT_LIMIT = 1_000
-const SYSTEMS: Record<string, string> = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }
 const timeLimit = (method: string) =>
   (method === 'scan' || method === 'annotate' ? 60_000 : method === 'dispose' ? EXIT_LIMIT : 10_000)
 
@@ -230,10 +230,7 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
 
   function platformState(entry: Entry, platform: PlatformContribution): Pick<PluginStatus, 'state' | 'reason' | 'problem'> {
     if (!isOn(platform)) return { state: 'disabled' }
-    if (!supported(platform)) {
-      const systems = platform.os!.map((os) => SYSTEMS[os]).join(' and ')
-      return { state: 'unavailable', problem: 'wrong-os', reason: `Works on ${systems} only` }
-    }
+    if (!supported(platform)) return { state: 'unavailable', problem: 'wrong-os', reason: `Works on ${systemNames(platform.os!)} only` }
     if (entry.phase === 'failed') return { state: 'failed', reason: entry.error }
     const found = entry.found.get(platform.id)
     if (entry.phase !== 'up' || !found) {

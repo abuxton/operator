@@ -1,0 +1,88 @@
+[
+  {
+    "id": "claude/desktop",
+    "name": "Claude desktop",
+    "status": "planned",
+    "why": "Its project names and chat labels are being added.",
+    "instead": "Coding sessions started in the desktop app already show, with those of Claude Code.",
+    "looksFor": ["~/Library/Application Support/Claude"]
+  },
+  {
+    "id": "ollama/desktop",
+    "name": "Ollama app",
+    "status": "planned",
+    "why": "Its chats will show without token counts, because the app doesn't record any.",
+    "looksFor": ["~/Library/Application Support/Ollama", "~/AppData/Local/Ollama"]
+  },
+  {
+    "id": "ollama/cli",
+    "name": "Ollama in a terminal (ollama run)",
+    "status": "planned",
+    "why": "It will show only while it runs, because Ollama keeps no record of these chats.",
+    "looksFor": ["~/.ollama"]
+  },
+  {
+    "id": "apfel/server",
+    "name": "Apple's on-device model, through the apfel server",
+    "status": "planned",
+    "why": "Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither.",
+    "looksFor": ["/opt/homebrew/bin/apfel"]
+  },
+  {
+    "id": "apfel/cli",
+    "name": "Apple's on-device model, in an apfel chat",
+    "status": "planned",
+    "why": "It will show only while it runs, because apfel saves no chats.",
+    "looksFor": ["/opt/homebrew/bin/apfel"]
+  },
+  {
+    "id": "apfel/one-off",
+    "name": "Apple's on-device model, one-off apfel prompts",
+    "status": "cannot",
+    "why": "They finish in seconds and leave no record.",
+    "instead": "Use the apfel server once Operator can watch it. It keeps a log.",
+    "checked": "2026-12-31"
+  },
+  {
+    "id": "claude/cloud",
+    "name": "Claude Code in the cloud",
+    "status": "planned",
+    "why": "It comes after the first version. Anthropic documents no way yet for a program to list your own cloud sessions.",
+    "instead": "See them at claude.ai/code."
+  },
+  {
+    "id": "fm/cli",
+    "name": "Apple's fm tool",
+    "status": "planned",
+    "why": "It comes after the first version. It saves chats, but the format still needs checking.",
+    "looksFor": ["~/.fm"]
+  },
+  {
+    "id": "codex",
+    "name": "Codex CLI",
+    "status": "not-yet",
+    "why": "Nobody has checked what Operator could read from it.",
+    "looksFor": ["~/.codex"]
+  },
+  {
+    "id": "gemini",
+    "name": "Gemini CLI",
+    "status": "not-yet",
+    "why": "Nobody has checked what Operator could read from it.",
+    "looksFor": ["~/.gemini"]
+  },
+  {
+    "id": "cursor",
+    "name": "Cursor",
+    "status": "not-yet",
+    "why": "Nobody has checked what Operator could read from it.",
+    "looksFor": ["~/.cursor"]
+  },
+  {
+    "id": "opencode",
+    "name": "OpenCode",
+    "status": "not-yet",
+    "why": "Nobody has checked what Operator could read from it.",
+    "looksFor": ["~/.local/share/opencode"]
+  }
+]
