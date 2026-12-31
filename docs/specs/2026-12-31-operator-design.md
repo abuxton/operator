@@ -503,6 +503,16 @@ Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket ye
 - Colour is never the only signal.
 - Rain draws at 30 frames per second at most, stops when the window is hidden, and has a median frame cost under 4 ms at 1440×900 on a 2× display, on an Apple silicon Mac. Each wall is its own window with the same budget.
 
+### 5.8 Easter eggs
+
+adam asked for three **[adam]**: something when you type or say that you need guns, lots of them; something with a red pill and a blue pill; and a white rabbit. They come after the live rain and don't hold up v1 **[call]**. Ticket 17 has the detail.
+
+They are nods to the film, not copies: our own drawings, movement and words, and no restaged scenes, for the same reason as the load sounds. adam agreed what each one does **[adam]**. The details are **[call]**:
+
+- **The phrase:** the rain lets go of its characters and they pile up as ASCII equipment, from foam-dart blasters to rubber ducks, until the window is full. Saying it aloud waits for voice control.
+- **Two fuses, for the red and blue pills:** our own design, amber and violet, because the pills are a prop from the film. Amber shows every label and detail at once. Violet swaps the rain for a calm one made of sample data, marked as such, but never hides an error.
+- **White rabbit:** now and then it hops through the rain to a session worth a look. Follow it to open that session.
+
 ## 6. Failure behaviour
 
 | Situation | What the person sees |
