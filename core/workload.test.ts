@@ -19,12 +19,24 @@ const thread = (kind: ThreadRecord['kind'], id: string, over: Partial<ThreadReco
 const busy = [thread('skill', 's'), thread('subagent', 'a'), thread('files', 'files'), thread('subagent', 'b', { lastAt: ago(1000) }), thread('tools', 'tools')]
 const groups = (sessions: Session[], windowHours = 24) => toGroups(sessions, NOW, { windowHours })
 const streams = (over: Partial<Session>) => groups([session('one', over)])[0].streams
+/** Without those that only say what the session is about. */
+const working = (over: Partial<Session>) => streams(over).filter(({ kind }) => kind !== 'about')
 
 describe('which streams a session has', () => {
   it('has the conversation, tools, files, subagents and skills, in that order', () => {
     expect(streams({ threads: busy }).map(({ id }) => id)).toEqual(['main', 'tools:tools', 'files:files', 'subagent:a', 'subagent:b', 'skill:s'])
-    expect(streams({ threads: busy, status: 'ended' }).map(({ id }) => id)).toEqual(['main'])
-    expect(streams({}).map(({ id }) => id)).toEqual(['main'])
+      })
+
+  it('has at least 3, filled up with what the session is about', () => {
+    const labels = (over: Partial<Session>) => streams(over).map(({ label }) => label)
+    const about = { repository: 'demo/tide-api', branch: 'main', models: ['m1'], promptCount: 7 }
+    expect(labels(about)).toEqual(['one', 'demo/tide-api', 'main'])
+    expect(labels({ ...about, status: 'ended', threads: busy })).toEqual(['one', 'demo/tide-api', 'main'])
+    expect(labels({ ...about, threads: [thread('tools', 'tools')] })).toEqual(['one', 'tools 3', 'demo/tide-api'])
+    expect(labels({ cwd: '/work/harbour-web/' })).toEqual(['one', 'harbour-web', '1 prompt'])
+    expect(labels({ cwd: 'C:\\work\\harbour-web', promptCount: 2, models: ['m1'] })).toEqual(['one', 'harbour-web', 'm1'])
+    expect(labels({ promptCount: 2 })).toEqual(['one', '2 prompts', 'running'])
+    expect(streams(about)[1]).toMatchObject({ id: 'about:project', kind: 'about', link: { to: 'session', key: 'one' } })
   })
 
   it('keeps the 5 most recent of its subagents and skills', () => {
@@ -37,10 +49,10 @@ describe('which streams a session has', () => {
   })
 
   it('keeps a finished subagent for 10 minutes', () => {
-    const finished = (minutes: number) => streams({ threads: [thread('subagent', 'a', { running: false, lastAt: ago(minutes * MINUTE) })] })
+    const finished = (minutes: number) => working({ threads: [thread('subagent', 'a', { running: false, lastAt: ago(minutes * MINUTE) })] })
     expect(finished(9)).toHaveLength(2)
     expect(finished(11)).toHaveLength(1)
-    expect(streams({ threads: [thread('subagent', 'a', { lastAt: ago(HOUR) })] })).toHaveLength(2)
+    expect(working({ threads: [thread('subagent', 'a', { lastAt: ago(HOUR) })] })).toHaveLength(2)
   })
 
   it('links each stream to its part of the session', () => {
@@ -68,14 +80,15 @@ describe('which sessions fall', () => {
 })
 
 describe('how a stream falls', () => {
-  it('is fast while it works, and still when it has ended or is stale', () => {
-    const speeds = (over: Partial<Session>) => streams(over).map(({ speed }) => speed)
+  it('is fast while it works, and slowest when it has ended or is stale, but never still', () => {
+    const speeds = (over: Partial<Session>) => working(over).map(({ speed }) => speed)
     expect(speeds({ threads: busy })).toEqual([1, 1, 1, 1, 1, 1])
     const old = busy.map((each) => ({ ...each, running: false, lastAt: ago(2 * MINUTE) }))
     expect(speeds({ status: 'idle', threads: old })).toEqual([0.25, 0.1, 0.1, 0.1, 0.1, 0.1])
     expect(speeds({ status: 'unknown' })).toEqual([0.1])
-    expect(speeds({ status: 'ended' })).toEqual([0])
-    expect(speeds({ threads: busy, stale: true })).toEqual([0, 0, 0, 0, 0, 0])
+    expect(speeds({ status: 'ended' })).toEqual([0.05])
+    expect(streams({ status: 'idle' }).map(({ speed }) => speed)).toEqual([0.25, 0.25, 0.25])
+    expect(speeds({ threads: busy, stale: true })).toEqual([0.05, 0.05, 0.05, 0.05, 0.05, 0.05])
   })
 
   it('is as long as the context used, or as what it counts', () => {
@@ -90,7 +103,7 @@ describe('how a stream falls', () => {
   })
 
   it('dims from the last minute to the edge of the window, the main stream never below the others', () => {
-    const brightness = (over: Partial<Session>) => streams(over).map((each) => each.brightness)
+    const brightness = (over: Partial<Session>) => working(over).map((each) => each.brightness)
     expect(brightness({ updatedAt: ago(-HOUR) })).toEqual([1])
     expect(brightness({ updatedAt: ago(MINUTE) })).toEqual([1])
     expect(brightness({ status: 'idle', updatedAt: ago(24 * HOUR) })[0]).toBeCloseTo(0.25)

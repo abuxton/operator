@@ -53,7 +53,7 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 ## The home screen
 
-`core/workload.ts` turns sessions into groups of streams, `core/rain-layout.ts` says where they go, `src/rain/live.ts` moves them and `src/rain/RainWall.tsx` puts buttons over them. A wall is the same page opened with `?wall=<id>`; `electron/walls.ts` decides which screens have one and `core/rain-walls.ts` which sessions each gets. An event goes to every window, not only the main one.
+`core/workload.ts` turns sessions into groups of streams, `core/rain-layout.ts` says where they go, `src/rain/live.ts` moves them and `src/rain/RainWall.tsx` puts buttons over them. It opens in Downpour and stays there; a click, the MONITORS button or the settle setting (`src/rain/useRainLayout.ts`) goes to Monitors. Each window has its own layout. A wall is the same page opened with `?wall=<id>`; `electron/walls.ts` decides which screens have one and `core/rain-walls.ts` which sessions each gets. An event goes to every window, not only the main one.
 
 ## Adding a plugin
 

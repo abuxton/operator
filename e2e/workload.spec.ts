@@ -17,10 +17,11 @@ const groupsOf = async (page: Page) => {
   await expect.poll(() => page.evaluate(() => window.operator.sessions.list().then((list) => list.length))).toBe(24)
   return toGroups(await page.evaluate(() => window.operator.sessions.list()), Date.now(), { windowHours: 24 })
 }
-/** Into Monitors at once, instead of after 6 seconds. */
+/** Into Monitors, where a click opens a session. */
 const settle = async (page: Page) => {
   await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'settled')
-  await page.keyboard.press('Escape')
+  // By keyboard, so that no mouse rests on the page.
+  await page.getByRole('button', { name: 'MONITORS' }).press('Enter')
   await landed(page)
 }
 
@@ -38,27 +39,32 @@ test('every session has a button for each of its streams, which lead to their pa
   await expect(page.locator('#session-files')).toBeInViewport()
 })
 
-test('the start-up is Downpour and then Monitors, once', async ({ launch }) => {
+test('the rain falls on until a layout is chosen, which holds until the next launch', async ({ launch }) => {
   const { page } = await launch(demo)
-  await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
   await expect(rain(page).getByRole('button').first()).toBeAttached()
-  await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 9000 })
-  await expect(layout(page)).toHaveAttribute('data-gliding', 'true')
-  await landed(page)
-  await goTo(page, 'SESSIONS')
+  await page.waitForTimeout(7000)
+  await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
+  await settle(page)
+  await goTo(page, 'SETTINGS')
   await goTo(page, 'RAIN')
   await expect(layout(page)).toHaveAttribute('data-layout', 'monitors')
   await page.reload()
-  await expect(layout(page)).toHaveAttribute('data-layout', 'monitors')
+  await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
 })
 
-test('choosing a layout ends the start-up, and is remembered', async ({ launch }) => {
-  const first = await launch(demo)
-  await first.page.getByRole('button', { name: 'DOWNPOUR' }).click()
-  await goTo(first.page, 'SETTINGS')
-  await goTo(first.page, 'RAIN')
-  await expect(layout(first.page)).toHaveAttribute('data-layout', 'downpour')
-  await expect.poll(() => first.page.evaluate(() => window.operator.settings.get())).toMatchObject({ rainLayout: 'downpour' })
+test('it settles into Monitors by itself when that is the setting, but not while someone reads a session', async ({ launch }) => {
+  const { page } = await launch(demo)
+  await goTo(page, 'SETTINGS')
+  await page.getByRole('button', { name: 'Then settles into Monitors' }).click()
+  await expect(page.getByRole('button', { name: '6 seconds' })).toHaveAttribute('aria-pressed', 'true')
+  await goTo(page, 'RAIN')
+  await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'settled')
+  const { x, y } = (await rain(page).getByRole('button').first().boundingBox())!
+  await page.mouse.move(x + 6, y + 6, { steps: 3 })
+  await page.waitForTimeout(6500)
+  await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
+  await page.mouse.move(20, 300, { steps: 3 })
+  await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 9000 })
 })
 
 test('pointing decodes a session and leaving lets it go', async ({ launch }) => {
@@ -76,6 +82,25 @@ test('pointing decodes a session and leaving lets it go', async ({ launch }) => 
   await expect(decoded(page)).toContainText(name)
   await page.mouse.move(20, 300, { steps: 3 })
   await expect(decoded(page)).toContainText('Each group is one session')
+})
+
+test('a click in the rain opens the block layout, another opens the session, and Escape goes back', async ({ launch }) => {
+  const { page } = await launch(demo)
+  await groupsOf(page)
+  await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'settled')
+  await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
+  const session = rain(page).getByRole('group').nth(3)
+  const key = await session.getByRole('button').first().getAttribute('data-key')
+  // The second click of a double click must not open whatever has moved under the pointer.
+  await session.getByRole('button').first().dblclick(corner)
+  await landed(page)
+  await expect(rain(page).locator('[role="group"][data-picked="true"] [data-stream="main"]')).toHaveAttribute('data-key', key!)
+  await page.keyboard.press('Escape')
+  await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
+
+  await settle(page)
+  await rain(page).locator(`[data-key="${key}"][data-stream="main"]`).click(corner)
+  await expect(page.getByRole('heading', { name: 'SESSIONS' })).toBeVisible()
 })
 
 test('the keyboard reaches a subagent and opens it', async ({ launch }) => {

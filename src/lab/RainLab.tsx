@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { RAIN_LAYOUTS, type RainLayout } from '../../core/rain-startup'
+import { RAIN_LAYOUTS, type RainLayout } from '../../core/rain-layout'
 import { colorOfAgent, DEFAULT_SETTINGS, type Settings } from '../../core/settings'
 import type { StreamGroup } from '../../core/workload'
 import { Ascii, ScreenHeader, Solid } from '../ascii/Ascii'
@@ -81,7 +81,7 @@ function Sessions({ count, layout, settings }: { count: number; layout: RainLayo
   return (
     <>
       <div style={{ height: '60vh' }} onPointerLeave={() => setPicked(null)}>
-        <RainWall groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onOpen={() => {}}
+        <RainWall groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onOpen={() => {}} onExpand={() => {}}
           onCost={(ms) => { costs.current = [...costs.current.slice(-89), ms]; if (readout.current) readout.current.textContent = costText(costs.current) }} />
       </div>
       <p ref={readout} className={screen.dim} />

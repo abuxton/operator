@@ -37,12 +37,6 @@ interface Calls {
     /** Saves a change and returns the settings as they are now. */
     set(patch: SettingsPatch): Promise<Settings>
   }
-  /** Each window with rain has an id: `main`, or its wall's. */
-  rain: {
-    /** Whether this window should play the start-up: once each, until one of them ends it. */
-    startup(screen: string): Promise<boolean>
-    endStartup(): Promise<void>
-  }
   walls: {
     get(): Promise<Walls>
     /** Opens a wall on every other screen, or closes them all. */
@@ -109,8 +103,6 @@ const CHANNELS: Record<Channel, true> = {
   'window.ready': true,
   'settings.get': true,
   'settings.set': true,
-  'rain.startup': true,
-  'rain.endStartup': true,
   'walls.get': true,
   'walls.setEnabled': true,
   'walls.close': true,

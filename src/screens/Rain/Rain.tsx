@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { SessionLink } from '../../../core/api'
 import { formatTokens } from '../../../core/format'
-import { RAIN_LAYOUTS, type RainLayout } from '../../../core/rain-startup'
+import { RAIN_LAYOUTS } from '../../../core/rain-layout'
 import { MAIN_SCREEN } from '../../../core/rain-walls'
 import { sessionLink, toGroups, workloadSummary } from '../../../core/workload'
 import { Solid } from '../../ascii/Ascii'
@@ -9,8 +9,8 @@ import type { StreamTarget } from '../../rain/engine'
 import { RainWall, type PickedStream } from '../../rain/RainWall'
 import { sectionTargets, useStreamTargets } from '../../rain/targets'
 import { useLetGo } from '../../rain/useLetGo'
-import { useStartup } from '../../rain/useStartup'
-import { IntroContext, NavigationContext } from '../../shell/navigation-context'
+import { useRainLayout } from '../../rain/useRainLayout'
+import { NavigationContext, RainLayoutContext } from '../../shell/navigation-context'
 import { useSettings } from '../../shell/settings-context'
 import { useNow } from '../../shell/useNow'
 import { agentLooks, haveAnswered, usePlugins, type Plugins } from '../../shell/usePlugins'
@@ -25,8 +25,7 @@ const WAITING = sectionTargets({ rain: 'Sessions' })
 /** The home screen: every session at work or lately so, as rain. */
 export default function Rain() {
   const goTo = useContext(NavigationContext)
-  const intro = useContext(IntroContext)
-  const { settings, update } = useSettings()
+  const { settings } = useSettings()
   const sessions = useSessions()
   const plugins = usePlugins()?.plugins
   const walls = useWalls()
@@ -48,20 +47,15 @@ export default function Rain() {
   }))) : WAITING), [groups, agents, open])
   useStreamTargets(targets, { ready, strip: false })
 
-  // An idle change of layout isn't worth a message if it can't be saved. The choice still holds until Operator closes.
-  const remember = useCallback((layout: RainLayout) => { void update({ rainLayout: layout }).catch(console.error) }, [update])
-  const startup = useStartup({ playing: intro.playing, ready, held: groups.some(({ key }) => key === picked?.key), onDone: (layout) => { remember(layout); intro.end() } })
-  const layout = startup.layout ?? settings.rainLayout
-  const choose = (next: RainLayout) => {
-    if (startup.layout) startup.skip(next)
-    else remember(next)
-  }
+  const [chosen, choose] = useContext(RainLayoutContext)
+  const group = picked && groups.find(({ key }) => key === picked.key)
+  const layout = useRainLayout(chosen, choose, !ready || !!group)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setPicked(null)
-      startup.skip()
+      if (layout === 'monitors') choose('downpour')
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -69,7 +63,6 @@ export default function Rain() {
 
   const { running, tokensToday, covers } = workloadSummary(sessions ?? [], now)
   const partly = all.some(({ agent }) => !covers.includes(agent))
-  const group = picked && groups.find(({ key }) => key === picked.key)
   const session = group && sessions?.find(({ key }) => key === group.key)
   const { screens = 1, spare = false, open: openWalls = [] } = walls ?? {}
 
@@ -101,10 +94,11 @@ export default function Rain() {
         <div ref={body} className={styles.body}
           onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setPicked(null) }}>
           <div className={styles.stage}>
-            <RainWall groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onOpen={open} onHidden={setHidden} />
+            <RainWall groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onOpen={open}
+              onExpand={() => choose('monitors')} onHidden={setHidden} />
           </div>
           <Decoded group={group ?? undefined} session={session ?? undefined} agent={group ? agents.get(group.agent) : undefined} plugins={plugins}
-            picked={picked} onOpen={open} settling={startup.layout === 'downpour' && !settings.keepDownpour} />
+            picked={picked} onOpen={open} layout={layout} />
         </div>
       )}
     </div>

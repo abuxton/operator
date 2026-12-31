@@ -10,6 +10,10 @@ const FINISHED_FOR = 10 * MINUTE
 /** Subagents and skills together. With main, tools and files that makes 8. */
 const MOST_EXTRAS = 5
 const DIMMEST = 0.25
+/** A session falls as at least this many streams. */
+const FEWEST = 3
+/** The speed of what has ended or is stale: a drizzle, because the rain never stops. */
+const SLOWEST = 0.05
 
 export type StreamLink = { to: 'session'; key: string; anchor?: string } | { to: 'skill'; name: string; agent: string }
 
@@ -17,9 +21,10 @@ export type StreamLink = { to: 'session'; key: string; anchor?: string } | { to:
 export interface WorkloadStream {
   /** Unique within its session. */
   id: string
-  kind: 'main' | ThreadRecord['kind']
+  /** `about` says something about the session, such as its project. */
+  kind: 'main' | 'about' | ThreadRecord['kind']
   label: string
-  /** 0 to 1. At 0 it stands still. */
+  /** 0 to 1. */
   speed: number
   /** 0 to 1. */
   length: number
@@ -39,7 +44,7 @@ export interface StreamGroup {
   streams: WorkloadStream[]
 }
 
-const SPEED: Record<Session['status'], number> = { running: 1, idle: 0.25, unknown: 0.1, ended: 0 }
+const SPEED: Record<Session['status'], number> = { running: 1, idle: 0.25, unknown: 0.1, ended: SLOWEST }
 
 /** The sessions running now or active in the last `windowHours`, by when they began, so that they don't jump about. */
 export function toGroups(sessions: Session[], now: number, { windowHours }: { windowHours: number }): StreamGroup[] {
@@ -66,7 +71,7 @@ function toGroup(session: Session, now: number, reach: number): StreamGroup {
       id: `${kind}:${id}`,
       kind,
       label: count !== undefined && (kind === 'tools' || kind === 'files') ? `${label} ${count}` : label,
-      speed: stale ? 0 : falling ? 1 : 0.1,
+      speed: stale ? SLOWEST : falling ? 1 : 0.1,
       length: Math.min(1, 0.15 + Math.log10((count ?? 0) + 1) / 3),
       brightness: brightness(at),
       link: kind === 'skill' ? { to: 'skill', name: label, agent }
@@ -79,12 +84,27 @@ function toGroup(session: Session, now: number, reach: number): StreamGroup {
     id: 'main',
     kind: 'main',
     label: displayTitle,
-    speed: stale ? 0 : SPEED[status],
+    speed: stale ? SLOWEST : SPEED[status],
     length: used ? 0.15 + 0.85 * Math.min(1, used.share) : 0.3,
     brightness: Math.max(brightness(activeAt), ...others.map((stream) => stream.brightness)),
     link: { to: 'session', key },
   }
-  return { key, agent, status, stale, activeAt, streams: [main, ...others] }
+  const about = aboutSession(session).slice(0, Math.max(0, FEWEST - 1 - others.length)).map(([id, label], i): WorkloadStream => ({
+    id: `about:${id}`, kind: 'about', label, speed: main.speed, length: 0.35 + i * 0.2, brightness: brightness(activeAt), link: main.link,
+  }))
+  return { key, agent, status, stale, activeAt, streams: [main, ...others, ...about] }
+}
+
+/** What there is to say about a session besides what it's doing, most telling first. */
+function aboutSession({ repository, cwd, branch, models, promptCount, status }: Session): [string, string][] {
+  const facts: [string, string | undefined][] = [
+    ['project', repository || cwd?.split(/[\\/]/).filter(Boolean).at(-1)],
+    ['branch', branch],
+    ['model', models[0]],
+    ['prompts', `${promptCount} ${promptCount === 1 ? 'prompt' : 'prompts'}`],
+    ['status', status],
+  ]
+  return facts.filter((fact): fact is [string, string] => Boolean(fact[1]))
 }
 
 /** A running subagent is at work now, whenever it last wrote something. */

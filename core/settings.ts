@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { agentColor, PRESETS, type PresetName } from './palette'
-import { RAIN_LAYOUTS } from './rain-startup'
 
 export const DENSITIES = ['compact', 'default', 'comfortable'] as const
 export const SCALE = { min: 0.8, max: 1.35, step: 0.05 } as const
@@ -39,10 +38,10 @@ const fields = {
   rain: z.boolean(),
   /** Whether to show what sessions cost. */
   showCost: z.boolean(),
-  /** The home screen's layout, as last used. */
-  rainLayout: z.enum(RAIN_LAYOUTS),
-  /** Stay in Downpour after the start-up, instead of settling into Monitors. */
-  keepDownpour: z.boolean(),
+  /** Whether Downpour settles into Monitors by itself, instead of falling forever. */
+  rainSettles: z.boolean(),
+  /** After how many seconds. */
+  rainSettleAfter: z.number().min(1).max(3600),
   /** How recently a session was active to be on the home screen. */
   rainHours: z.number().min(1).max(24 * 7),
   /** The screens in use, once the person asked for all of them. */
@@ -64,8 +63,8 @@ export const DEFAULT_SETTINGS: Settings = {
   scanlines: true,
   rain: true,
   showCost: true,
-  rainLayout: 'monitors',
-  keepDownpour: false,
+  rainSettles: false,
+  rainSettleAfter: 6,
   rainHours: 24,
   walls: [],
 }
@@ -88,8 +87,8 @@ const stored = z.object({
   scanlines: fields.scanlines.catch(DEFAULT_SETTINGS.scanlines),
   rain: fields.rain.catch(DEFAULT_SETTINGS.rain),
   showCost: fields.showCost.catch(DEFAULT_SETTINGS.showCost),
-  rainLayout: fields.rainLayout.catch(DEFAULT_SETTINGS.rainLayout),
-  keepDownpour: fields.keepDownpour.catch(DEFAULT_SETTINGS.keepDownpour),
+  rainSettles: fields.rainSettles.catch(DEFAULT_SETTINGS.rainSettles),
+  rainSettleAfter: fields.rainSettleAfter.catch(DEFAULT_SETTINGS.rainSettleAfter),
   rainHours: fields.rainHours.catch(DEFAULT_SETTINGS.rainHours),
   walls: fields.walls.catch(DEFAULT_SETTINGS.walls),
 }).transform((settings): Settings =>

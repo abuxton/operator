@@ -14,7 +14,7 @@ const EXTRA: ScreenInfo[] = process.env.OPERATOR_EXTRA_SCREEN === '1'
 
 const toScreen = ({ id, workArea }: Display): ScreenInfo => ({ id: String(id), bounds: workArea })
 
-/** Connects the walls to Electron's screens and windows, and answers the windows' questions about them and the start-up. */
+/** Connects the walls to Electron's screens and windows, and answers the windows' questions about them. */
 export function setUpWalls({ settings, sessions, window, send }: {
   settings: SettingsStore
   sessions: SessionStore
@@ -52,18 +52,9 @@ export function setUpWalls({ settings, sessions, window, send }: {
     screen.on(event as 'display-added', manager.screensChanged)
   }
 
-  // The start-up plays once in each window that is open for it, and never again after one has ended it.
-  const played = new Set<string>()
-  let ended = false
   let link: SessionLink | null = null
   const none = z.tuple([])
   const id = z.string().max(300)
-  handle('rain.startup', z.tuple([id]), (window) => {
-    const play = !ended && !played.has(window)
-    played.add(window)
-    return play
-  })
-  handle('rain.endStartup', none, () => { ended = true })
   handle('walls.get', none, manager.state)
   handle('walls.setEnabled', z.tuple([z.boolean()]), manager.setEnabled)
   handle('walls.close', z.tuple([id]), manager.close)

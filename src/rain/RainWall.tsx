@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import type { SessionLink } from '../../core/api'
-import { blend, EMPTY_LAYOUT, layoutDownpour, layoutMonitors, sameLayout, TITLE_HEIGHT, type Area, type Layout, type Placed } from '../../core/rain-layout'
-import { SETTLE_MS, type RainLayout } from '../../core/rain-startup'
+import { blend, EMPTY_LAYOUT, layoutDownpour, layoutMonitors, sameLayout, TITLE_HEIGHT, type Area, type Layout, type Placed, type RainLayout } from '../../core/rain-layout'
 import { sessionLink, type StreamGroup, type WorkloadStream } from '../../core/workload'
 import type { AgentLook } from '../shell/usePlugins'
 import { useLook } from '../theme/look'
@@ -15,11 +14,13 @@ import { useRainCanvas } from './useRainCanvas'
 export interface PickedStream { key: string; stream: string }
 
 const RESIZE_MS = 250
+/** How long every session takes to glide to its place in the other layout. */
+const SETTLE_MS = 1300
 const DECODE_MS = 450
 /** How much later the last session sets off than the first, when the whole layout changes. */
 const STAGGER = 0.5
 
-const KIND: Record<WorkloadStream['kind'], string> = { main: 'conversation', tools: 'tools', files: 'files', subagent: 'subagent', skill: 'skill' }
+const KIND: Record<WorkloadStream['kind'], string> = { main: 'conversation', tools: 'tools', files: 'files', about: 'about the session', subagent: 'subagent', skill: 'skill' }
 
 interface Props {
   groups: StreamGroup[]
@@ -28,6 +29,8 @@ interface Props {
   picked: PickedStream | null
   onPick(pick: PickedStream | null): void
   onOpen(link: SessionLink): void
+  /** Asks for Monitors, where a click opens a session. */
+  onExpand(): void
   /** How many sessions there was no room for. */
   onHidden?(count: number): void
   /** What a frame cost to draw, in milliseconds. */
@@ -35,7 +38,7 @@ interface Props {
 }
 
 /** The sessions as rain, with a real button over every stream. It fills the element around it. */
-export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen, onHidden, onCost }: Props) {
+export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen, onExpand, onHidden, onCost }: Props) {
   const { atlas, moving, rainSpeed, rainDensity } = useLook()
   const [area, setArea] = useState<Area>({ width: 0, height: 0 })
   const stage = useRef<HTMLDivElement>(null)
@@ -77,7 +80,7 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
     const started = performance.now()
     const now = move.current
     if (moving) {
-      stepLive(live.current, dt, rainSpeed, hot)
+      stepLive(live.current, dt, rainSpeed)
       now.elapsed = Math.min(now.lasts, now.elapsed + dt)
       decoded.current = Math.min(1, decoded.current + dt / DECODE_MS)
     } else {
@@ -95,15 +98,15 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
   return (
     <div ref={stage} className={styles.wall} data-layout={mode} data-gliding={gliding}>
       <canvas ref={canvas} aria-hidden="true" />
-      <Sessions layout={target} groups={groups} agents={agents} picked={picked} onPick={onPick} onOpen={onOpen} />
+      <Sessions layout={target} groups={groups} agents={agents} picked={picked} onPick={onPick} onPress={mode === 'downpour' ? onExpand : onOpen} />
     </div>
   )
 }
 
-type SessionsProps = Omit<Props, 'layout' | 'onHidden' | 'onCost'> & { layout: Layout }
+type SessionsProps = Omit<Props, 'layout' | 'onOpen' | 'onExpand' | 'onHidden' | 'onCost'> & { layout: Layout; onPress(link: SessionLink): void }
 
 /** The buttons over the rain. Left and right go from session to session, up and down through one's streams. */
-function Sessions({ layout, groups, agents, picked, onPick, onOpen }: SessionsProps) {
+function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsProps) {
   const root = useRef<HTMLDivElement>(null)
   const [tabStop, setTabStop] = useState<PickedStream | null>(null)
   /** The session that was decoded, and by what kind of pointer, when a press began. */
@@ -140,16 +143,18 @@ function Sessions({ layout, groups, agents, picked, onPick, onOpen }: SessionsPr
   }
 
   const click = (event: MouseEvent, group: StreamGroup, stream: WorkloadStream) => {
-    // The first tap decodes a session and the second opens it. A key press reports no clicks.
+    // The first tap decodes a session and the second goes on. A key press reports no clicks.
     const { touch, decoded } = press.current
-    if (event.detail && touch && decoded !== group.key) onPick({ key: group.key, stream: stream.id })
-    else onOpen(sessionLink(group, stream))
+    // The second half of a double click, by which time another session may be under the pointer.
+    if (!touch && event.detail > 1) return
+    onPick({ key: group.key, stream: stream.id })
+    if (!event.detail || !touch || decoded === group.key) onPress(sessionLink(group, stream))
   }
 
   return (
     <div ref={root} className={styles.sessions} role="toolbar" aria-label="Sessions" onKeyDown={onKeyDown}
       onPointerDown={(event) => { press.current = { touch: event.pointerType !== 'mouse', decoded: picked?.key } }}
-      onClick={(event) => { if (event.target === root.current) onPick(null) }}
+      onClick={(event) => { if (event.target === root.current && event.detail < 2) onPick(null) }}
       onPointerMove={(event) => { if (picked && isPointing(event) && event.target === root.current) onPick(null) }}>
       {shown.map(({ place, group, streams }) => (
         <div key={group.key} className={styles.session} role="group" aria-label={group.streams[0].label} data-form={place.form} data-frame={place.frame}

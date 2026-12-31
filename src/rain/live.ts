@@ -74,8 +74,8 @@ export function arrangeLive(live: Live, groups: StreamGroup[], layout: Layout): 
   for (const [name, stream] of live.streams) if (!seen.has(name)) stream.to = { ...stream.to, shown: 0 }
 }
 
-/** Moves on by `dtMs`. The streams of the `hot` session stand still. */
-export function stepLive(live: Live, dtMs: number, speed: number, hot: string | null): void {
+/** Moves on by `dtMs`. */
+export function stepLive(live: Live, dtMs: number, speed: number): void {
   live.elapsed += dtMs
   const part = 1 - Math.exp(-dtMs / EASE_MS)
   const here = new Set<string>()
@@ -84,7 +84,7 @@ export function stepLive(live: Live, dtMs: number, speed: number, hot: string | 
     for (const field of ['velocity', 'length', 'brightness', 'shown', 'slot'] as const) stream[field] += (to[field] - stream[field]) * part
     if (!to.shown && stream.shown < 0.01) live.streams.delete(name)
     else here.add(stream.key)
-    if (stream.key !== hot) stream.travel += (stream.velocity * speed * dtMs) / 1000
+    stream.travel += (stream.velocity * speed * dtMs) / 1000
   }
   for (const [key, columns] of live.columns) {
     columns.now += (columns.to - columns.now) * part

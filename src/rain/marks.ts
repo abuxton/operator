@@ -13,6 +13,7 @@ const KINDS = {
   files: '02 35 68 9b',
   subagent: '13751',
   skill: '1a 35 06 28',
+  about: 'o4 7a',
 }
 
 const FIRST = 0xe000

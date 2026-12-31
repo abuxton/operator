@@ -9,8 +9,6 @@ const keys = (page: Page) => page.locator('[data-layout] button[data-stream="mai
 test('a wall takes a share of the sessions, opens them in the main window, and gives them back', async ({ launch }) => {
   const { app, page } = await launch(demo)
   await expect.poll(() => keys(page).then(({ length }) => length)).toBeGreaterThan(10)
-  await page.keyboard.press('Escape')
-  await expect(page.locator('[data-gliding="false"]')).toBeVisible()
   const alone = await keys(page)
 
   const [wall] = await Promise.all([app.waitForEvent('window'), page.getByRole('button', { name: 'USE ALL SCREENS' }).click()])
@@ -26,7 +24,11 @@ test('a wall takes a share of the sessions, opens them in the main window, and g
 
   const button = wall.locator('button[data-stream="main"]').first()
   const name = (await button.getAttribute('aria-label'))!.split(',')[0]
+  // The first click lays out this screen in blocks, and the main window's rain falls on.
   await button.click({ position: { x: 4, y: 4 } })
+  await expect(wall.locator('[data-layout="monitors"][data-gliding="false"]')).toBeVisible()
+  await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'downpour')
+  await wall.getByRole('button', { name }).first().click({ position: { x: 4, y: 4 } })
   await expect(page.getByRole('complementary', { name, exact: true })).toBeVisible()
 
   // Looking at another screen leaves the wall as it was.
@@ -35,11 +37,13 @@ test('a wall takes a share of the sessions, opens them in the main window, and g
   await expect.poll(() => keys(page).then(({ length }) => length)).toBeGreaterThan(3)
   expect(await keys(wall)).toEqual(before)
 
+  await wall.keyboard.press('Escape')
+  await expect(wall.locator('[data-layout]')).toHaveAttribute('data-layout', 'downpour')
   await Promise.all([wall.waitForEvent('close'), wall.keyboard.press('Escape').catch(() => undefined)])
   await expect.poll(async () => (await keys(page)).sort()).toEqual([...alone].sort())
 })
 
-test('walls are back at the next launch, and start up with the main window', async ({ launch }) => {
+test('walls are back at the next launch, in the rain', async ({ launch }) => {
   const first = await launch(demo)
   await Promise.all([first.app.waitForEvent('window'), first.page.getByRole('button', { name: 'USE ALL SCREENS' }).click()])
   await first.app.close()
@@ -48,5 +52,4 @@ test('walls are back at the next launch, and start up with the main window', asy
   await expect.poll(() => app.windows().length).toBe(2)
   const wall = app.windows().find((window) => window.url().includes('wall='))!
   await expect(wall.locator('[data-layout]')).toHaveAttribute('data-layout', 'downpour')
-  await expect(wall.locator('[data-layout]')).toHaveAttribute('data-layout', 'monitors', { timeout: 12_000 })
 })

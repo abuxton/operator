@@ -13,8 +13,8 @@ const arranged = (...groups: StreamGroup[]) => {
   arrangeLive(live, groups, place(groups))
   return live
 }
-const run = (live: ReturnType<typeof createLive>, ms: number, hot: string | null = null) => {
-  for (let at = 0; at < ms; at += 33) stepLive(live, 33, 1, hot)
+const run = (live: ReturnType<typeof createLive>, ms: number) => {
+  for (let at = 0; at < ms; at += 33) stepLive(live, 33, 1)
 }
 const stream = (live: ReturnType<typeof createLive>, key: string, id: string) => live.streams.get(`${key} ${id}`)!
 
@@ -26,14 +26,6 @@ it('falls faster the faster its target, and not at all at 0', () => {
   expect(fast).toBeGreaterThan(slow * 1.5)
   expect(slow).toBeGreaterThan(0)
   expect(still).toBe(0)
-})
-
-it('stands still while its session is decoded, and the others fall on', () => {
-  const live = arranged(group('a', [1]), group('b', [1]))
-  const before = ['a', 'b'].map((key) => stream(live, key, 't0').travel)
-  run(live, 500, 'a')
-  expect(stream(live, 'a', 't0').travel).toBe(before[0])
-  expect(stream(live, 'b', 't0').travel).toBeGreaterThan(before[1])
 })
 
 it('starts whole, then fades streams in and out over about a second', () => {

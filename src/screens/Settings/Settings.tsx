@@ -13,6 +13,8 @@ const REPOSITORY = 'https://github.com/abuxton/operator'
 
 const HOURS: [number, string][] = [[6, '6 hours'], [24, '24 hours'], [72, '3 days'], [168, '7 days']]
 
+const SETTLE_AFTER: [number, string][] = [[6, '6 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes']]
+
 const TARGETS = sectionTargets({
   colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display', about: 'About',
 })
@@ -46,13 +48,23 @@ export default function Settings() {
 
       <section id="home">
         <h2>Home screen</h2>
-        <div className={styles.field} role="group" aria-label="After the start-up">
-          <span>After the start-up</span>
+        <div className={styles.field} role="group" aria-label="The rain falls">
+          <span>The rain falls</span>
           <div className={styles.choices}>
-            <button aria-pressed={!settings.keepDownpour} onClick={() => save({ keepDownpour: false })}>Settle into Monitors</button>
-            <button aria-pressed={settings.keepDownpour} onClick={() => save({ keepDownpour: true })}>Stay in Downpour</button>
+            <button aria-pressed={!settings.rainSettles} onClick={() => save({ rainSettles: false })}>Forever</button>
+            <button aria-pressed={settings.rainSettles} onClick={() => save({ rainSettles: true })}>Then settles into Monitors</button>
           </div>
         </div>
+        {settings.rainSettles && (
+          <div className={styles.field} role="group" aria-label="Settle after">
+            <span>Settle after</span>
+            <div className={styles.choices}>
+              {SETTLE_AFTER.map(([seconds, label]) => (
+                <button key={seconds} aria-pressed={settings.rainSettleAfter === seconds} onClick={() => save({ rainSettleAfter: seconds })}>{label}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className={styles.field} role="group" aria-label="Show sessions active in the last">
           <span>Show sessions active in the last</span>
           <div className={styles.choices}>

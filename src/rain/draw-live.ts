@@ -46,13 +46,14 @@ export function drawLive(
       x, y, cell, strength * (stream.kind === 'main' ? 0.5 + 0.5 * stream.brightness : 0.4 + 0.6 * stream.brightness))
 
     for (let row = 1; row < rows; row++) {
-      const letter = row < spelled ? label[row - LABEL_FROM] : undefined
-      if (letter !== undefined) {
-        put(letter, HEAD, x, y + row * cell.cellHeight, cell, strength)
-        continue
-      }
       const behind = behindDrop(stream.travel - row, length)
       const trail = Math.max(0, 1 - behind / length)
+      const letter = row < spelled ? label[row - LABEL_FROM] : undefined
+      if (letter !== undefined) {
+        // The label stays put while the rain runs through it.
+        put(letter, HEAD, x, y + row * cell.cellHeight, cell, strength * (0.72 + 0.28 * trail))
+        continue
+      }
       const isHead = behind < 1 && stream.velocity > 1 && stream.brightness > 0.45
       // Each character changes every few seconds, at its own moment.
       const turn = Math.floor(live.elapsed / 1400 + noise(stream.seed, row, 4) * 8)

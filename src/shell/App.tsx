@@ -1,10 +1,11 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import type { SessionLink } from '../../core/api'
+import type { RainLayout } from '../../core/rain-layout'
 import type { Settings, SettingsPatch } from '../../core/settings'
 import { RainLayer } from '../rain/RainLayer'
 import { LookProvider } from '../theme/LookProvider'
 import { useReducedMotion } from '../theme/look'
-import { IntroContext, LinkContext, NavigationContext, ReplayContext } from './navigation-context'
+import { LinkContext, NavigationContext, RainLayoutContext, ReplayContext } from './navigation-context'
 import { createSaver } from './saver'
 import { ScreenBoundary } from './ScreenBoundary'
 import { SCREENS, type ScreenId } from './screens'
@@ -16,12 +17,10 @@ import { TitleBar } from './TitleBar'
 
 const BOOTED = 'operator-booted'
 
-export function App({ initialSettings, platform, version, intro }: {
+export function App({ initialSettings, platform, version }: {
   initialSettings: Settings
   platform: string
   version: string
-  /** Whether the home screen opens with its start-up. */
-  intro: boolean
 }) {
   const [current, setCurrent] = useState<ScreenId>('rain')
   const [settings, setSettings] = useState(initialSettings)
@@ -42,20 +41,14 @@ export function App({ initialSettings, platform, version, intro }: {
   }, [save])
   const access = useMemo(() => ({ settings, update }), [settings, update])
 
-  const [playing, setPlaying] = useState(intro)
-  const endIntro = useCallback(() => {
-    setPlaying(false)
-    window.operator.rain.endStartup().catch(console.error)
-  }, [])
-  const introAccess = useMemo(() => ({ playing, end: endIntro }), [playing, endIntro])
+  const [layout, setLayout] = useState<RainLayout | null>(null)
+  const rainLayout = useMemo((): [RainLayout | null, (layout: RainLayout) => void] => [layout, setLayout], [layout])
 
   const [link, setLink] = useState<SessionLink | null>(null)
   const goTo = useCallback((screen: ScreenId, to?: SessionLink) => {
-    // Going somewhere else ends the home screen's start-up.
-    if (screen !== 'rain') endIntro()
     setLink(to ? { ...to } : null)
     setCurrent(screen)
-  }, [endIntro])
+  }, [])
   // A wall asked this window to open a session.
   useEffect(() => window.operator.on('link.changed', () => {
     window.operator.walls.takeLink().then((to) => { if (to) goTo('sessions', to) }, console.error)
@@ -67,7 +60,7 @@ export function App({ initialSettings, platform, version, intro }: {
   }, [])
   const replay = useCallback(() => {
     setCurrent('rain')
-    setPlaying(true)
+    setLayout(null)
     setBooting(true)
   }, [])
 
@@ -106,7 +99,7 @@ export function App({ initialSettings, platform, version, intro }: {
           <main className={styles.content}>
             <NavigationContext.Provider value={goTo}>
               <ReplayContext.Provider value={replay}>
-                <IntroContext.Provider value={introAccess}>
+                <RainLayoutContext.Provider value={rainLayout}>
                   <LinkContext.Provider value={link}>
                     {!booting && (
                       <RainLayer key={current}>
@@ -116,7 +109,7 @@ export function App({ initialSettings, platform, version, intro }: {
                       </RainLayer>
                     )}
                   </LinkContext.Provider>
-                </IntroContext.Provider>
+                </RainLayoutContext.Provider>
               </ReplayContext.Provider>
             </NavigationContext.Provider>
           </main>
