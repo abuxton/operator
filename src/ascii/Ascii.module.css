@@ -33,7 +33,7 @@
 .panel { color: var(--op-text-dim); opacity: 0.8; }
 .cords { color: var(--op-accent-text); }
 .lamps { color: var(--op-rain-head); text-shadow: 0 0 calc(var(--op-glow) * 12px) var(--op-accent), 0 0 calc(var(--op-glow) * 4px) var(--op-accent); }
-.log { height: 8em; margin: 18px 0 0; font: 13px/1.5 var(--op-font); color: var(--op-text-dim); }
+.log { height: 8em; margin: 18px 0 0; font: calc(13px * var(--op-text-scale))/1.5 var(--op-font); color: var(--op-text-dim); }
 
 .confirm {
   width: min(480px, calc(100vw - 32px));
@@ -44,7 +44,7 @@
   text-align: center;
 }
 .confirm::backdrop { background: var(--op-bg); opacity: 0.8; }
-.confirm h2 { font-size: 18px; }
+.confirm h2 { font-size: calc(18px * var(--op-text-scale)); }
 .confirm .solid { display: inline-block; margin: 12px auto; text-align: start; }
 .choices { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
 .choices button { min-height: 44px; padding: 0 16px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }

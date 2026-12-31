@@ -18,7 +18,8 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
   launch: async ({}, use) => {
     const userData = await mkdtemp(path.join(tmpdir(), 'operator-e2e-'))
     // Never this computer's own sessions, or its own config file.
-    const noAgents = { CLAUDE_CONFIG_DIR: path.join(userData, 'no-sessions'), OPERATOR_CONFIG_DIR: '' }
+    const noSessions = path.join(userData, 'no-sessions')
+    const noAgents = { CLAUDE_CONFIG_DIR: noSessions, COPILOT_HOME: noSessions, OPERATOR_CONFIG_DIR: '' }
     // Nor GitHub: nothing answers here.
     const noReleases = { OPERATOR_RELEASE_URL: 'http://127.0.0.1:9/' }
     const apps: ElectronApplication[] = []

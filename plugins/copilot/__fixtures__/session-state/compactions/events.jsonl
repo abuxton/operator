@@ -1,0 +1,9 @@
+{"type":"session.start","data":{"sessionId":"x","copilotVersion":"1.0.75"},"id":"e","timestamp":"2026-01-01T10:00:00.000Z","parentId":null}
+{"type":"user.message","data":{"content":"big task"},"id":"e","timestamp":"2026-01-01T10:01:00.000Z","parentId":null}
+{"type":"tool.execution_start","data":{"toolCallId":"t","toolName":"bash","arguments":{"command":"ls"}},"id":"e","timestamp":"2026-01-01T10:02:00.000Z","parentId":null}
+{"type":"tool.execution_complete","data":{"toolCallId":"t","success":true,"model":"claude-sonnet-4.5"},"id":"e","timestamp":"2026-01-01T10:03:00.000Z","parentId":null}
+{"type":"session.compaction_start","data":{"systemTokens":9000,"toolDefinitionsTokens":6000},"id":"e","timestamp":"2026-01-01T10:04:00.000Z","parentId":null}
+{"type":"session.compaction_complete","data":{"success":true,"model":"claude-sonnet-4.5","preCompactionTokens":162697,"preCompactionMessagesLength":80,"summaryContent":"<overview>\nBuilt the   thing.\n</overview><rest>more</rest>"},"id":"e","timestamp":"2026-01-01T10:05:00.000Z","parentId":null}
+{"type":"user.message","data":{"content":"carry on"},"id":"e","timestamp":"2026-01-01T10:06:00.000Z","parentId":null}
+{"type":"session.compaction_start","data":{},"id":"e","timestamp":"2026-01-01T10:07:00.000Z","parentId":null}
+{"type":"session.compaction_complete","data":{"success":true,"model":"claude-sonnet-4.5","preCompactionTokens":150000,"trigger":"manual","messagesRemoved":40,"tokensRemoved":120000},"id":"e","timestamp":"2026-01-01T10:08:00.000Z","parentId":null}

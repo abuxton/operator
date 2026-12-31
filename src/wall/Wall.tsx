@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { RainLayout } from '../../core/rain-layout'
-import type { Settings } from '../../core/settings'
+import { textScale, type Settings } from '../../core/settings'
 import { toGroups } from '../../core/workload'
 import { RainWall, type PickedStream } from '../rain/RainWall'
 import { useLetGo } from '../rain/useLetGo'
@@ -17,7 +17,10 @@ import { LookProvider } from '../theme/LookProvider'
 export function Wall({ id, initialSettings }: { id: string; initialSettings: Settings }) {
   const [settings, setSettings] = useState(initialSettings)
   useEffect(() => window.operator.on('settings.changed', () => { void window.operator.settings.get().then(setSettings, console.error) }), [])
-  useEffect(() => { document.documentElement.style.setProperty('--op-scale', String(settings.scale)) }, [settings.scale])
+  useEffect(() => {
+    document.documentElement.style.setProperty('--op-scale', String(settings.scale))
+    document.documentElement.style.setProperty('--op-text-scale', String(textScale(settings)))
+  }, [settings])
   const access = useMemo(() => ({ settings, update: async () => {} }), [settings])
   return (
     <SettingsContext.Provider value={access}>

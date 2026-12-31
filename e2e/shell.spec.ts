@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, resize, test } from './app'
 
 const LABELS = ['RAIN', 'SESSIONS', 'TOKENS', 'ACTIVITY', 'PLUGINS', 'SETTINGS']
@@ -32,6 +33,20 @@ test('reaches every screen by keyboard', async ({ launch }) => {
     await page.keyboard.press(`${modifier}+Digit${index + 1}`)
     await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible()
   }
+})
+
+test('text size changes text but not the art, and is remembered', async ({ launch }) => {
+  const first = await launch()
+  const size = (page: Page, selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).fontSize)
+  await first.page.getByRole('navigation').getByRole('button', { name: 'SETTINGS' }).click()
+  const art = await size(first.page, 'pre')
+  for (let i = 0; i < 5; i++) await first.page.getByRole('button', { name: 'Increase text size' }).click()
+  await expect(first.page.getByRole('button', { name: 'Increase text size' })).toBeDisabled()
+  expect(await size(first.page, 'body')).toBe('20px')
+  expect(await size(first.page, 'pre')).toBe(art)
+  await expect.poll(() => first.page.evaluate(() => window.operator.settings.get())).toMatchObject({ fontSize: 20 })
+  await first.app.close()
+  expect(await size((await launch()).page, 'body')).toBe('20px')
 })
 
 test('remembers density and scale after a restart', async ({ launch }) => {

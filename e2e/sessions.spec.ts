@@ -144,6 +144,31 @@ test('shows Claude Code sessions, with their prompts as plain text', async ({ la
   await expect(detail).toContainText('This session is no longer on disk.')
 })
 
+test('shows Copilot sessions beside those of other agents', async ({ launch }, testInfo) => {
+  const dir = testInfo.outputPath('copilot')
+  cpSync('plugins/copilot/__fixtures__', dir, { recursive: true })
+  writeFileSync(path.join(dir, 'session-state', 'measured', `inuse.${process.pid}.lock`), String(process.pid))
+  const project = path.join(testInfo.outputPath('claude'), 'projects', '-home-dev-project')
+  mkdirSync(project, { recursive: true })
+  cpSync('plugins/claude/__fixtures__/basic.jsonl', path.join(project, '00000000-0000-4000-8000-000000000001.jsonl'))
+  const { page } = await launch({ env: { COPILOT_HOME: dir, CLAUDE_CONFIG_DIR: testInfo.outputPath('claude') } })
+  const inRain = (key: string) => page.getByRole('toolbar', { name: 'Sessions' }).locator(`[data-key="${key}"]`)
+  // One stream each for the session, its tools, its files and its skill. Its subagent finished long ago.
+  await expect(inRain('copilot:measured')).toHaveCount(4)
+  await expect(inRain('claude:00000000-0000-4000-8000-000000000001').first()).toBeAttached()
+  await open(page)
+  await skipRain(page)
+  await expect(rows(page)).toHaveCount(9)
+  await expect(rows(page).filter({ hasText: 'CLAUDE' })).toHaveCount(1)
+  const box = rows(page).filter({ hasText: 'Box: a start' })
+  for (const text of ['RUNNING', 'GITHUB COPILOT', 'VS CODE', 'CLI']) await expect(box).toContainText(text)
+  await box.getByRole('button').click()
+  const detail = page.getByRole('complementary')
+  await expect(detail).toContainText('copilot --resume=measured')
+  await expect(detail).toContainText('48K of 128K tokens')
+  await expect(detail).toContainText('explore: Look around')
+})
+
 test("never shows one session's detail under another's title", async ({ launch }) => {
   const launched = await launch(demo)
   const { app, page } = launched
