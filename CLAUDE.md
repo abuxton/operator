@@ -42,6 +42,7 @@ Imports go one way: everything may import `core`, `core` imports none of the oth
 - No real transcripts, names or paths in fixtures. The repo is public.
 - No agent names outside `plugins/`. `core/boundary.test.ts` enforces this once there are plugins.
 - Colours come from `--op-*` variables only. `core/palette.ts` derives them all from the person's accent and background. Use `--op-accent-text` for accent-coloured text and `--op-accent` only as a fill, with `--op-on-accent` on top.
+- Text sizes are `calc(13px * var(--op-text-scale))`, so they follow the person's text size. ASCII art, the rain and icons keep plain sizes.
 - If a job can't be done as written, stop and ask. Don't widen the plugin contract or the scope to get past it.
 
 ## Adding a setting
