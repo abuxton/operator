@@ -22,7 +22,8 @@
     "build": "npm run clean && npm run typecheck && vite build",
     "start": "electron .",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --report-unused-disable-directives --max-warnings 0 && node scripts/check-style.mjs",
+    "lint": "eslint . --report-unused-disable-directives --max-warnings 0 && node scripts/check-style.mjs && node scripts/config-docs.mjs --check",
+    "docs:config": "node scripts/config-docs.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },

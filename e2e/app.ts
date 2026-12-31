@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { _electron, expect, test as base, type ElectronApplication, type Page } from '@playwright/test'
 
-interface Launched { app: ElectronApplication; page: Page }
+interface Launched { app: ElectronApplication; page: Page; configFile: string }
 
 /** A wall that comes back at launch can be there before the main window. */
 async function mainWindow(app: ElectronApplication): Promise<Page> {
@@ -17,8 +17,9 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
   // eslint-disable-next-line no-empty-pattern
   launch: async ({}, use) => {
     const userData = await mkdtemp(path.join(tmpdir(), 'operator-e2e-'))
-    // Never this computer's own sessions.
-    const noAgents = { CLAUDE_CONFIG_DIR: path.join(userData, 'no-sessions'), COPILOT_HOME: path.join(userData, 'no-sessions') }
+    // Never this computer's own sessions, or its own config file.
+    const noSessions = path.join(userData, 'no-sessions')
+    const noAgents = { CLAUDE_CONFIG_DIR: noSessions, COPILOT_HOME: noSessions, OPERATOR_CONFIG_DIR: '' }
     const apps: ElectronApplication[] = []
     await use(async ({ boot = false, env = {} } = {}) => {
       const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...noAgents, ...env } })
@@ -35,7 +36,7 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
         await page.keyboard.press('Escape')
         await page.locator('[data-rain]').waitFor()
       }
-      return { app, page }
+      return { app, page, configFile: path.join(userData, 'config', 'config.json') }
     })
     await Promise.all(apps.map((app) => app.close().catch(() => undefined)))
     await rm(userData, { recursive: true, force: true })
@@ -44,6 +45,6 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
 
 export { expect }
 
-export const resize = ({ app, page }: Launched, width: number, height = 700) =>
+export const resize = ({ app, page }: Pick<Launched, 'app' | 'page'>, width: number, height = 700) =>
   app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(size.width, size.height), { width, height })
     .then(() => page.waitForFunction((expected) => window.innerWidth === expected, width))

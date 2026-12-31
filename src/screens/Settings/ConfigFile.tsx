@@ -1,0 +1,38 @@
+import { useState } from 'react'
+import type { ConfigFileStatus } from '../../../core/api'
+import styles from './Settings.module.css'
+
+/** Where the person's settings are kept, what is wrong with them, and a way back to the defaults. */
+export function ConfigFile({ status, act }: { status: ConfigFileStatus | null; act(action: Promise<unknown>): void }) {
+  const [asking, setAsking] = useState(false)
+  const { open, reset } = window.operator.config
+  const problems = [...(status?.locked ? [status.locked] : []), ...(status?.problems ?? [])]
+
+  return (
+    <section id="config-file">
+      <h2>Config file</h2>
+      <p className={styles.hint}>Everything you change here and under PLUGINS is kept in this file. Edit it and save, and Operator follows.</p>
+      <div className={styles.field}>
+        <code className={styles.path}>{status?.file}</code>
+        <div className={styles.choices}>
+          <button onClick={() => act(open('config'))}>OPEN FILE</button>
+          <button onClick={() => act(open('defaults'))}>SHOW DEFAULTS</button>
+        </div>
+      </div>
+      {problems.length > 0 && (
+        <ul className={styles.problems} aria-label="Problems in the config file">
+          {problems.map((problem) => <li key={problem}>{problem}</li>)}
+        </ul>
+      )}
+      {asking ? (
+        <div className={styles.field} role="group" aria-label="Reset everything">
+          <span>Every setting goes back to its default, plugins included. Your file is kept as config.backup.json.</span>
+          <div className={styles.choices}>
+            <button onClick={() => { setAsking(false); act(reset()) }}>RESET</button>
+            <button autoFocus onClick={() => setAsking(false)}>CANCEL</button>
+          </div>
+        </div>
+      ) : <button className={styles.action} onClick={() => setAsking(true)}>RESET EVERYTHING</button>}
+    </section>
+  )
+}

@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { SessionLink } from '../../core/api'
 import type { RainLayout } from '../../core/rain-layout'
 import type { Settings, SettingsPatch } from '../../core/settings'
@@ -29,16 +29,28 @@ export function App({ initialSettings, platform, version }: {
   const [booting, setBooting] = useState(!still && !sessionStorage.getItem(BOOTED))
   const [save] = useState(() => createSaver<SettingsPatch>((patch) => window.operator.settings.set(patch)))
 
+  const saving = useRef(0)
+  /** Takes the settings as they are now, unless a newer change of our own is still on its way. */
+  const refresh = useCallback(async () => {
+    if (saving.current) return
+    const next = await window.operator.settings.get()
+    // The same object while nothing changed, so the rain isn't prepared again.
+    if (!saving.current) setSettings((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next))
+  }, [])
+  // Somebody edited the config file, or reset it.
+  useEffect(() => window.operator.on('settings.changed', () => { refresh().catch(console.error) }), [refresh])
+
   const update = useCallback(async (patch: SettingsPatch) => {
     // Shown at once and saved behind it, so colours and sliders follow the pointer.
     setSettings((now) => ({ ...now, ...patch }))
+    saving.current++
     try {
       await save(patch)
-    } catch (error) {
-      setSettings(await window.operator.settings.get())
-      throw error
+    } finally {
+      saving.current--
+      await refresh()
     }
-  }, [save])
+  }, [save, refresh])
   const access = useMemo(() => ({ settings, update }), [settings, update])
 
   const [layout, setLayout] = useState<RainLayout | null>(null)

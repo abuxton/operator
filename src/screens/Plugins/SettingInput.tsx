@@ -11,6 +11,12 @@ export function SettingInput({ platformId, field: { key, label, help, type }, va
   const { saveSettings, chooseFolder } = window.operator.plugins
   const text = typeof value === 'string' ? value : ''
   const [draft, setDraft] = useState(text)
+  // It may have been changed in the config file.
+  const [seen, setSeen] = useState(text)
+  if (seen !== text) {
+    setSeen(text)
+    setDraft(text)
+  }
   const id = useId()
   const save = (next: string | boolean) => act(saveSettings(platformId, { [key]: next }))
 

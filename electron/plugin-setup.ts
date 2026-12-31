@@ -1,11 +1,14 @@
 import { mkdirSync } from 'node:fs'
+import { homedir } from 'node:os'
 import path from 'node:path'
 import { app, BrowserWindow, dialog } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
+import type { ReadConfig } from '../core/config'
+import type { ConfigStore } from './config-store'
 import { handle } from './ipc'
 import { openMetaStore } from './meta-store'
-import { checkValues, openPluginSettings, valuesOf } from './plugin-settings'
+import { checkValues, valuesOf } from './plugin-settings'
 import { discover } from './plugins/discover'
 import { createHostManager } from './plugins/host-manager'
 import { pluginList } from './plugins/list'
@@ -18,31 +21,37 @@ interface Plugins {
   start(): void
 }
 
-/** Finds the plugins, answers the windows' questions about them, and returns the agents, their sessions and what starts them. */
+export type FoundPlugins = Awaited<ReturnType<typeof discover>>
+
+export async function findPlugins(): Promise<FoundPlugins> {
+  // The demo's invented sessions would be confusing next to real ones, so it has to be asked for.
+  const found = await discover([path.join(import.meta.dirname, 'plugins')], process.env.OPERATOR_DEMO === '1' ? [] : ['demo'])
+  for (const { folder, reason } of found.refused) console.error(`Plugin ${folder} was refused: ${reason}`)
+  return found
+}
+
+/** Prepares the plugins, answers the windows' questions about them, and returns the agents, their sessions and what starts them. */
 export async function setUpPlugins(
+  { packages, refused }: FoundPlugins,
+  config: ConfigStore,
   userData: string,
   window: () => BrowserWindow | null,
   send: (event: OperatorEvent) => void,
 ): Promise<Plugins> {
-  const settings = await openPluginSettings(path.join(userData, 'plugins.json'))
   const meta = await openMetaStore(path.join(userData, 'meta'))
-  // The demo's invented sessions would be confusing next to real ones, so it has to be asked for.
-  const { packages, refused } = await discover(
-    [path.join(import.meta.dirname, 'plugins')], process.env.OPERATOR_DEMO === '1' ? [] : ['demo'])
-  for (const { folder, reason } of refused) console.error(`Plugin ${folder} was refused: ${reason}`)
-
   const fieldsOf = (platformId: string) => packages.flatMap(({ manifest }) => manifest.contributes)
     .flatMap((item) => (item.kind === 'platform' && item.id === platformId ? item.settings ?? [] : []))
+  const valuesIn = (settings: ReadConfig['plugins']['settings'], id: string) => valuesOf(fieldsOf(id), settings[id], homedir())
   const host = createHostManager({
     packages,
-    disabled: settings.get().disabled,
+    disabled: config.plugins().off,
     platform: process.platform,
     dataDir: (id) => {
       const dir = path.join(userData, 'plugin-data', id)
       mkdirSync(dir, { recursive: true })
       return dir
     },
-    settings: (id) => valuesOf(fieldsOf(id), settings.get().values[id]),
+    settings: (id) => valuesIn(config.plugins().settings, id),
     spawn: spawnPlugin,
   })
   const sessions = createSessionStore({
@@ -57,6 +66,23 @@ export async function setUpPlugins(
     if (!found) throw new Error(`There is no plugin ${pluginId}`)
     return found.manifest.id
   }
+
+  let applied: Promise<void> = Promise.resolve()
+  /** Makes the running plugins match a change, whether it was made in PLUGINS or in the file. Only those that changed restart. */
+  async function apply({ plugins: before }: ReadConfig, { plugins: after }: ReadConfig): Promise<void> {
+    const missing = (from: string[], list: string[]) => new Set(from.filter((id) => !list.includes(id)))
+    for (const id of missing(after.off, before.off)) await host.setEnabled(id, false)
+    const restart = packages.filter(({ manifest }) => manifest.contributes.some(({ kind, id }) =>
+      kind === 'platform' && JSON.stringify(valuesIn(before.settings, id)) !== JSON.stringify(valuesIn(after.settings, id))))
+    for (const { manifest } of restart) await host.retry(manifest.id)
+    for (const id of missing(before.off, after.off)) await host.setEnabled(id, true)
+    // A plugin that is off shows its settings too.
+    if (JSON.stringify(before) !== JSON.stringify(after)) send('plugins.changed')
+  }
+  config.onChange((before, after) => {
+    applied = applied.then(() => apply(before, after)).catch((error) => console.error('Could not apply the plugin settings:', error))
+  })
+
   const none = z.tuple([])
   const id = z.string().max(300)
   handle('sessions.list', none, () => sessions.list())
@@ -65,22 +91,22 @@ export async function setUpPlugins(
   handle('plugins.list', none, () => pluginList(host.status(), sessions.info, refused))
   handle('plugins.setEnabled', z.tuple([id, z.boolean()]), async (pluginId, on) => {
     packageOf(pluginId)
-    await settings.setEnabled(pluginId, on)
-    await host.setEnabled(pluginId, on)
+    await config.setEnabled(pluginId, on)
+    await applied
   })
   handle('plugins.retry', z.tuple([id]), (packageId) => host.retry(packageId))
   handle('plugins.saveSettings', z.tuple([id, z.record(id, z.union([z.string().max(1000), z.boolean()]))]), async (platformId, values) => {
     checkValues(fieldsOf(platformId), values)
-    await settings.setValues(platformId, values)
-    await host.retry(packageOf(platformId))
+    await config.setValues(platformId, values)
+    await applied
   })
   handle('plugins.chooseFolder', z.tuple([id, id]), async (platformId, key) => {
     const win = window()
     if (!win || fieldsOf(platformId).find((field) => field.key === key)?.type !== 'folder') throw new Error('That is not a folder setting')
     const { canceled, filePaths } = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'showHiddenFiles'] })
     if (canceled) return
-    await settings.setValues(platformId, { [key]: filePaths[0] })
-    await host.retry(packageOf(platformId))
+    await config.setValues(platformId, { [key]: filePaths[0] })
+    await applied
   })
 
   // Give each plugin a moment to finish, so quitting leaves no process behind.

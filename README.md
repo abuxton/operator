@@ -7,6 +7,7 @@ Operator is a rebuild of [gridwatch](https://github.com/abuxton/gridwatch) with 
 **Status:** early. SESSIONS lists your Claude Code and GitHub Copilot sessions as they happen, with search, filters and a detail panel. The look, the start-up, the colours, the settings and the plugin system work too. More agents and the live rain of sessions come next.
 
 - [Design spec](docs/specs/2026-12-31-operator-design.md): what it is and how it fits together
+- [Configuration](docs/configuration.md): the config file, and every setting with its default
 - [Plans](docs/plans/README.md): one plan per ticket, broken into jobs, in build order
 
 ## Run it
