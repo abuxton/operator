@@ -48,5 +48,6 @@ Don't put passwords or keys in this file.
 | `scale` | `1` | a number from 0.8 to 1.35 | The size of everything in the window. 1 is normal. |
 | `density` | `"default"` | "compact", "default" or "comfortable" | How much room each row takes. |
 | `showCost` | `true` | true or false | Whether to show what sessions cost. |
+| `checkForUpdates` | `true` | true or false | Whether to ask GitHub once a day if there is a new version of Operator. |
 | `plugins.off` | `[]` | a list in [ ], each one text in quotes | Ids of the agents and platforms that are switched off. |
 | `plugins.settings` | `{}` | see each platform's settings under PLUGINS | Each platform's own settings, by platform id. |

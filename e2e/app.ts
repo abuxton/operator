@@ -19,9 +19,11 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
     const userData = await mkdtemp(path.join(tmpdir(), 'operator-e2e-'))
     // Never this computer's own sessions, or its own config file.
     const noAgents = { CLAUDE_CONFIG_DIR: path.join(userData, 'no-sessions'), OPERATOR_CONFIG_DIR: '' }
+    // Nor GitHub: nothing answers here.
+    const noReleases = { OPERATOR_RELEASE_URL: 'http://127.0.0.1:9/' }
     const apps: ElectronApplication[] = []
     await use(async ({ boot = false, env = {} } = {}) => {
-      const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...noAgents, ...env } })
+      const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...noAgents, ...noReleases, ...env } })
       apps.push(app)
       // The computer's own mouse stays out of it: as windows of other tests come and go, it would enter and leave these.
       await app.evaluate(({ app, BrowserWindow }) => {

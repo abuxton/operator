@@ -2,17 +2,17 @@ import { useContext, useEffect, useState } from 'react'
 import { DENSITIES, SCALE, type SettingsPatch } from '../../../core/settings'
 import { ScreenHeader } from '../../ascii/Ascii'
 import { goToSection, sectionTargets, useStreamTargets } from '../../rain/targets'
-import { ReplayContext } from '../../shell/navigation-context'
+import { ReplayContext, SectionContext } from '../../shell/navigation-context'
 import { reasonOf } from '../../shell/reason'
 import { useSettings } from '../../shell/settings-context'
 import { usePlugins } from '../../shell/usePlugins'
+import { useUpdates } from '../../shell/useUpdates'
 import screen from '../Screen.module.css'
+import { About } from './About'
 import { Appearance } from './Appearance'
 import { ConfigFile } from './ConfigFile'
 import styles from './Settings.module.css'
 import { useConfigFile } from './useConfigFile'
-
-const REPOSITORY = 'https://github.com/abuxton/operator'
 
 const HOURS: [number, string][] = [[6, '6 hours'], [24, '24 hours'], [72, '3 days'], [168, '7 days']]
 
@@ -29,18 +29,22 @@ const stepScale = (scale: number, by: number) =>
 
 export default function Settings() {
   const { settings, update } = useSettings()
-  const agents = (usePlugins()?.plugins ?? []).flatMap(({ kind, id, name, sigil = '' }) => (kind === 'agent' ? [{ id, name, sigil }] : []))
+  const plugins = usePlugins()
+  const agents = (plugins?.plugins ?? []).flatMap(({ kind, id, name, sigil = '' }) => (kind === 'agent' ? [{ id, name, sigil }] : []))
   const replay = useContext(ReplayContext)
   useStreamTargets(TARGETS)
-  const [version, setVersion] = useState('')
   const [problem, setProblem] = useState('')
 
-  useEffect(() => { void window.operator.app.version().then(setVersion) }, [])
+  const updates = useUpdates()
+  const asked = useContext(SectionContext)
 
   const act = (action: Promise<unknown>) => void action.then(() => setProblem(''), (error) => setProblem(reasonOf(error)))
   const save = (patch: SettingsPatch) => act(update(patch))
   const file = useConfigFile()
   const locked = Boolean(file?.locked)
+  // Before everything has its size, the section would move away again.
+  const settled = Boolean(plugins && updates && file)
+  useEffect(() => { if (asked && settled) goToSection(asked.id) }, [asked, settled])
   // What went wrong with a save is no longer true once the file is right.
   useEffect(() => setProblem(''), [file])
 
@@ -121,15 +125,7 @@ export default function Settings() {
 
       <ConfigFile status={file} act={act} />
 
-      <section id="about">
-        <h2>About</h2>
-        <div className={styles.field}>
-          <span>Operator {version}</span>
-          <div className={styles.choices}>
-            <button onClick={() => window.operator.app.openExternal(REPOSITORY)}>View on GitHub</button>
-          </div>
-        </div>
-      </section>
+      <About status={updates} checks={settings.checkForUpdates} locked={locked} onChecks={(on) => save({ checkForUpdates: on })} act={act} />
     </div>
   )
 }

@@ -35,6 +35,7 @@ export interface Config {
   scale: number
   density: (typeof DENSITIES)[number]
   showCost: boolean
+  checkForUpdates: boolean
 }
 
 /**
@@ -57,6 +58,7 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   scale: { schema: between(SCALE), default: 1, about: 'The size of everything in the window. 1 is normal.' },
   density: { schema: z.enum(DENSITIES), default: 'default', about: 'How much room each row takes.' },
   showCost: { schema: z.boolean(), default: true, about: 'Whether to show what sessions cost.' },
+  checkForUpdates: { schema: z.boolean(), default: true, about: 'Whether to ask GitHub once a day if there is a new version of Operator.' },
 }
 
 const NAMES = Object.keys(CONFIG) as (keyof Config)[]

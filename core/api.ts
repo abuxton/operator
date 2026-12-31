@@ -27,6 +27,21 @@ export interface ConfigFileStatus {
   problems: string[]
 }
 
+export interface Release { version: string; url: string }
+
+/** This copy of Operator, and whether there is a newer one. */
+export interface UpdateStatus {
+  version: string
+  /** The commit and branch, when it runs from a clone. */
+  build?: string
+  /** Whether it runs from a clone, which is updated with git, or was installed. */
+  clone: boolean
+  /** `unknown` until the first check, and while checking is off. `failed` when GitHub couldn't be asked. */
+  state: 'unknown' | 'newest' | 'newer' | 'failed'
+  /** With `newer`. */
+  latest?: Release
+}
+
 interface Calls {
   app: {
     platform(): Promise<string>
@@ -52,6 +67,11 @@ interface Calls {
     open(which: 'config' | 'defaults'): Promise<void>
     /** Goes back to every default, and keeps the old file beside the new one. */
     reset(): Promise<void>
+  }
+  updates: {
+    status(): Promise<UpdateStatus>
+    /** Asks GitHub now, whether or not checking by itself is on. */
+    check(): Promise<UpdateStatus>
   }
   walls: {
     get(): Promise<Walls>
@@ -87,7 +107,7 @@ interface Calls {
 }
 
 /** Sent when there is something new to fetch. */
-export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'config.changed', 'walls.changed', 'link.changed'] as const
+export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'config.changed', 'updates.changed', 'walls.changed', 'link.changed'] as const
 export type OperatorEvent = (typeof EVENTS)[number]
 
 /** Everything the renderer can ask of the main process, as `window.operator`. */
@@ -122,6 +142,8 @@ const CHANNELS: Record<Channel, true> = {
   'config.status': true,
   'config.open': true,
   'config.reset': true,
+  'updates.status': true,
+  'updates.check': true,
   'walls.get': true,
   'walls.setEnabled': true,
   'walls.close': true,
