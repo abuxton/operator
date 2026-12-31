@@ -23,24 +23,25 @@
   },
   {
     "id": "apfel/server",
-    "name": "Apple's on-device model, through the apfel server",
+    "name": "apfel server (Apple's on-device model)",
     "status": "planned",
     "why": "Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither.",
     "looksFor": ["/opt/homebrew/bin/apfel"]
   },
   {
     "id": "apfel/cli",
-    "name": "Apple's on-device model, in an apfel chat",
+    "name": "apfel chat (Apple's on-device model)",
     "status": "planned",
     "why": "It will show only while it runs, because apfel saves no chats.",
     "looksFor": ["/opt/homebrew/bin/apfel"]
   },
   {
     "id": "apfel/one-off",
-    "name": "Apple's on-device model, one-off apfel prompts",
+    "name": "One-off apfel prompts (Apple's on-device model)",
     "status": "cannot",
     "why": "They finish in seconds and leave no record.",
     "instead": "Use the apfel server once Operator can watch it. It keeps a log.",
+    "looksFor": ["/opt/homebrew/bin/apfel"],
     "checked": "2026-12-31"
   },
   {

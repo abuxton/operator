@@ -48,8 +48,8 @@ export function matchesName(name: string, typed: string): boolean {
     || letters(name).replaceAll(' ', '').includes(letters(typed).replaceAll(' ', ''))
 }
 
-/** What to say about an agent that is on this computer and has no plugin. */
-export const foundWords = ({ name, status }: SupportEntry): string => `${name} is on this computer. ${{
+/** What to say after the name of an agent that is on this computer and has no plugin. */
+export const foundWords = ({ status }: SupportEntry): string => `Found on this computer. ${{
   planned: 'Support for it is planned.',
   'not-yet': "Operator can't watch it yet.",
   cannot: "Operator can't watch it.",

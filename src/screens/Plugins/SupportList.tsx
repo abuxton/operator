@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import type { PluginList } from '../../../core/plugins'
-import { foundWords, issueLink, matchesName, STATUS_WORDS, type OtherAgent } from '../../../core/support'
+import { issueLink, matchesName, STATUS_WORDS, type OtherAgent } from '../../../core/support'
 import screen from '../Screen.module.css'
 import type { Act } from './Plugins'
 import styles from './Plugins.module.css'
@@ -50,7 +50,6 @@ export function SupportList({ others, plugins, act }: Props) {
               {other.found && <span className={styles.found}>FOUND ON THIS COMPUTER</span>}
               <span className={styles.state}>{STATUS_WORDS[other.status]}</span>
             </div>
-            {other.found && <p>{foundWords(other)}</p>}
             <p className={styles.facts}>{other.why}</p>
             {other.instead && <p>{other.instead}</p>}
           </li>

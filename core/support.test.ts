@@ -49,3 +49,10 @@ it('has no agent in the real list that has a plugin', () => {
     .map((file) => (parseManifest(JSON.parse(readFileSync(file, 'utf8'))) as { manifest: PluginManifest }).manifest)
   expect(finished(parseSupport(JSON.parse(readFileSync(path.join(plugins, 'support.json'), 'utf8'))), manifests)).toEqual([])
 })
+
+it('looks for every part of an agent that shares its program with the others', () => {
+  const list = parseSupport(JSON.parse(readFileSync(path.resolve(import.meta.dirname, '..', 'plugins', 'support.json'), 'utf8')))
+  const agentOf = ({ id }: SupportEntry) => id.split('/')[0]
+  const shared = (entry: SupportEntry) => list.filter((other) => agentOf(other) === agentOf(entry) && other.looksFor?.some((place) => place.includes('/bin/')))
+  for (const entry of list) if (shared(entry).length) expect(entry.looksFor, entry.id).toBeDefined()
+})

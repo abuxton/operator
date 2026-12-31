@@ -11,7 +11,7 @@ export function PluginReasons({ plugins }: { plugins: Plugins }) {
       {plugins.filter(({ kind }) => kind === 'platform').map((plugin) => (
         <li key={plugin.id}><b>{plugin.name}</b>: {plugin.state === 'disabled' ? 'switched off' : problemWords(plugin) ?? 'no sessions yet'}</li>
       ))}
-      {found.map((other) => <li key={other.id}>{foundWords(other)}</li>)}
+      {found.map((other) => <li key={other.id}><b>{other.name}</b>: {foundWords(other)}</li>)}
     </ul>
   )
 }
