@@ -28,7 +28,8 @@ Imports go one way: everything may import `core`, `core` imports none of the oth
 
 ## Rules for every job
 
-- One pull request into `main` per piece of work, with the job number at the start of the title or commit, e.g. `2.3: restart crashed plugins`.
+- Branches follow gitflow. `develop` is where work lands and `main` holds releases. Branch from `develop` as `feature/<ticket>-<what-it-does>`, e.g. `feature/02-plugin-host`, or `bugfix/<what-it-fixes>`. `release/<version>` goes from `develop` to `main`. `hotfix/<what-it-fixes>` starts from `main` and goes back into both.
+- One pull request into `develop` per piece of work, with the job number at the start of the title or commit, e.g. `2.3: restart crashed plugins`.
 - Write the listed tests first and see them fail.
 - Before opening the pull request, lint, type check, unit tests, build and window tests all pass.
 - Library versions match gridwatch's `develop` `package.json` unless the plan says otherwise. New dependencies beyond spec section 3 need adam's agreement.
