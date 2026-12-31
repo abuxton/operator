@@ -39,7 +39,7 @@ A marketplace. Automatic plugin updates. A real sandbox. Plugins that draw their
 
 **Build**
 - A template with a manifest, a `scan`, one fixture, the contract test kit and a single-file build. It has no dependency on the Operator repo beyond a published or copied `contract` module; choose the simpler and say why.
-- A guide from an empty folder to sessions on screen, and a reference for every method, including the rules on `status` and masking secrets.
+- A guide from an empty folder to sessions on screen, and a reference for every method, including `threads`, the skill methods, and the rules on `status` and masking secrets.
 - How a platform joins an agent from another package.
 
 **Done when:** the template passes the kit in CI from a clean checkout.

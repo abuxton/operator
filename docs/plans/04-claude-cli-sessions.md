@@ -22,6 +22,7 @@ Claude desktop (07). Tags, notes, rename, archive and delete (08). Charts beyond
 - Port from gridwatch: `electron/claude-sessions.ts`, `electron/claude-session-files.ts`, `electron/claude-settings.ts` (`validateClaudeDir` only), and `forEachLine`, `fileFingerprint` and `mapWithConcurrency` from `electron/main.ts`. Bring their tests and fixtures.
 - Replace the module-level folder override with a parameter: `claudeDir({ setting?: string; env?: string; home: string }): string`, in the order setting, `CLAUDE_CONFIG_DIR`, `~/.claude`.
 - Add `daily: { date; inputTokens; outputTokens }[]` to the parse result. Each API request counts on its local calendar day. Input includes cache reads and writes. A request whose lines share a message id counts once.
+- Add `threads` (spec section 4.5). Tools: the number of calls and the time of the last. Files: the number changed and the time of the last edit. Skill: one per skill used, with its count and last use; first confirm in a transcript of your own how Claude Code records a skill being used, then write an invented fixture in that shape.
 - Check the model-to-window table against Anthropic's current models page, and note the date in a comment.
 
 **Tests**
@@ -37,9 +38,10 @@ Claude desktop (07). Tags, notes, rename, archive and delete (08). Charts beyond
 **Needs:** 4.1. **Files:** `plugins/claude/{operator.plugin.json,index.ts,cli.ts}` and tests
 
 **Build**
-- Manifest: package and agent `claude`, name `Claude`, sigil `C`, accent `#d97757`, platform `claude/cli` with surface `cli` and one `folder` setting, `dataDir`, labelled "Claude data folder".
+- Manifest: package and agent `claude`, name `Claude`, sigil `C`, platform `claude/cli` with surface `cli` and one `folder` setting, `dataDir`, labelled "Claude data folder".
 - `scan` lists transcripts, parses changed files with at most 8 at once, and maps to `SessionRecord`. `status` is `running` when `liveClaudeSessionIds` has the id, `idle` when it isn't running but changed in the last 10 minutes, and otherwise `ended`. If the live-sessions folder doesn't exist, `status` is `unknown`.
 - `kind` is `review` if any subagent type contains "review", else `coding`.
+- Subagent threads come from file names and modified times in `<session>/subagents/`, without parsing them in `scan`. One is running when its session is and its file changed in the last 60 seconds. The label is `agentType` from its `.meta.json`.
 - Skip transcripts with no prompts and no tokens, as gridwatch does.
 - `detail` gives prompts, context history, compactions, files changed and subagents. `revealRoots` gives the session's `cwd` and its transcript folder.
 
@@ -47,6 +49,8 @@ Claude desktop (07). Tags, notes, rename, archive and delete (08). Charts beyond
 - The contract test kit passes against the fixtures.
 - A session with the test's own process id as its pid is `running`. With a dead pid it isn't.
 - A second scan with no changes parses no files (count the reads).
+- A session with 7 tool calls, 2 files and one skill used twice has three threads with counts 7, 2 and 2.
+- A subagent file changed 10 seconds ago in a running session is running. In an ended session it isn't.
 - A missing `~/.claude` gives `available: false` with the reason "No Claude Code data at <path>".
 - One unreadable transcript among three leaves two sessions.
 
@@ -77,6 +81,7 @@ Claude desktop (07). Tags, notes, rename, archive and delete (08). Charts beyond
 
 **Build**
 - Panel beside the list, loaded on demand: title, full path, models, version, prompts (newest first, long ones folded), context history as a spark line with compactions marked, usage and cost by model, subagents, files changed.
+- Tools and skills used, with counts. Each section and each subagent has an anchor, so a stream can link to it.
 - Sections with no data are left out. `contextMissing` is explained in words.
 - Prompts are shown as plain text, never as HTML.
 - `formatTokens`, `formatUSD`, `formatAgo`, and a setting to hide cost.
