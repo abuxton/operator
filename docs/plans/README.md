@@ -29,6 +29,7 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 11 | [Plugins from outside the app](11-external-plugins.md) | 06 | next |
 | 12 | [Cloud sessions](12-cloud.md) | 06 | next |
 | 16 | [Load sounds](16-load-sounds.md) | 05 | next |
+| 17 | [Easter eggs](17-easter-eggs.md) | 05 | next |
 | 13 | [Stream shorthand](13-stream-shorthand.md) | 05 | nice to have |
 
 Voice control ("hey operator", spec section 5.6) comes later and has no ticket yet.
