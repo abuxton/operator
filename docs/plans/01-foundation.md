@@ -64,7 +64,7 @@ Rain, ASCII and palettes (03). Plugins (02). Installers (10).
 - `screens.ts` exports `SCREENS: { id: ScreenId; label: string; group: 'main' | 'bottom'; component: LazyExoticComponent }[]`, with the ids `rain`, `sessions`, `tokens`, `activity`, `plugins`, `settings`. Unbuilt screens show their label.
 - The sidebar follows the widths in spec section 5.2: full, icons only, then a row of icons. Icons keep their accessible name and show a tooltip.
 - Sidebar items are real `<button>` elements with `aria-current="page"`. Cmd/Ctrl+1 to 6 select screens in order.
-- Settings live in `<userData>/settings.json`, not `localStorage`, so the main process can read them. `core/settings.ts` has the zod schema and `parseSettings(raw: unknown): Settings`. An invalid field falls back to its own default and the rest are kept.
+- Settings live in `<userData>/settings.json` (ticket 22 moves them to `config.json`), not `localStorage`, so the main process can read them. `core/settings.ts` has the zod schema and `parseSettings(raw: unknown): Settings`. An invalid field falls back to its own default and the rest are kept.
 - First settings: UI scale (0.8 to 1.35, default 1, in steps of 0.05, applied as Electron's zoom factor) and density (`compact`, `default`, `comfortable`).
 - `atomicWriteJson(file, data)`: write a temporary file, then rename.
 - `ScreenBoundary` catches render errors for one screen. The sidebar keeps working.

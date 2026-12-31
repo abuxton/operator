@@ -18,9 +18,9 @@ A starting proposal, for adam to change. Reading down from the head of a main st
 |---|---|---|
 | 1 | Agent: its sigil | `C` |
 | 2 | Platform: `>` CLI, `□` desktop, `°` cloud, `¦` IDE | `>` |
-| 3 | Kind: `ﾂ` coding, `ﾘ` research, `ﾚ` review | `ﾂ` |
+| 3 | Kind: `#` coding, `?` research, `!` review, `"` chat | `#` |
 | 4 | Context used, in tenths | `6` |
-| 5 to 7 | First three letters of the project, as katakana | `ｵﾍﾟ` |
+| 5 to 7 | First three letters of the project, in lower case | `ope` |
 | 8 | Always `:`, the end of the code | `:` |
 
 The other streams: `⚒` tools, `≡` files, `◊` subagent, `✦` skill, then three letters of the subagent's or skill's name, then `:`.
@@ -41,12 +41,12 @@ Change the table above until it feels right. The characters are the fun part.
 
 **Build**
 - `encode(session: Session, agentSigil: string): string`, `encodeThread(thread: ThreadRecord): string` and `decode(code: string): Partial<…> | null`, all from one table.
-- Letters to katakana by a fixed table of 26. Digits stay digits. Other scripts use a stable hash to three characters.
+- Latin letters and digits stay as they are. Other scripts use a stable hash to three characters.
 - `?` on the RAIN screen shows the key. A setting turns shorthand off.
 
 **Tests**
 - `decode(encode(s))` gives back agent, surface, kind and tenth for every demo session.
 - 100% of the context shows `9`. Unknown shows `-`.
-- Every character is in the bundled font.
+- Every character is in both of the rain's character sets, or can be drawn in both.
 
 **Done when:** a person using the key can name three streams correctly.

@@ -2,6 +2,8 @@
 
 **Needs:** 06. **Spec:** sections 4.3, 8.
 
+Not in the first version (adam, 2026-12-31).
+
 ## Outcome
 
 Sessions running in the cloud appear in the rain next to local ones, if there is a supported way to read them.

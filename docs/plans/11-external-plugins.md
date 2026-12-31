@@ -10,6 +10,8 @@ Someone can write a plugin for another agent from the guide alone, put it in a f
 
 External packages use the same manifest, process and contract as bundled ones. The difference is trust. A plugin runs with the person's full access to files and network, and Operator can't prevent that, so nothing external runs until the person has seen what it is and turned it on.
 
+Values added to the contract after version 1 began, such as the `chat` kind, make an older Operator count those sessions as unreadable. That is harmless while every plugin ships with the app. Decide here how an outside plugin says which Operator version it needs.
+
 ## Out of scope
 
 A marketplace. Automatic plugin updates. A real sandbox. Plugins that draw their own UI.
