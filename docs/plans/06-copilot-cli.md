@@ -43,11 +43,13 @@ Copilot skills (14). MCP, LSP, trusted folders and custom agents. Research repor
 - `status`: look for evidence that a session is running, such as a process log whose pid is alive and which has registered the session. With no reliable evidence, report `unknown`, and record what was tried in a comment.
 - `threads` for tools and files, from the events and the rewind index. Add subagents and skills only if the events record them reliably.
 - Token snapshots that must outlive Copilot's log pruning are saved in `ctx.dataDir`, not in Copilot's folder. An existing `gridwatch.json` snapshot is read as a fallback and never written.
+- `badges` is `['CLI']`. `continueCommand` is `copilot --resume=<id>`, as gridwatch has it. Check it against the installed version, and whether it has to be run from the session's folder. If it does, quote the folder as the Claude plugin does.
 - `contextMissing` is `pruned` or `not-recorded`, by gridwatch's rule.
 
 **Tests**
 - The contract test kit passes.
 - After a scan, the fixture folder is byte-for-byte unchanged.
+- A session in a folder with quotes, spaces and `$(…)` in its name gives a command that runs nothing else. A line break in the name gives no command.
 - With the logs deleted after a first scan, a second scan by a new instance still has the peak.
 
 **Done when:** `git diff --stat develop` lists only `plugins/copilot/`, and both agents' sessions appear together in RAIN and SESSIONS. State this in the pull request.

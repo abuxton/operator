@@ -16,7 +16,7 @@ Audio from the film, or anything sampled from it. Music. Speech. Alerts when an 
 
 ## Job 16.1: Make and play the sounds
 
-**Files:** `src/sound/{recipes,player}.ts` and tests, `src/shell/Sidebar.tsx`, `src/screens/Settings/`, `core/settings.ts`, `electron/window.ts`
+**Files:** `src/sound/{recipes,player}.ts` and tests, `src/shell/Sidebar.tsx`, `src/screens/Settings/`, `core/config.ts`, `electron/window.ts`
 
 **Build**
 - `recipes.ts`: port `boot`, `load` and `settle` from `prototypes/matrix-look/sound.js` on branch `claude/project-thread-kgiv1c`. Each is `(ctx: BaseAudioContext, out: AudioNode, at: number, opts) => void`, so the same code plays live and renders offline for tests. `load` takes `{ screen: number }`, which picks its note. `settle` takes `{ sessions: number; durationMs: number }`: at most 12 clacks, spread so the last one lands within `durationMs`.

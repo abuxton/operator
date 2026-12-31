@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** Asks before something that can't be undone. CANCEL has the focus, and Escape cancels. */
-export function Capsules({ title, children, action, onConfirm, onCancel }: Props) {
+export function Confirm({ title, children, action, onConfirm, onCancel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -23,10 +23,10 @@ export function Capsules({ title, children, action, onConfirm, onCancel }: Props
   }, [])
 
   return (
-    <dialog ref={dialog} className={styles.capsules} aria-labelledby={titleId}
+    <dialog ref={dialog} className={styles.confirm} aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onCancel() }}>
       <h2 id={titleId}>{title}</h2>
-      <Solid name="capsules" columns={38} rows={18} />
+      <Solid name="breaker" columns={38} rows={18} />
       <p>{children}</p>
       <div className={styles.choices}>
         <button autoFocus onClick={onCancel}>CANCEL</button>

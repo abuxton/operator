@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { onFrame } from '../rain/loop'
 import { useLook } from '../theme/look'
 import styles from './Ascii.module.css'
@@ -29,7 +29,7 @@ export function Solid({ name, columns = 34, rows = 16 }: { name: SolidName; colu
   const { moving } = useLook()
   const element = useRef<HTMLPreElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let time = 0
     let sinceDrawn = 0
     const draw = () => { element.current!.textContent = renderSolid(name, columns, rows, time) }

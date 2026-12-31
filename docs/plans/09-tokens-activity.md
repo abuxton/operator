@@ -21,6 +21,7 @@ Skill usage totals (14). Budgets and alerts. Export. Converting tokens to money 
 **Build**
 - `usageTotals(sessions): { costUSD: number | null; withCost: number; withoutCost: number; outputTokens: number; cacheReadShare: number | null }`
 - `byDay(sessions, from, to): { date: string; perAgent: Record<string, number> }[]` with empty days filled in.
+- Some agents give only a rough daily total (20.1). `byDay` counts it, and marks that agent's days `estimated`.
 - `byProject(sessions)` and `byModel(sessions)`, largest first.
 - `activityGrid(sessions, weeks: 52, today): { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 }[]`
 
@@ -38,7 +39,7 @@ Skill usage totals (14). Budgets and alerts. Export. Converting tokens to money 
 
 **Build**
 - Range 1D, 1W, 1M, ALL, and agent and platform filters. Totals, tokens per day stacked by agent (Recharts), then bars by project and by model.
-- Beside each total: "from 41 of 60 sessions", when some don't report it.
+- Beside each total: "from 41 of 60 sessions", when some don't report it. Estimated days have `~` in front of the number.
 - The cost setting hides every money figure.
 - Rain targets: each project bar and each model bar.
 

@@ -25,7 +25,7 @@ function Stopped({ label, message }: { label: string; message: string }) {
   useStreamTargets(NO_STREAMS)
   return (
     <div className={screen.screen} role="alert">
-      <Ascii art="error" label="The line went dead" />
+      <Ascii art="error" label="A cord hanging out of its jack" />
       <h1>{label} STOPPED WORKING</h1>
       <p>The other screens still work. Reload Operator to try this one again.</p>
       <p className={screen.dim}>{message}</p>

@@ -21,6 +21,11 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 05 | [Live workload rain](05-workload-rain.md) | 04 | v1 |
 | 06 | [Copilot CLI plugin](06-copilot-cli.md) | 04 | v1 |
 | 07 | [Claude desktop plugin](07-claude-desktop.md) | 04 | v1 |
+| 20 | [What Operator can and can't watch](20-support-list.md) | 02, 04 | v1 |
+| 18 | [Ollama plugin](18-ollama.md) | 04, 20 | v1 |
+| 19 | [Apple's model, through apfel](19-apple-apfel.md) | 04, 20 | v1 |
+| 21 | [Our own start-up, error and confirmation art](21-own-art.md) | 04, 05 | v1 |
+| 22 | [One config file, and a map of every default](22-config-file.md) | 04, 05 | v1 |
 | 08 | [Organise and tidy sessions](08-session-actions.md) | 04, 06 | v1 |
 | 09 | [Tokens and Activity screens](09-tokens-activity.md) | 04, 06 | v1 |
 | 10 | [Installers and updates](10-release.md) | 04 | v1 |
@@ -32,9 +37,11 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 17 | [Easter eggs](17-easter-eggs.md) | 05 | next |
 | 13 | [Stream shorthand](13-stream-shorthand.md) | 05 | nice to have |
 
-Voice control ("hey operator", spec section 5.6) comes later and has no ticket yet.
+Voice control ("hey operator", spec section 5.6) and patterns in the rain that give away data (section 5.2) come later and have no tickets yet.
 
-02 and 03 can run side by side. So can 05, 06 and 07. 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
+The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's model through apfel, and leaves out Claude cloud (adam, 2026-12-31).
+
+02 and 03 can run side by side. So can 05, 06, 07 and 20. 18 follows 20. 19 uses a part made in 18. 22 comes as soon as 05 is merged, because later tickets add settings. 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
 
 ## Branches
 
