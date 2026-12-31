@@ -282,6 +282,8 @@ Chromium's spell checker is off, because it downloads dictionaries. Every window
 
 Operator makes no network requests except the update check, fetching a skill the person asked to review, and whatever a plugin declares in `access.network`.
 
+Today each plugin process inherits the app's whole environment, so it could read any key in it. Before secrets or outside plugins arrive, a plugin gets a short fixed list, plus the variables its manifest names (ticket 11 or 12, whichever is built first).
+
 ### 4.9 Skills
 
 This is the first work after v1 **[adam]**. A SKILLS screen shows what is installed, and lets the person review and install skills. Skills are folders with a `SKILL.md`. They can tell an agent to run commands, so review is part of installing, not an extra.
@@ -565,6 +567,14 @@ One file holds everything the person can set, and a second lists every setting w
 - A missing setting uses its default. A wrong one uses its default too, and Settings says so. Operator never overwrites a file it can't read.
 - No secrets go in the file.
 
+**Secrets**, such as API keys. A person can have one read from an environment variable, so that it isn't saved in the config **[adam]**. Nothing in the first version needs a secret, so this is built with the first feature that does, probably in ticket 12. The details are a proposal **[call]**:
+
+- A plugin asks for one with a setting of type `secret`. For each, the person chooses an environment variable or the system's keychain.
+- `config.json` holds only the variable's name: `"token": { "env": "MY_TOKEN" }`. A plain value there is refused, with a message that says where it belongs.
+- No variable is used unless the person names it, even a well-known one: using someone's key can cost them money.
+- Settings shows FOUND or NOT FOUND, never the value. An app opened from the Dock or a menu doesn't see variables set in a shell, so NOT FOUND says that too.
+- The value goes only to the plugin that asked. It never reaches the window, a log, or any file Operator writes, apart from the encrypted one for the keychain choice.
+
 ## 6. Failure behaviour
 
 | Situation | What the person sees |
@@ -592,4 +602,4 @@ One file holds everything the person can set, and a second lists every setting w
 ## 8. Open questions
 
 1. **Claude cloud sessions** (not in v1 **[adam]**)**.** Anthropic's docs describe `claude --teleport`, an interactive picker, and a Compliance API for organisations. No documented way for one person to list their own cloud sessions from a program was found on 2026-12-31. Ticket 12 starts with a short investigation, and adam decides from its result.
-2. **Signing.** macOS builds start ad-hoc signed, as gridwatch PR #48 does. Notarising needs a paid Apple Developer account, which is adam's choice (ticket 10).
+2. **Signing.** Settled: macOS builds are ad-hoc signed, with no registered Apple developer account **[adam]**, as gridwatch PR #48 does. So Electron's own updater can't be used on macOS. A clone updates from a button **[adam]**. Doing the same for an installed app has to be tried on a Mac first (ticket 10).

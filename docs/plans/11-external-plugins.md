@@ -23,12 +23,14 @@ A marketplace. Automatic plugin updates. A real sandbox. Plugins that draw their
 **Build**
 - Look in `<userData>/plugins/<id>/`. Bundled packages win when ids clash.
 - New packages are off. Turning one on shows its name, version, folder and declared access, and: "This plugin can read and change any file you can, and use the network. Operator can't restrict it. Only turn on plugins you trust."
+- A plugin no longer inherits the app's whole environment. It gets a short fixed list and what it names in `access.env`, shown with its declared access. Job 12.3 describes it. Skip this if that is done.
 - Trust is stored with a SHA-256 of the package's files. If they change, it is switched off and asks again.
 - Buttons: OPEN PLUGINS FOLDER and RESCAN.
 - Symlinked packages are allowed only with `OPERATOR_PLUGIN_DEV=1`, which also skips the hash check and restarts the plugin when its files change.
 
 **Tests**
 - An untrusted package's code never runs: a fixture that writes a file on load leaves no file.
+- A plugin that prints its environment doesn't have a variable it never named. The bundled plugins still find theirs.
 - Changing one byte turns it off.
 - `main` pointing outside its folder, including through a symlink, is refused.
 - An id clash with a bundled package is refused with a reason.
