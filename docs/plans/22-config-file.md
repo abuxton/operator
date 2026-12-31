@@ -4,7 +4,7 @@
 
 ## Outcome
 
-Everything a person can set in Operator is in one file they can open, edit, copy to another computer or keep with their dotfiles. A second file beside it lists every setting with its default. Edits show at once, and a mistake never costs them the rest of their settings.
+Everything a person can set in Operator is in one file they can open, edit, copy to another computer or keep with their dotfiles. A second file beside it lists every setting with its default and what it does. Edits show at once, and a mistake never costs them the rest of their settings.
 
 ## Approach
 
@@ -28,7 +28,7 @@ Syncing between computers, profiles, a config per project, and settings from the
 - Start after the live rain has merged, and use the setting names it lands with, including the one for endless rain or a timeout and `rainGlyphs`.
 - `core/config.ts` exports `CONFIG: { [K in keyof Config]: { schema: ZodType<Config[K]>; default: Config[K]; about: string } }`. `Config` is `Settings` without `agentOrder`, `rainLayout` and `walls`, which become `State`. `DEFAULT_SETTINGS` is worked out from the map. `Settings` stays `Config & State`, so screens don't change.
 - `readConfig(raw: unknown): { config: Config; problems: ConfigProblem[] }`, where `ConfigProblem` is `{ name: string; kind: 'wrong' | 'unknown'; expected?: string; using?: unknown }`. A wrong value falls back to its own default. An accent or background that is wrong still resets both, because they are chosen together. One that is only missing takes its default.
-- `configSchema(plugins: PluginManifest[])` and `configDefaults(plugins: PluginManifest[])` return the JSON Schema, with each `about` as its description, and the defaults. Both include `plugins` (below), from each manifest's `settings`. Use zod's own JSON Schema output.
+- `configSchema(plugins: PluginManifest[])` and `configDefaults(plugins: PluginManifest[])` return the JSON Schema, with each `about` as its description, and the defaults map: `{ "rainSpeed": { "default": 100, "allowed": "20 to 220", "about": "…" } }`. Both include `plugins` (below), from each manifest's `settings`. Use zod's own JSON Schema output.
 - `docs/configuration.md` is a table of name, default, allowed values and `about`, written by `scripts/config-docs.ts`. `lint` fails if it is out of date. The README links to it.
 - `CLAUDE.md` gets "Adding a setting": add one entry to `CONFIG`, then run the script.
 

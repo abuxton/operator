@@ -545,7 +545,7 @@ They are nods to the film, not copies: our own drawings, movement and words, and
 One file holds everything the person can set, and a second lists every setting with its default **[adam]**. How it works is my proposal **[call]**, built in ticket 22.
 
 - `config.json` is in `~/.config/operator/` on macOS and Linux, and `%APPDATA%\Operator\` on Windows. `OPERATOR_CONFIG_DIR` moves it. It holds only what the person changed, plugins included.
-- `config.defaults.json` beside it lists every setting and its default. Operator rewrites it, so it always matches the version that is running. `config.schema.json` gives editors the explanations and allowed values.
+- `config.defaults.json` beside it lists every setting with its default, what it can be and what it does. Operator rewrites it, so it always matches the version that is running. `config.schema.json` gives editors the explanations and allowed values.
 - There is one source for all of this: the `CONFIG` map in `core/config.ts`. A new setting is one entry there.
 - What the app remembers for itself, such as which screens have a wall, is in `state.json` in the app's data folder.
 - The file and the Settings screen are two ways to change the same thing. An edit in one shows in the other at once.
