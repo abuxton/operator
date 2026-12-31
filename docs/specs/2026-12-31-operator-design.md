@@ -547,7 +547,7 @@ They are nods to the film, not copies: our own drawings, movement and words, and
 | One plugin crashes | Its sessions stay, marked STALE. Others are unaffected. PLUGINS shows the error. |
 | An agent we don't support is installed | PLUGINS names it and says why it can't be watched yet |
 | An agent changed how it stores data | "This version stores its data in a way Operator can't read", with a link to report it. Other agents are unaffected. |
-| A corrupt transcript | That session is skipped and counted in PLUGINS as "1 unreadable" |
+| A corrupt transcript | That session is skipped and written to the plugin's log. From ticket 20 it is also counted in PLUGINS as "1 unreadable" |
 | A very large history | The window stays responsive. Sessions appear when the scan ends. |
 | Archiving or deleting a running session | Refused: "This session is still running." |
 | Two enabled agents share a sigil | The later package is refused, with the reason in PLUGINS |
