@@ -1,11 +1,15 @@
+import { homedir } from 'node:os'
 import path from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
-import { settingsPatch } from '../core/settings'
+import { configPatch } from '../core/config'
+import { configDir } from './config-path'
+import { CONFIG_FILE, DEFAULTS_FILE, openConfig } from './config-store'
 import { handle } from './ipc'
 import { installMenu } from './menu'
-import { setUpPlugins } from './plugin-setup'
+import { migrateSettings } from './migrate-settings'
+import { findPlugins, setUpPlugins } from './plugin-setup'
 import { isAllowedExternal } from './security'
 import { openSettings } from './settings-store'
 import { setUpWalls } from './wall-setup'
@@ -19,15 +23,22 @@ const none = z.tuple([])
 async function start(): Promise<void> {
   await app.whenReady()
   const userData = app.getPath('userData')
-  const settings = await openSettings(path.join(userData, 'settings.json'))
+  const dir = configDir({
+    platform: process.platform, env: process.env, home: homedir(), userData, isolated: app.commandLine.hasSwitch('user-data-dir'),
+  })
+  const stateFile = path.join(userData, 'state.json')
+  const unmoved = await migrateSettings({ userData, config: path.join(dir, CONFIG_FILE), state: stateFile })
+  const found = await findPlugins()
+  const config = await openConfig(dir, { manifests: found.packages.map(({ manifest }) => manifest), unmoved })
+  const settings = await openSettings(config, stateFile)
   const send = (event: OperatorEvent) => BrowserWindow.getAllWindows().forEach((each) => each.webContents.send(event))
-  const plugins = await setUpPlugins(userData, () => win, send)
+  const plugins = await setUpPlugins(found, config, userData, () => win, send)
 
   // The order decides each agent's shade, so a new agent goes last.
   const { agentOrder } = settings.get()
   const unseen = plugins.agents.filter((id) => !agentOrder.includes(id))
   if (unseen.length) {
-    await settings.set({ agentOrder: [...agentOrder, ...unseen] })
+    await settings.remember({ agentOrder: [...agentOrder, ...unseen] })
       .catch((error) => console.error('Could not remember the new agents:', error))
   }
 
@@ -42,18 +53,33 @@ async function start(): Promise<void> {
   handle('window.close', none, () => win?.close())
   handle('window.ready', none, () => { if (win && !win.isVisible()) win.show() })
   handle('settings.get', none, () => settings.get())
-  handle('settings.set', z.tuple([settingsPatch]), async (patch) => {
-    const next = await settings.set(patch)
+  handle('settings.set', z.tuple([configPatch]), async (patch) => {
+    await settings.set(patch)
+    return settings.get()
+  })
+  handle('config.status', none, () => ({ ...config.status(), file: path.join(dir, CONFIG_FILE) }))
+  handle('config.open', z.tuple([z.enum(['config', 'defaults'])]), async (which) => {
+    if (which === 'config') await config.ensure()
+    const file = path.join(dir, which === 'config' ? CONFIG_FILE : DEFAULTS_FILE)
+    // Not every computer has an app for JSON files.
+    if (await shell.openPath(file)) shell.showItemInFolder(file)
+  })
+  handle('config.reset', none, () => config.reset())
+
+  const walls = setUpWalls({ settings, sessions: plugins.sessions, window: () => win, send })
+  config.onStatus(() => send('config.changed'))
+  // Runs for a change made in Settings and for one made in the file.
+  config.onChange((before, after) => {
+    if (JSON.stringify(before.config) === JSON.stringify(after.config)) return
     for (const each of BrowserWindow.getAllWindows()) {
-      each.webContents.setZoomFactor(next.scale)
-      each.setBackgroundColor(next.background)
+      each.webContents.setZoomFactor(after.config.scale)
+      each.setBackgroundColor(after.config.background)
     }
     send('settings.changed')
     walls.settingsChanged()
-    return next
   })
+  app.on('will-quit', config.close)
 
-  const walls = setUpWalls({ settings, sessions: plugins.sessions, window: () => win, send })
   const open = () => {
     win = createWindow(settings.get)
     walls.watch(win)

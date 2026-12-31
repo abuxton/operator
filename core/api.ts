@@ -18,6 +18,15 @@ export interface Walls {
   shares: Record<string, string>
 }
 
+/** The person's config.json, and what is wrong with it. */
+export interface ConfigFileStatus {
+  file: string
+  /** Why nothing can be saved, in words. */
+  locked?: string
+  /** Single settings that are wrong or unknown, in words. */
+  problems: string[]
+}
+
 interface Calls {
   app: {
     platform(): Promise<string>
@@ -36,6 +45,13 @@ interface Calls {
     get(): Promise<Settings>
     /** Saves a change and returns the settings as they are now. */
     set(patch: SettingsPatch): Promise<Settings>
+  }
+  config: {
+    status(): Promise<ConfigFileStatus>
+    /** Opens the file, or the list of defaults, in the person's own editor. */
+    open(which: 'config' | 'defaults'): Promise<void>
+    /** Goes back to every default, and keeps the old file beside the new one. */
+    reset(): Promise<void>
   }
   walls: {
     get(): Promise<Walls>
@@ -71,7 +87,7 @@ interface Calls {
 }
 
 /** Sent when there is something new to fetch. */
-export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'walls.changed', 'link.changed'] as const
+export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'config.changed', 'walls.changed', 'link.changed'] as const
 export type OperatorEvent = (typeof EVENTS)[number]
 
 /** Everything the renderer can ask of the main process, as `window.operator`. */
@@ -103,6 +119,9 @@ const CHANNELS: Record<Channel, true> = {
   'window.ready': true,
   'settings.get': true,
   'settings.set': true,
+  'config.status': true,
+  'config.open': true,
+  'config.reset': true,
   'walls.get': true,
   'walls.setEnabled': true,
   'walls.close': true,

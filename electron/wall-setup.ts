@@ -34,7 +34,7 @@ export function setUpWalls({ settings, sessions, window, send }: {
     mainArea: () => window()?.getContentBounds() ?? { width: 1, height: 1 },
     sessions: () => toGroups(sessions.list(), Date.now(), { windowHours: settings.get().rainHours }),
     saved: () => settings.get().walls,
-    save: (walls) => { settings.set({ walls }).catch((error) => console.error('Could not remember the screens in use:', error)) },
+    save: (walls) => { settings.remember({ walls }).catch((error) => console.error('Could not remember the screens in use:', error)) },
     openWindow(id, bounds, onClosed) {
       const wall = createWallWindow(id, bounds, settings.get)
       windows.set(id, wall)
