@@ -18,7 +18,6 @@ Rain, ASCII and palettes (03). Plugins (02). Installers (10).
 
 - Make sure `main` exists and holds these documents.
 - Protect `main`: require a pull request and the `build` check, once job 1.1 has created that check.
-- Install Until and run `untl workspace start` in the repo.
 
 ## Job 1.1: Scaffold, checks and CI
 

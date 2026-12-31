@@ -434,14 +434,16 @@ Monitors has no fixed number of columns. It tries running and quiet sessions sid
 
 A monitor is at least 96×78 px. When they don't all fit, ended sessions become title-only bars, then idle ones do, and only then are the least recent left out, as `+12 MORE`. While a window is being resized the rain keeps falling and groups slide to their new places.
 
-**Several monitors.** adam asked for this without saying how, so this is a proposal **[call]**. The prototype shows another: the main window takes a share too, so nothing appears twice. adam hasn't chosen yet.
+**Several monitors.** Sessions are split across the monitors, and each one appears on one screen only **[adam]**. The rest of this list is **[call]**:
 
-- The main window works as usual on one screen and always shows every session.
+- With one screen in use, the main window shows every session.
 - USE ALL SCREENS, on RAIN, opens a wall on every other screen: rain only, edge to edge, with no sidebar. It is off until asked for, because covering someone's screens unasked is rude. Then it is remembered.
-- The walls share the sessions between them, so each session is on one wall. Running sessions are spread evenly, and bigger screens take more. A session stays on its wall while both exist.
-- All walls run the start-up together.
-- Clicking a stream on a wall opens it in the main window. Escape closes that wall.
-- Unplugging a screen moves its sessions to the others. Plugging it back in brings its wall back.
+- The main window takes a share like any wall. Running sessions are spread evenly, and bigger areas take more. A session stays on its screen while both exist.
+- The main window keeps its share while it shows another screen, such as SESSIONS, so looking around doesn't reshuffle the walls. SESSIONS always lists every session.
+- The header counts everything and says how many are here: `9 RUNNING · 4 ON THIS SCREEN`.
+- The main window and the walls run the start-up together.
+- Clicking a stream on a wall opens it in the main window. Escape closes that wall, and its sessions move to the others.
+- Unplugging a screen moves its sessions to the others, the main window included. Plugging it back in brings its wall back.
 
 A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
 
@@ -497,7 +499,7 @@ adam asked for sounds from the film. Its audio is copyrighted and this repo is p
 |---|---|
 | Installing a skill fails part-way | Nothing is left behind in the agent's folder. The error says which target failed. |
 | No agent data on this machine | An ASCII empty state listing what each plugin looked for |
-| A screen is unplugged | Its wall closes and its sessions move to the other walls. |
+| A screen is unplugged | Its wall closes and its sessions move to the screens that are left, the main window included. |
 | One plugin crashes | Its sessions stay, marked STALE. Others are unaffected. PLUGINS shows the error. |
 | A corrupt transcript | That session is skipped and counted in PLUGINS as "1 unreadable" |
 | A very large history | The window stays responsive. Sessions appear when the scan ends. |

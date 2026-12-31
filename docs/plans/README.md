@@ -2,23 +2,13 @@
 
 One plan per ticket. The [design spec](../specs/2026-12-31-operator-design.md) holds every shared decision and type; plans refer to it by section and don't repeat it.
 
-## Handing this to Until
+## Who builds this
 
-These documents use [Until](https://until.dev/readme)'s terms:
+Claude does, one ticket at a time, starting with 01 (adam, 2026-12-31). Each job ends in a pull request for adam to review. Bring in a ticket when the ones it needs are merged. Correct later plans as earlier ones teach us something.
 
-| Until | Here |
-|---|---|
-| Ticket: an outcome you want | One plan file, and one GitHub issue under the epic |
-| Plan: the outcome, the approach and what's out of scope, reviewed before work starts | The top half of the file |
-| Job: a step one agent finishes in one session | Each `Job` section |
-| Task: a step a person does | Each `Task` section |
+In each plan, a `Job` is a step one agent finishes in one session, and a `Task` is a step a person does.
 
-Until's public docs, read on 2026-12-31, describe no import from GitHub issues or files. So the handoff is one ticket at a time:
-
-1. In the repo, run `untl workspace` and then `untl workspace start`.
-2. Tell your agent: *"Run `untl brief`. Create a Ticket and its Plan from `docs/plans/01-foundation.md`, following `docs/specs/2026-12-31-operator-design.md`. Make one Job per Job section and one Task per Task section, keep their order and dependencies, and link the GitHub issue."*
-3. Review and approve the Plan. That releases its Jobs.
-4. Bring in the next ticket when the ones it depends on are merged. Later plans may need small corrections from what earlier ones taught.
+The plans were written so [Until](https://until.dev/readme) could run them too, and still can: a plan file is an Until Ticket, its top half is the Plan, and the Jobs and Tasks keep their names.
 
 ## Order
 

@@ -116,7 +116,8 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 **Needs:** 5.4. **Files:** `core/rain-walls.ts` and test, `electron/walls.ts` and test, `src/wall/`, `core/api.ts`, `e2e/walls.spec.ts`
 
 **Build**
-- `shareSessions(groups: StreamGroup[], walls: { id: string; area: Area }[], previous: Map<string, string>): Map<string, string>`, session key to wall id, by the rules in spec section 5.2.
+- `shareSessions(groups: StreamGroup[], screens: { id: string; area: Area }[], previous: Map<string, string>): Map<string, string>`, session key to screen id, by the rules in spec section 5.2. The main window is one of the screens, with id `main` and the area of its rain, and is always there.
+- The main window's rain, and each wall, draws only its own share. The header adds `4 ON THIS SCREEN` while a wall is open.
 - `createWallManager(deps: { displays(): Display[]; openWindow; onDisplaysChanged; … })`: one frameless window per other display, covering its work area. Don't use macOS full-screen mode, which would move each wall to its own space.
 - Walls use the same preload and the same security rules as the main window. They render only the RAIN canvas and its buttons.
 - `walls.setEnabled(on)`, `walls.close(id)`, `walls.openSession(key, anchor?)`, which shows and focuses the main window.
@@ -127,16 +128,18 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 - USE ALL SCREENS is hidden when there is one screen.
 
 **Tests** (fake displays)
-- 12 sessions, 4 running, two equal walls: 2 running on each, and 6 sessions on each.
-- A wall with twice the area gets about twice the sessions.
+- 12 sessions, 4 running, two equal screens: 2 running on each, and 6 sessions on each.
+- A screen with twice the area gets about twice the sessions.
+- Every session is on exactly one screen, for 1 to 4 screens and 0 to 60 sessions.
+- Moving the main window from RAIN to SESSIONS and back changes no session's screen.
 - Removing a wall moves only its sessions. Adding one back moves as few as possible.
-- One wall gets every session. No walls gives an empty map and no error.
+- With no walls open, the main window gets every session.
 - Removing and adding a display within 500 ms opens and closes nothing.
 - A saved wall whose screen isn't there at launch opens nothing, and opens when it is plugged in.
-- Playwright: with a wall forced open on the only screen by a test flag, clicking one of its streams opens that session in the main window.
+- Playwright: with a wall forced open on the only screen by a test flag, no session has streams in both windows, and clicking a stream on the wall opens that session in the main window.
 
 **Done when:** tests pass, and Task 5.6 has been done on real screens. CI has only one, so this can't be proved there.
 
 ## Task 5.6: Leave it running (person)
 
-Use it for a working day with your other screens connected. Unplug and reconnect one. Is it clear at a glance who is busy? Do the streams of one session read as one thing? Is 6 seconds of Downpour right? Is sharing sessions between walls what you want, or should each show everything?
+Use it for a working day with your other screens connected. Unplug and reconnect one. Is it clear at a glance who is busy? Do the streams of one session read as one thing? Is 6 seconds of Downpour right? Does splitting sessions across screens work when you're looking for one?
