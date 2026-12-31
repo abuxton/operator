@@ -19,7 +19,7 @@ The live workload screen (05). Shorthand (13). Sound (16).
 **Files:** `core/palette.ts` and test, `src/theme/{applyPalette.ts,base.css}`, `src/screens/Settings/Appearance.tsx`, `core/settings.ts`, `eslint.config.js`
 
 **Build**
-- `derivePalette(input: { accent: string; background: string }): { tokens: Record<Token, string>; adjusted: boolean }`. Tokens: `bg`, `panel`, `panel-hover`, `border`, `text`, `text-dim`, `accent`, `accent-text`, `rain-head`, `rain`, `rain-dim`, `error`, `warning`, `ok`. They are applied as `--op-<token>` on the root element.
+- `derivePalette(input: { accent: string; background: string }): { tokens: Record<Token, string>; adjusted: boolean }`. Tokens: `bg`, `panel`, `panel-hover`, `border`, `text`, `text-dim`, `accent`, `accent-text`, `rain-head`, `rain`, `rain-dim`, `error`, `warning`, `ok`. They are applied as `--op-<token>` on the root element, replacing the fixed Phosphor values that 01 put in `src/theme/tokens.css`.
 - `agentColor(accent: string, background: string, index: number): string`: index 0 is the accent itself, even when that is red. Others are hue shifts either side of it (+42° and -48° for indexes 1 and 2, as in the prototype), never within 20° of red. A near-grey accent such as Bone has no useful hue, so the others get a blue-green and an amber instead. At least 3:1 against `bg` in the rain, and 4.5:1 where the colour is used for text. An agent's `index` is the order it was first seen, kept in settings, so adding one doesn't recolour the others.
 - `contrast(a: string, b: string): number`, the WCAG formula.
 - Presets (accent on background): Phosphor `#00ff41` on `#030a05`, Amber `#ffb000` on `#0c0700`, Ice `#5ce1ff` on `#02080c`, Ultraviolet `#b48cff` on `#07040e`, Ember `#ff5a4d` on `#0d0303`, Bone `#e8e6df` on `#0a0a0a`.
@@ -44,7 +44,7 @@ The live workload screen (05). Shorthand (13). Sound (16).
 
 ## Job 3.2: Rain engine
 
-**Needs:** 3.1. **Files:** `src/rain/{engine,glyphs,draw}.ts` and tests, `src/assets/fonts/`
+**Needs:** 3.1. **Files:** `src/rain/{engine,glyphs,draw}.ts` and tests
 
 **Build**
 - `createRain(opts: { columns: number; rows: number; targets: StreamTarget[]; seed: number; mode: 'load' | 'strip' | 'live' }): RainState`, `stepRain(state: RainState, dtMs: number): RainState`, `targetAtColumn(state, column): StreamTarget | null`, `phase(state): 'falling' | 'resolving' | 'settled'`, `settle(state): RainState`, `markReady(state): RainState`.
@@ -52,7 +52,7 @@ The live workload screen (05). Shorthand (13). Sound (16).
 - `glyphsFor(target: StreamTarget, row: number): string` is the only source of characters. Default: half-width katakana and digits, mirrored when drawn.
 - `drawRain(ctx, state, palette, glow)`: characters pre-drawn once per colour into an off-screen atlas, then copied. The head is `rain-head` and the tail fades to `rain-dim`.
 - Each stream repeats its trail over a faint resting column, as spec section 5.2.
-- Bundle the katakana font (OFL; the prototype uses DotGothic16, licence file alongside), cut down to the characters used.
+- The katakana font, DotGothic16 (OFL, `@fontsource/dotgothic16`), is already bundled by 01. Check it covers every character the rain uses, and that its licence is in `THIRD_PARTY_NOTICES.md`.
 
 **Tests**
 - 3 targets and 30 columns: every column has a target, and each target has at least 9.

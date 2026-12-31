@@ -50,7 +50,7 @@ Real agents (04, 06, 07). Skill methods (14, 15), which are added to the contrac
 - `describe` lists `annotate` and not `scan` for `demo/desktop`.
 - Two packages that share a sigil: the first loads, the second is refused with a reason naming both.
 
-**Done when:** as well as the tests, a packaged build (`electron-builder --dir`) with `OPERATOR_DEMO=1` logs 24 sessions received from the utility process. Paste that log into the pull request. If packaged loading fails, stop and report: it changes the design.
+**Done when:** as well as the tests, a packaged build (`electron-builder --dir`; add electron-builder and a minimal config in this job, app id `com.abuxton.operator`) with `OPERATOR_DEMO=1` logs 24 sessions received from the utility process. Paste that log into the pull request. If packaged loading fails, stop and report: it changes the design.
 
 ## Job 2.3: Host manager
 

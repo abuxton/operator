@@ -37,7 +37,9 @@ Voice control ("hey operator", spec section 5.6) comes later and has no ticket y
 
 ## Rules for every job
 
-- One job is one branch and one pull request into `main`. Its title starts with the job number, e.g. `2.3: restart crashed plugins`.
+`CLAUDE.md` carries these too, once 01 is merged. Change both together.
+
+- A pull request into `main` holds one job, or a whole ticket when its jobs are small. Its title starts with the number, e.g. `2.3: restart crashed plugins`.
 - Write the listed tests first and see them fail.
 - Before opening the pull request, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` all pass. Lint allows no warnings.
 - Library versions match gridwatch's `develop` `package.json` unless the plan says otherwise. New dependencies beyond spec section 3 need adam's agreement.
@@ -45,4 +47,5 @@ Voice control ("hey operator", spec section 5.6) comes later and has no ticket y
 - No real transcripts, names or paths in fixtures. The repo is public.
 - No agent names outside `plugins/` (spec section 4.7).
 - Colours come from `--op-*` variables only.
+- New IPC calls are added to `OperatorApi` in `core/api.ts` and answered with `handle()` in `electron/main.ts`.
 - If a job can't be done as written, stop and ask. Don't widen the contract or the scope to get past it.

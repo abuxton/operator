@@ -26,7 +26,7 @@ Job 10.2 goes ahead with ad-hoc unless told otherwise.
 **Files:** `electron-builder.json5`, `build/`, `.github/workflows/{release,codeql}.yml`, `README.md`
 
 **Build**
-- Port gridwatch's `electron-builder.json5` with `mac.identity: "-"`. Mac arm64 and x64 DMG, Windows x64 and arm64 NSIS. Artifacts named `Operator-<platform>-<version>-<arch>`.
+- Extend the minimal electron-builder config from 02 with gridwatch's `electron-builder.json5`, app id `com.abuxton.operator` and `mac.identity: "-"`. Mac arm64 and x64 DMG, Windows x64 and arm64 NSIS. Artifacts named `Operator-<platform>-<version>-<arch>`.
 - An original icon: a green-on-black glyph column.
 - `demo` is left out of release builds. `claude` and `copilot` are included, and utility processes can load them.
 - The release job stops if the tag and the `package.json` version differ.

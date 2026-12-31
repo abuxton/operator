@@ -273,6 +273,8 @@ Carried over from gridwatch: sandboxed renderer, context isolation, strict produ
 
 New: the renderer refers to things only by session key or `refId`. It never sends a path. "Show in folder" takes a session key and an index into that session's file list, and the main process checks the result against `revealRoots` with gridwatch's `isRevealAllowed`.
 
+Chromium's spell checker is off, because it downloads dictionaries. Every window shares that session, the walls included.
+
 Operator makes no network requests except the update check, fetching a skill the person asked to review, and whatever a plugin declares in `access.network`.
 
 ### 4.9 Skills
@@ -420,9 +422,9 @@ Hovering or focusing any stream freezes that session's group and decodes it: eac
 
 This happens once per launch. Coming back to RAIN later goes straight to the layout last in use. The person can switch layouts at any time, and choosing one, or pressing Escape, ends the start-up at once. Decoding a group during Downpour holds the move until they let go. A setting keeps Downpour instead. With reduced motion, the app opens in Monitors.
 
-**Screen size [adam]:** both layouts are worked out from the space there is, and again whenever it changes. No sizes are fixed for particular devices.
+**Screen size [adam]:** both layouts are worked out from the space there is, and again whenever it changes. No sizes are fixed for particular devices. The widths below are the window's, after UI scale.
 
-| Content area | What changes |
+| Window | What changes |
 |---|---|
 | Under 560 px wide | Downpour stacks into bands. The sidebar becomes a row of icons. |
 | 560 to 900 px | The sidebar shows icons only. |
