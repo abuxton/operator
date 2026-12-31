@@ -23,26 +23,27 @@ gridwatch's `develop` branch is 6,589 added lines across 76 files ahead of `main
 
 - See all agent work, across agents and platforms, in one live view.
 - Add an agent or platform without touching the core.
+- See which skills are installed, globally and per project, and review and install them **[adam]**.
 - One broken plugin never takes down the app or hides other plugins' data.
 - A look people want to leave open on a second monitor, in a colour they like **[adam]**.
 
 ### What comes over from gridwatch
 
-adam: "We also don't need everything gridwatch does." This split is a proposal **[call]**. The rule used: v1 keeps what shows or tidies agent work, and leaves out what configures agents.
+adam: "We also don't need everything gridwatch does." This split is a proposal **[call]**. The rule used: v1 keeps what shows or tidies agent work, and leaves out what configures agents. Skills are the exception, because adam asked for them.
 
 | Keep in v1 | Later | Drop |
 |---|---|---|
-| Sessions list, detail, search and filters | Skills, MCP servers and agent definitions, as one read-only screen | Light-cycle race |
-| Live status, tokens, context use, compactions, cost | Insights (AI feedback on prompts) | Skill editing, import and export |
-| Subagents and files changed | Transfer between sessions | Skills graph and orchestrator builder |
-| Activity heatmap | Auto-tag rules by folder | LSP servers |
+| Sessions list, detail, search and filters | MCP servers and agent definitions, as one read-only screen | Light-cycle race |
+| Live status, tokens, context use, compactions, cost | Insights (AI feedback on prompts) | Editing skill files, exporting skills |
+| Skills, global and per project: see, review, install, remove | Transfer between sessions | Skills graph and orchestrator builder |
+| Subagents, files changed, activity heatmap | Auto-tag rules by folder | LSP servers |
 | Tags, notes, pins, rename | Recorded desktop messages and the `gridwatch-claude` command | Switching MCP servers and skills on or off |
 | Archive, delete, show in folder | Importing gridwatch's tags and notes | Starting MCP servers to list their tools |
 | UI scale, density, update check | | Trusted-folder management, rewind snapshots |
 
 ### Non-goals
 
-- Starting, stopping or steering agents. Operator observes. The only changes it makes to an agent's files are archive and delete.
+- Starting, stopping or steering agents. Operator observes. The only changes it makes to an agent's files are archiving and deleting sessions, and installing and removing skills.
 - Sync between machines, accounts, or an Operator server.
 
 ### Anti-goals
@@ -115,7 +116,7 @@ Imports go one way: `src`, `electron`, `plugin-host` and `plugins` may import `c
 ### 4.2 Words
 
 - **Package:** a folder with an `operator.plugin.json` manifest and one entry file. It runs in one process.
-- **Agent plugin:** says who the agent is (name, sigil, colour, glyphs). It is all manifest and no code in v1.
+- **Agent plugin:** says who the agent is (name, sigil, colour, glyphs) and, if the agent has skills, finds and places them.
 - **Platform plugin:** finds one agent's sessions on one surface. It names its agent.
 - A package contributes one or more plugins. Each can be switched on or off by itself. A platform may belong to an agent from another package, so someone can add `claude/cloud` without touching the Claude package.
 
@@ -127,7 +128,7 @@ interface PluginManifest {
   name: string
   version: string                 // semver
   contract: 1
-  main?: string                   // relative path inside the package; required if it contributes a platform
+  main?: string                   // relative path inside the package; not needed if it only names an agent
   contributes: (AgentContribution | PlatformContribution)[]   // at least one
   access: { reads: string[]; writes: string[]; network: string[] }  // shown to the person
 }
@@ -171,6 +172,7 @@ interface PluginContext {
   log(level: 'info' | 'warn' | 'error', message: string): void
 }
 interface PluginRuntime {
+  agents?: Record<string, AgentRuntime>
   platforms: Record<string, PlatformRuntime>
   dispose?(): Promise<void>
 }
@@ -183,6 +185,13 @@ interface PlatformRuntime {
   archive?(nativeId: string): Promise<ActionResult>
   remove?(nativeId: string): Promise<ActionResult>
 }
+interface AgentRuntime {
+  listSkills?(projectDirs: string[]): Promise<SkillDef[]>
+  readSkillFile?(refId: string, name: string): Promise<string | null>
+  skillTargets?(projectDirs: string[]): Promise<SkillTarget[]>
+  installSkill?(targetId: string, name: string, stagedDir: string): Promise<ActionResult>
+  removeSkill?(refId: string): Promise<ActionResult>
+}
 type ActionResult = { ok: true } | { ok: false; error: string }
 ```
 
@@ -192,7 +201,7 @@ type ActionResult = { ok: true } | { ok: false; error: string }
 
 A platform must have `scan` or `annotate`. `scan` is for a platform that owns sessions. `annotate` is for one that knows more about sessions another platform found: Claude desktop starts sessions whose transcripts live in the CLI's folder.
 
-The later features fit as optional additions without breaking version 1: `listSkills`, `listMcpServers` and `listAgentDefs` on the agent, `transferContext` and `receiveTransfer` on the platform.
+The later features fit as optional additions without breaking version 1: `listMcpServers` and `listAgentDefs` on the agent, `transferContext` and `receiveTransfer` on the platform.
 
 ### 4.5 Sessions
 
@@ -217,7 +226,16 @@ interface SessionRecord {
   contextMissing?: 'pruned' | 'not-recorded'
   usage?: SessionUsage            // gridwatch's SessionCost shape; cumulative for the session
   daily?: { date: string; inputTokens: number; outputTokens: number }[]  // local days, 'YYYY-MM-DD'
+  threads?: ThreadRecord[]        // what is going on inside it (section 5.2)
   badges?: string[]               // short, upper case, at most 12 characters each
+}
+interface ThreadRecord {
+  id: string                      // unique within the session
+  kind: 'tools' | 'files' | 'subagent' | 'skill'
+  label: string
+  running: boolean
+  count?: number                  // tool calls, files changed, uses
+  lastAt?: string
 }
 interface SessionAnnotation { title?: string; badges?: string[] }
 ```
@@ -237,7 +255,7 @@ The core owns tags, notes, pins and renames for every agent, in `<userData>/meta
 
 ### 4.6 Host manager
 
-- One utility process per package that has at least one enabled platform. It starts after `app.whenReady()`.
+- One utility process per package that has a `main` file and at least one enabled plugin. It starts after `app.whenReady()`.
 - Messages: `{ id, method, args }` one way and `{ id, ok: true, value } | { id, ok: false, error }` back. Every value from a plugin is parsed with its schema. One invalid session is dropped and logged; the rest are kept.
 - Time limits: 60 s for `scan` and `annotate`, 10 s for the rest. A timeout stops and restarts the process.
 - On a crash it restarts after 1 s, 5 s, then 30 s. A fourth crash within 10 minutes sets `failed`, with a RETRY button. Ten minutes without a crash resets the count.
@@ -253,9 +271,58 @@ The core owns tags, notes, pins and renames for every agent, in `<userData>/meta
 
 Carried over from gridwatch: sandboxed renderer, context isolation, strict production CSP, navigation guards, `openExternal` limited to `https:`, atomic writes, size caps on input.
 
-New: the renderer refers to things only by session key. It never sends a path. "Show in folder" takes a session key and an index into that session's file list, and the main process checks the result against `revealRoots` with gridwatch's `isRevealAllowed`.
+New: the renderer refers to things only by session key or `refId`. It never sends a path. "Show in folder" takes a session key and an index into that session's file list, and the main process checks the result against `revealRoots` with gridwatch's `isRevealAllowed`.
 
-Operator makes no network requests except the update check and whatever a plugin declares in `access.network`.
+Operator makes no network requests except the update check, fetching a skill the person asked to review, and whatever a plugin declares in `access.network`.
+
+### 4.9 Skills
+
+A SKILLS screen shows what is installed, and lets the person review and install skills **[adam]**. Skills are folders with a `SKILL.md`. They can tell an agent to run commands, so review is part of installing, not an extra.
+
+```ts
+interface SkillDef {
+  refId: string                   // opaque, never a path
+  folderId: string                // hash of the real folder, so two agents can share one entry
+  name: string
+  description: string
+  scope: 'user' | 'synced' | 'project' | 'plugin' | 'managed'
+  projectDir?: string             // for scope 'project'
+  pluginName?: string             // for scope 'plugin'
+  files: { name: string; size: number }[]   // SKILL.md first
+  estimatedTokens: number
+  modifiedAt: string
+  hash: string                    // SHA-256 of all file names and contents
+  removable: boolean              // true only for 'user' and 'project'
+}
+interface SkillTarget { id: string; scope: 'user' | 'project'; projectDir?: string; label: string }
+```
+
+**Seeing them.** GLOBAL lists skills available everywhere: the person's own, synced and from plugins. PROJECTS lists each project's local skills. Projects are the folders Operator has seen sessions in, plus any the person adds. One folder can serve two agents: Copilot reads a project's `.claude/skills` as well as its own. Entries with the same `folderId` are shown once, with each agent's sigil.
+
+**Reviewing them.** Every file is shown as plain source, never rendered, so nothing hides in formatting. Above it is a list of facts found by fixed rules, in `core/skill-review.ts`:
+
+- runs commands when it loads (Claude's `` !`command` `` and ` ```! ` blocks), with each command shown
+- pre-approves tools (`allowed-tools`), or adds `hooks`
+- contains scripts or binary files
+- mentions web addresses, listed
+- contains HTML comments or invisible characters
+- links outside its own folder
+- has the same name as an installed skill
+
+It never says a skill is safe. With nothing found it says "Nothing flagged. Read it before you trust it." The person can mark a skill REVIEWED. That stores its hash, and if the files change it shows CHANGED SINCE REVIEW.
+
+**Installing them.** From a GitHub repository or a local folder **[call]**:
+
+1. Enter `owner/repo`, a GitHub link, or choose a folder.
+2. Operator downloads the repository's archive at one exact commit into its own data folder and lists the skills in it. Nothing is run.
+3. The person reviews the chosen skill.
+4. They choose where it goes: which agents, and global or which project. INSTALL copies it there.
+
+The core fetches, checks and stages. The agent's plugin owns its folders and does the final copy. An existing skill is never overwritten. Operator records where each skill came from, its commit and its hash.
+
+Operator doesn't call `npx skills` or an agent's own installer **[call]**: that would need Node or the agent's CLI, and would run another program before the person has reviewed anything.
+
+**Removing them.** Only from the person's own and project folders, after a confirmation that shows the folder. If the entry is a link to a shared folder, only the link is removed.
 
 ## 5. Look and feel
 
@@ -271,7 +338,7 @@ A constant sidebar, as normal **[adam]**. Labels are plain words, so the app is 
 │  SESSIONS    │  SESSIONS                 4 running · 212 all  │
 │  TOKENS      │ ┌────────────────────────────────────────────┐ │
 │  ACTIVITY    │ │ ▓ C  Fix login redirect      ▮▮▮▮▮▯▯▯ 61%  │ │
-│              │ │ ░ G  Bump dependencies       ▮▮▯▯▯▯▯▯ 22%  │ │
+│  SKILLS      │ │ ░ G  Bump dependencies       ▮▮▯▯▯▯▯▯ 22%  │ │
 │              │ └────────────────────────────────────────────┘ │
 │              │                                                │
 │  PLUGINS     │                                                │
@@ -305,16 +372,37 @@ If there are more columns than targets, targets repeat. If there are fewer, the 
 
 Data loads in parallel. If it takes longer than the fall, the fall continues until it arrives. A refresh never replays the rain. Clicking a falling stream activates its target; clicking between streams, or pressing Escape, skips to settled.
 
-**The RAIN screen [call]** is the home screen and the workload monitor: a full-window live rain with one stream per session active in the last 24 hours.
+**The RAIN screen [call]** is the home screen and the workload monitor: a full-window live rain of the sessions active in the last 24 hours. Each session is several streams side by side **[adam]**, so a busy session looks busy.
 
-| What you see | What it means |
-|---|---|
-| Speed | Running falls fast, idle slowly, ended doesn't move |
-| Length | Share of the context window in use |
-| Brightness | How recently it did something |
-| Colour | The agent, also shown by its sigil at the stream's head |
+Which streams a session has is a proposal **[call]**:
 
-Hovering or focusing a stream freezes it and decodes it into its title, agent, platform and context use. Clicking opens the session. A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
+| Stream | One for | Links to | Falls fast while | Length |
+|---|---|---|---|---|
+| Main | The conversation; always there, with the agent's sigil at its head | The session | The session is running | Share of the context window in use |
+| Tools | All tool calls | Tools, in the session's detail | A tool was called in the last minute | Number of calls |
+| Files | All files changed | Files, in the session's detail | A file changed in the last minute | Number of files |
+| Subagent | Each subagent running or finished in the last 10 minutes | That subagent, in the session's detail | It is running | Its tool calls |
+| Skill | Each skill used, most recent first | That skill, in SKILLS | It was used in the last minute | Times used |
+
+```
+  one session, busy          another, ended
+ ┌───────────────┐          ┌─────┐
+  ﾊ  7  ﾂ  ﾘ  ｦ               ｷ
+  ﾗ  ｱ  3  ﾅ  ﾎ               ﾓ
+  ｹ  ﾒ  ﾆ     ｻ               1
+  ﾏ     ｴ
+  C  ⚒  ≡  ◊  ✦               G
+ main │  │  │  └ skill        main
+    tools │  └ subagent
+        files
+```
+
+- A session's streams stay together, in the order above, with an empty column between sessions. They share the agent's colour, with the main stream brightest.
+- Brightness is how recently the stream did something. An ended session shrinks to its main stream, which doesn't move.
+- At most 8 streams per session: main, tools, files, then up to 5 subagents and skills, most recent first. When the window is short of columns, skills go first, then subagents, files and tools. Sessions are left out only when each has just its main stream.
+- A plugin that reports no `threads` still gets a main stream.
+
+Hovering or focusing any stream freezes that session's group and decodes it: the session's title, agent, platform and context use, and what this stream is. Clicking follows the stream's link. A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
 
 **Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target, row)`, so this needs no engine change (ticket 13).
 
@@ -348,6 +436,7 @@ Components use only `--op-*` CSS variables. A hex colour in a component file is 
 
 | Situation | What the person sees |
 |---|---|
+| Installing a skill fails part-way | Nothing is left behind in the agent's folder. The error says which target failed. |
 | No agent data on this machine | An ASCII empty state listing what each plugin looked for |
 | One plugin crashes | Its sessions stay, marked STALE. Others are unaffected. PLUGINS shows the error. |
 | A corrupt transcript | That session is skipped and counted in PLUGINS as "1 unreadable" |
