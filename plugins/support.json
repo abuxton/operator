@@ -16,9 +16,9 @@
   },
   {
     "id": "ollama/cli",
-    "name": "Ollama in a terminal (ollama run)",
+    "name": "Ollama in a terminal",
     "status": "planned",
-    "why": "It will show only while it runs, because Ollama keeps no record of these chats.",
+    "why": "A chat with ollama run will show only while it runs, because Ollama keeps no record of these chats.",
     "looksFor": ["~/.ollama"]
   },
   {

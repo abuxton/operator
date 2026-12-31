@@ -55,6 +55,9 @@ export const foundWords = ({ name, status }: SupportEntry): string => `${name} i
   cannot: "Operator can't watch it.",
 }[status]}`
 
+/** A new issue with only a title, which the person can still change. */
+export const issueLink = (title: string): string => `https://github.com/abuxton/operator/issues/new?title=${encodeURIComponent(title)}`
+
 const SYSTEMS = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }
 
 /** "macOS and Linux". */
@@ -91,7 +94,7 @@ export function supportPage(entries: SupportEntry[], manifests: PluginManifest[]
     '',
     'For these agents Operator checks only whether their folder exists. It reads nothing in it.',
     '',
-    "If yours isn't here, [ask for it](https://github.com/abuxton/operator/issues/new?title=Agent%20support%3A%20).",
+    `If yours isn't here, [ask for it](${issueLink('Agent support: ')}).`,
     '',
   ].join('\n')
 }

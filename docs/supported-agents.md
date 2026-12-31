@@ -17,7 +17,7 @@ PLUGINS, in the app, shows the same list, and says which of these are on your co
 |---|---|---|---|
 | Claude desktop | PLANNED | Its project names and chat labels are being added. | Coding sessions started in the desktop app already show, with those of Claude Code. |
 | Ollama app | PLANNED | Its chats will show without token counts, because the app doesn't record any. |  |
-| Ollama in a terminal (ollama run) | PLANNED | It will show only while it runs, because Ollama keeps no record of these chats. |  |
+| Ollama in a terminal | PLANNED | A chat with ollama run will show only while it runs, because Ollama keeps no record of these chats. |  |
 | Apple's on-device model, through the apfel server | PLANNED | Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither. |  |
 | Apple's on-device model, in an apfel chat | PLANNED | It will show only while it runs, because apfel saves no chats. |  |
 | Apple's on-device model, one-off apfel prompts | CAN'T | They finish in seconds and leave no record. Checked on 2026-12-31. | Use the apfel server once Operator can watch it. It keeps a log. |
