@@ -415,7 +415,7 @@ Hovering or focusing any stream freezes that session's group and decodes it: eac
 
 1. The boot sequence (section 5.3) ends in Downpour.
 2. One cycle passes: 6 seconds, about one full fall of the slowest running stream **[call]**. If no data has arrived by then, Downpour continues until it has.
-3. Over 1.2 seconds each group moves to its place, and its frame and title draw in around it. The streams never stop falling.
+3. Over 1.3 seconds each group glides to its place, slightly staggered. Its frame and title fade in once it lands. The streams never stop falling.
 4. It stays in Monitors.
 
 This happens once per launch. Coming back to RAIN later goes straight to the layout last in use. The person can switch layouts at any time, and choosing one, or pressing Escape, ends the start-up at once. Decoding a group during Downpour holds the move until they let go. A setting keeps Downpour instead. With reduced motion, the app opens in Monitors.
@@ -424,14 +424,17 @@ This happens once per launch. Coming back to RAIN later goes straight to the lay
 
 | Content area | What changes |
 |---|---|
-| Under 560 px wide | Downpour stacks into bands. Monitors has two columns. The sidebar becomes a row of icons. |
+| Under 560 px wide | Downpour stacks into bands. The sidebar becomes a row of icons. |
 | 560 to 900 px | The sidebar shows icons only. |
 | Over 900 px | Full sidebar. |
+| Under 560 px tall | The decode panel moves beside the rain. |
 | Very large | Characters grow up to 26 px wide, then more columns appear. They never stretch. |
 
-A monitor is at least 200×140 px. When they don't all fit, ended sessions become title-only bars, then idle ones do, and only then are the least recent left out, as `+12 MORE`. While a window is being resized the rain keeps falling and groups slide to their new places.
+Monitors has no fixed number of columns. It tries running and quiet sessions side by side and stacked, with every column count, and keeps the arrangement whose screens are closest to 1.15:1. A running session gets 1.4 to 4 times the space of a quiet one. In the prototype this held up from 390×760 to 3440×1440.
 
-**Several monitors.** adam asked for this without saying how, so this is a proposal **[call]**:
+A monitor is at least 96×78 px. When they don't all fit, ended sessions become title-only bars, then idle ones do, and only then are the least recent left out, as `+12 MORE`. While a window is being resized the rain keeps falling and groups slide to their new places.
+
+**Several monitors.** adam asked for this without saying how, so this is a proposal **[call]**. The prototype shows another: the main window takes a share too, so nothing appears twice. adam hasn't chosen yet.
 
 - The main window works as usual on one screen and always shows every session.
 - USE ALL SCREENS, on RAIN, opens a wall on every other screen: rain only, edge to edge, with no sidebar. It is off until asked for, because covering someone's screens unasked is rude. Then it is remembered.
@@ -471,11 +474,11 @@ adam asked for sounds from the film. Its audio is copyrighted and this repo is p
 
 | Moment | Sound | Length |
 |---|---|---|
-| Boot | A dial-up style handshake that resolves into a low hum | Up to 2 s; fades out if boot is skipped |
-| A screen loads | A soft patter of ticks that thins out as the rain settles | The load, 1.4 s |
-| Downpour settles into Monitors | A run of relay clunks, one per screen, at most 8 | 1.2 s |
+| Boot | A dial-up style handshake that drops into a low hum | 2.6 s with the hum's tail; fades out if boot is skipped |
+| A screen loads | Glassy drops fall with the rain, then lock as the screen resolves. Each screen falls to its own note | 0.9 s of falling, then the lock |
+| Downpour settles into Monitors | A relay clack as each session lands, at most 12 | The glide, 1.3 s |
 
-- On by default at a low volume, with a mute button in the title bar and a volume in Settings.
+- These are the [prototype's](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) sounds. On by default at a moderate volume, with a mute button in the sidebar and a volume in Settings.
 - Nothing sounds for refreshes, for agents starting or stopping, or while the window is hidden. This is decoration, not an alert.
 - Moving quickly between screens cuts the last sound short. Sounds never pile up.
 - Only the main window makes sound, not the walls.

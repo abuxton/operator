@@ -19,19 +19,20 @@ Audio from the film, or anything sampled from it. Music. Speech. Alerts when an 
 **Files:** `src/sound/{recipes,player}.ts` and tests, `src/shell/TitleBar.tsx`, `src/screens/Settings/`, `core/settings.ts`, `electron/window.ts`
 
 **Build**
-- `recipes.ts`: `boot`, `load` and `settle`, each a pure function `(opts: { durationMs: number; seed: number; steps?: number }) => SoundEvent[]`, where `SoundEvent` has `atMs`, `durationMs`, `wave: 'sine' | 'square' | 'sawtooth' | 'noise'`, `fromHz`, `toHz` and `gain`.
+- `recipes.ts`: port `boot`, `load` and `settle` from `prototypes/matrix-look/sound.js` on branch `claude/project-thread-kgiv1c`. Each is `(ctx: BaseAudioContext, out: AudioNode, at: number, opts) => void`, so the same code plays live and renders offline for tests. `load` takes `{ screen: number }`, which picks its note. `settle` takes `{ sessions: number; durationMs: number }`: at most 12 clacks, spread so the last one lands within `durationMs`.
 - `createPlayer(ctx: AudioContext, settings)` with `play(name, opts)`, `stop(fadeMs)` and `setVolume(v)`. One sound at a time: a new one fades the last over 60 ms. A limiter keeps the peak at or below -12 dBFS at full volume.
-- `load` varies with its seed, so moving about doesn't sound like a loop.
-- Boot starts without a click: set `autoplayPolicy: 'no-user-gesture-required'` for the main window only.
-- Settings: sound on (default on) and volume 0 to 100 (default 30). The title bar has a mute button with `aria-pressed`. Muting takes effect at once.
+- Boot starts without a click: set `autoplayPolicy: 'no-user-gesture-required'` for the main window only. The prototype has to wait for a tap because browsers block sound before one, so check in a packaged build that Electron doesn't.
+- Settings: sound on (default on) and volume 0 to 100 (default 60), applied as `(volume / 100) ** 1.6`, so the default is a bit under half gain. The sidebar has a mute button with `aria-pressed`. Muting takes effect at once.
 - If the computer has no audio device, or audio fails, the app carries on in silence and logs it once.
 - A sound row on the `/?rain-lab` page plays each one.
 
 **Tests**
-- Every recipe ends within its `durationMs`, for 100 seeds. All gains are between 0 and 1, and all frequencies between 40 and 8,000 Hz.
-- `settle` with 30 screens gives 8 clunks. With 0, none.
+- Rendered in an `OfflineAudioContext` (Playwright, since Node has none): boot is silent by 2.7 s, no recipe is silent throughout, and none goes over -12 dBFS after the limiter.
+- `settle` with 60 sessions gives 12 clacks, all within 1.3 s. With 0, none.
+- Two screens give different notes from `load`, and the same screen always gives the same one.
 - With a fake audio context: playing twice leaves one sound active. Muted, `play` creates nothing.
 - Hidden window, wall window, refresh, and load with reduced motion: no sound.
+- Playwright, with no click or key press: the audio context is running during boot.
 - Skipping boot fades it within 100 ms.
 - An audio context that throws doesn't stop the app starting.
 

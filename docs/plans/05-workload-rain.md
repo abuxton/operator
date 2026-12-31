@@ -52,10 +52,11 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 - `layoutDownpour(groups: StreamGroup[], area: Area, density: number): Layout` and `layoutMonitors(groups: StreamGroup[], area: Area, density: number): Layout`.
 - `blend(from: Layout, to: Layout, t: number): Layout` for every move. A group in only one of them fades in or out where it stands.
 - Rules, widths and minimum sizes: spec section 5.2. Character cells are 10 to 26 px wide. In Downpour, streams are dropped in the spec's order before any session is.
+- `layoutMonitors` searches arrangements as the spec describes. The prototype's version is in `prototypes/matrix-look/app.js` on branch `claude/project-thread-kgiv1c`.
 - Order is by when a session first appeared, not by activity, so groups don't jump about. In Monitors, a session changes row only when it starts or stops running.
 
 **Tests**
-- For both layouts, at 320×480, 700×500, 1200×750, 2560×1440 and 5120×1440, with 1, 9 and 60 groups: nothing overlaps, nothing is outside the area, and every session is placed or counted in `hiddenSessions`.
+- For both layouts, at 320×480, 390×760, 700×500, 1200×750, 2560×1440 and 5120×1440, with 1, 9 and 60 groups: nothing overlaps, nothing is outside the area, and every session is placed or counted in `hiddenSessions`.
 - 9 sessions, 4 running, at 1200×750 in Monitors: all have streams, and the running ones are larger.
 - With too little room, ended sessions become `title` before idle ones, and running ones never do.
 - 9 sessions at 400 px wide in Downpour stack into two or more bands.
@@ -73,7 +74,7 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 - Full content area. Header: `4 RUNNING · 1.2M TOKENS TODAY`, naming the agents covered when not every agent on screen reports tokens. Agent names come from manifests. A switch between DOWNPOUR and MONITORS.
 - The engine's `live` mode takes its positions from a `Layout` instead of repeating targets.
 - The head of a main stream is the agent's sigil. Other heads are the kind marks in the spec's sketch, added to the bundled font or drawn by us if it lacks them.
-- Hover, focus, click, touch and the decode panel: spec section 5.2. The rest of the screen dims while a group is decoded.
+- Hover, focus, click, touch and the decode panel, including where it goes in a short window: spec section 5.2. The rest of the screen dims while a group is decoded.
 - Keyboard: one Tab stop. Left and right move between sessions, up and down between a session's streams.
 - A stream that starts, stops or appears does so smoothly over about a second. A resize slides groups over 250 ms, starting from wherever they are.
 - `+12 MORE` links to SESSIONS.
@@ -96,12 +97,12 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 
 **Build**
 - `createStartup(opts: { cycleMs: number; settleMs: number; keepDownpour: boolean; reducedMotion: boolean })`, a small state machine: `downpour`, `settling`, `done`. Inputs: `tick(dtMs)`, `dataReady()`, `hold(on: boolean)`, `skip(layout?: 'downpour' | 'monitors')`. Output: the current layout, or a blend and its progress.
-- `CYCLE_MS = 6000` and `SETTLE_MS = 1200` are named constants in one place, because taste may change them.
+- `CYCLE_MS = 6000` and `SETTLE_MS = 1300` are named constants in one place, because taste may change them.
 - Sequence, skipping, holding and the once-per-launch rule: spec section 5.2. The state lives in the main process, so a reload or a second window doesn't start it again.
 - Settings: "After start-up: settle into Monitors / stay in Downpour", and the layout last in use.
 
 **Tests**
-- Data at 1 s: settling begins at 6 s and is done at 7.2 s. Data at 9 s: settling begins at 9 s.
+- Data at 1 s: settling begins at 6 s and is done at 7.3 s. Data at 9 s: settling begins at 9 s.
 - Held from 5 s to 8 s: settling begins at 8 s.
 - Escape at 2 s goes to Monitors at once. Choosing DOWNPOUR at 2 s stays there.
 - Reduced motion starts at `done` in Monitors.
