@@ -1,0 +1,75 @@
+import { z } from 'zod'
+
+/** Package ids and agent ids. */
+export const pluginId = z.string().regex(/^[a-z][a-z0-9-]{1,30}$/, 'use 2 to 31 lower-case letters, digits and dashes')
+const platformId = z.string().regex(/^[a-z][a-z0-9-]{1,30}\/[a-z0-9][a-z0-9-]{0,30}$/, 'use "<agent id>/<name>"')
+const name = z.string().trim().min(1).max(60)
+
+const settingField = z.object({
+  key: z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,40}$/),
+  label: name,
+  help: z.string().max(300).optional(),
+  type: z.enum(['text', 'folder', 'toggle']),
+  default: z.union([z.string(), z.boolean()]).optional(),
+})
+
+const agentContribution = z.object({
+  kind: z.literal('agent'),
+  id: pluginId,
+  name,
+  sigil: z.string().regex(/^[\p{L}\p{N}\p{P}\p{S}]$/u, 'use one printable character'),
+  glyphs: z.string().refine((text) => [...text].length >= 4 && [...text].length <= 16, 'use 4 to 16 characters').optional(),
+})
+
+const platformContribution = z.object({
+  kind: z.literal('platform'),
+  id: platformId,
+  agent: pluginId,
+  surface: z.enum(['cli', 'desktop', 'cloud', 'ide', 'other']),
+  name,
+  os: z.array(z.enum(['darwin', 'win32', 'linux'])).min(1).optional(),
+  settings: z.array(settingField).optional(),
+})
+
+const entryFile = z.string().min(1).refine(
+  (file) => !/^([/\\]|[A-Za-z]:)/.test(file) && !file.split(/[/\\]/).includes('..'),
+  'use a relative path inside the package',
+)
+
+export const pluginManifest = z.object({
+  id: pluginId,
+  name,
+  version: z.string().regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/, 'use a version such as 1.0.0'),
+  contract: z.literal(1),
+  main: entryFile.optional(),
+  contributes: z.array(z.discriminatedUnion('kind', [agentContribution, platformContribution])).min(1),
+  access: z.object({ reads: z.array(z.string()), writes: z.array(z.string()), network: z.array(z.string()) }),
+}).superRefine((manifest, ctx) => {
+  const seen = new Set<string>()
+  manifest.contributes.forEach((item, index) => {
+    const wrong = (field: string, message: string) =>
+      ctx.addIssue({ code: 'custom', path: ['contributes', index, field], message })
+    if (seen.has(item.id)) wrong('id', `"${item.id}" is used twice`)
+    seen.add(item.id)
+    if (item.kind === 'platform' && item.id.split('/')[0] !== item.agent) wrong('agent', `"${item.id}" belongs to another agent`)
+  })
+  if (!manifest.main && manifest.contributes.some((item) => item.kind === 'platform')) {
+    ctx.addIssue({ code: 'custom', path: ['main'], message: 'a package with a platform needs an entry file' })
+  }
+})
+
+export type PluginManifest = z.infer<typeof pluginManifest>
+export type AgentContribution = z.infer<typeof agentContribution>
+export type PlatformContribution = z.infer<typeof platformContribution>
+export type SettingField = z.infer<typeof settingField>
+
+/** The first problem in words, e.g. `contributes.0.sigil: use one printable character`. */
+export function firstProblem(error: z.ZodError): string {
+  const { path, message } = error.issues[0]
+  return path.length ? `${path.join('.')}: ${message}` : message
+}
+
+export function parseManifest(raw: unknown): { ok: true; manifest: PluginManifest } | { ok: false; error: string } {
+  const result = pluginManifest.safeParse(raw)
+  return result.success ? { ok: true, manifest: result.data } : { ok: false, error: firstProblem(result.error) }
+}
