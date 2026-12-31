@@ -3,6 +3,9 @@
   --op-font: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   --op-font-glyph: 'DotGothic16', var(--op-font);
 
+  /* The person's text size, as a part of the default one. Text is `calc(<size> * var(--op-text-scale))`; the ASCII art and the rain keep theirs. */
+  --op-text-scale: 1;
+
   --op-row: 46px;
   --op-gap: 24px;
 }
