@@ -73,6 +73,7 @@ export const sessionAnnotation = z.object({ title: z.string().optional(), badges
 
 export const sessionDetail = z.object({
   userMessages: z.array(z.object({ content: z.string(), model: z.string().optional(), timestamp: z.string().optional() })),
+  /** `utilisation` is the percentage of the context window in use. */
   tokenHistory: z.array(z.object({ timestamp: z.string(), tokens: amount, utilisation: amount })),
   compactions: z.array(z.object({
     timestamp: z.string(),

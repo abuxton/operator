@@ -13,7 +13,7 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 | `npm run typecheck` | TypeScript |
 | `npm test` | Unit tests |
 | `npm run build` | Type check, then build into `dist/` and `dist-electron/` |
-| `npm run test:e2e` | Opens the built app and drives it. Build first. On Linux without a screen, put `xvfb-run -a` in front. |
+| `npm run test:e2e` | Opens the built app and drives it. Build first. On Linux without a screen, put `xvfb-run -a` in front. `e2e/app.ts` points every agent at an empty folder, so the tests never read your own sessions; do the same for each new agent. |
 
 ## Folders
 

@@ -1,0 +1,131 @@
+import { useContext, useMemo, useState, type KeyboardEvent } from 'react'
+import type { Session } from '../../../core/merge'
+import type { PluginList } from '../../../core/plugins'
+import { filterSessions, NO_FILTER, runningFirst, type SessionFilter } from '../../../core/session-filter'
+import { colorOfAgent } from '../../../core/settings'
+import { ScreenHeader, Solid } from '../../ascii/Ascii'
+import type { StreamTarget } from '../../rain/engine'
+import { sectionTargets, useStreamTargets } from '../../rain/targets'
+import { NavigationContext } from '../../shell/navigation-context'
+import { useSettings } from '../../shell/settings-context'
+import { useNow } from '../../shell/useNow'
+import { usePlugins } from '../../shell/usePlugins'
+import { useSessions } from '../../shell/useSessions'
+import screen from '../Screen.module.css'
+import { SessionDetail } from './detail/SessionDetail'
+import { Filters } from './Filters'
+import { SessionRow } from './SessionRow'
+import styles from './Sessions.module.css'
+
+const PER_PAGE = 20
+const DAY = 24 * 60 * 60_000
+const SPEED: Record<Session['status'], number> = { running: 0.9, idle: 0.4, ended: 0.1, unknown: 0.1 }
+const NONE: Session[] = []
+const EMPTY_TARGETS = sectionTargets({ none: 'No sessions' })
+
+type Plugins = PluginList['plugins']
+
+/** Whether every platform has answered, or can't. */
+const settled = (plugins: Plugins) => plugins.every(({ kind, state, lastScanAt, methods }) =>
+  kind === 'agent' || (state !== 'starting' && (state !== 'ready' || Boolean(lastScanAt) || !methods.includes('scan'))))
+
+export default function SessionsScreen() {
+  const sessions = useSessions()
+  const plugins = usePlugins()?.plugins
+  const { settings } = useSettings()
+  const now = useNow()
+  const [filter, setFilter] = useState<SessionFilter>(NO_FILTER)
+  const [page, setPage] = useState(0)
+  const [chosen, setChosen] = useState<Session | null>(null)
+
+  const all = sessions ?? NONE
+  const matching = useMemo(() => runningFirst(filterSessions(all, filter)), [all, filter])
+  const pages = Math.max(1, Math.ceil(matching.length / PER_PAGE))
+  const current = Math.min(page, pages - 1)
+  const visible = useMemo(() => matching.slice(current * PER_PAGE, (current + 1) * PER_PAGE), [matching, current])
+
+  const agents = useMemo(() => new Map((plugins ?? []).filter(({ kind }) => kind === 'agent')
+    .map(({ id, name, sigil, glyphs }) => [id, { name, sigil: sigil ?? '?', glyphs, color: colorOfAgent(settings, id) }])), [plugins, settings])
+  const ready = plugins !== undefined && sessions !== null && (all.length > 0 || settled(plugins))
+
+  const targets = useMemo((): StreamTarget[] => (visible.length ? visible.map((session) => ({
+    id: session.key,
+    label: session.displayTitle,
+    // From 1 just now down to 0.2 a week ago.
+    weight: Math.max(0.2, 1 - Math.max(0, Date.now() - Date.parse(session.updatedAt)) / (7 * DAY)),
+    speed: SPEED[session.status],
+    accent: agents.get(session.agent)?.color,
+    glyphs: agents.get(session.agent)?.glyphs,
+    activate: () => setChosen(session),
+  })) : EMPTY_TARGETS), [visible, agents])
+  useStreamTargets(targets, { ready })
+
+  // The session as it is now, or as it was if it has gone since it was opened.
+  const listed = chosen && all.find(({ key }) => key === chosen.key)
+  const open = listed ?? chosen
+  const close = () => {
+    setChosen(null)
+    if (open) document.getElementById(rowId(open.key))?.focus()
+  }
+  const change = (next: SessionFilter) => { setFilter(next); setPage(0) }
+  const running = all.filter(({ status }) => status === 'running').length
+
+  return (
+    <div className={`${screen.screen} ${styles.wide}`}
+      onKeyDown={(event: KeyboardEvent) => { if (event.key === 'Escape' && open) close() }}>
+      <ScreenHeader label="SESSIONS" solid="screen">{running} running · {all.length} all</ScreenHeader>
+      {!ready && <p className={screen.dim}>Looking for sessions…</p>}
+      {ready && !all.length && <NoSessions plugins={plugins} />}
+      {ready && all.length > 0 && (
+        <>
+          <Filters filter={filter} plugins={plugins} onChange={change} />
+          <div className={styles.layout} data-open={Boolean(open)}>
+            {open && <SessionDetail key={open.key} session={open} gone={!listed} agent={agents.get(open.agent)} now={now} onClose={close} />}
+            <div className={styles.list}>
+              {matching.length === 0 ? (
+                <section id="none" className={styles.empty}>
+                  <h2>Nothing matches</h2>
+                  <button className={styles.button} onClick={() => change(NO_FILTER)}>CLEAR FILTERS</button>
+                </section>
+              ) : (
+                <ul aria-label="Sessions">
+                  {visible.map((session) => (
+                    <SessionRow key={session.key} id={rowId(session.key)} session={session} agent={agents.get(session.agent)} now={now}
+                      open={open?.key === session.key} onOpen={() => (open?.key === session.key ? close() : setChosen(session))} />
+                  ))}
+                </ul>
+              )}
+              {pages > 1 && (
+                <nav className={styles.pages} aria-label="Pages">
+                  <button className={styles.button} disabled={current === 0} onClick={() => setPage(current - 1)}>NEWER</button>
+                  <span>{current * PER_PAGE + 1} to {current * PER_PAGE + visible.length} of {matching.length}</span>
+                  <button className={styles.button} disabled={current === pages - 1} onClick={() => setPage(current + 1)}>OLDER</button>
+                </nav>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+const rowId = (key: string) => `row-${key}`
+
+function NoSessions({ plugins }: { plugins: Plugins }) {
+  const goTo = useContext(NavigationContext)
+  const platforms = plugins.filter(({ kind }) => kind === 'platform')
+  return (
+    <section id="none" className={styles.empty}>
+      <Solid name="phone" />
+      <h2>Nobody on the line</h2>
+      <p>No sessions were found on this computer. Here is what each plugin said:</p>
+      <ul>
+        {platforms.map(({ id, name, state, reason }) => (
+          <li key={id}><b>{name}</b>: {state === 'disabled' ? 'switched off' : reason ?? 'no sessions yet'}</li>
+        ))}
+      </ul>
+      <button className={styles.button} onClick={() => goTo('plugins')}>OPEN PLUGINS</button>
+    </section>
+  )
+}
