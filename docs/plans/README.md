@@ -44,8 +44,9 @@ Gitflow (adam, 2026-12-31), so every branch up for review has a name that says w
 | `main` | | | Released versions only. Each release is tagged here. |
 | `develop` | `main` | | Finished work, waiting for a release |
 | `feature/<ticket>-<name>`, e.g. `feature/02-plugin-host` | `develop` | `develop` | A ticket or one of its jobs |
+| `bugfix/<what-it-fixes>` | `develop` | `develop` | A fix to unreleased work |
 | `release/<version>` | `develop` | `main`, then back into `develop` | Version number and last fixes |
-| `hotfix/<version>` | `main` | `main`, then back into `develop` | An urgent fix to a release |
+| `hotfix/<what-it-fixes>` | `main` | `main`, then back into `develop` | An urgent fix to a release |
 
 `Closes #12` only works for pull requests into the default branch. While that is `main`, close the issue by hand when its last job merges into `develop`.
 
