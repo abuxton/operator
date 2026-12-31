@@ -228,6 +228,7 @@ interface SessionRecord {
   daily?: { date: string; inputTokens: number; outputTokens: number }[]  // local days, 'YYYY-MM-DD'
   threads?: ThreadRecord[]        // what is going on inside it (section 5.2)
   badges?: string[]               // short, upper case, at most 12 characters each
+  continueCommand?: string        // one line to type in a terminal to carry on with it
 }
 interface ThreadRecord {
   id: string                      // unique within the session
@@ -250,6 +251,10 @@ The core turns records into sessions:
 - **Title shown:** the person's rename, then the record's title, then the annotation's title, then the first line of `lastPrompt`, then `UNTITLED`.
 
 The core owns tags, notes, pins and renames for every agent, in `<userData>/meta/<agent>/<nativeId>.json`. Agents' own files are never edited to store them. This removes gridwatch's two metadata paths.
+
+**Tags** show the agent and where a session ran **[adam]**. The UI adds the agent's name. The plugin says where, as badges: CLI, DESKTOP, VS CODE, SDK or CLOUD. It names only what it knows.
+
+**Continuing a session** **[adam]**: `continueCommand` is shown whole, to copy. Operator never runs it. The plugin quotes any folder name in it, and gives no command when the name can't be pasted safely.
 
 `status` is `running` only when there is evidence, such as a live process id. A platform that can't tell says `unknown`; the UI doesn't guess.
 
