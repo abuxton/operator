@@ -30,9 +30,10 @@ export function useStreamTargets(targets: StreamTarget[], { ready = true, strip 
 export const sectionTargets = (sections: Record<string, string>): StreamTarget[] =>
   Object.entries(sections).map(([id, label]) => ({ id, label, weight: 1, speed: 0.5, activate: () => goToSection(id) }))
 
-function goToSection(id: string): void {
+/** Scrolls to an element, focuses it and flashes it. False when it isn't there. */
+export function goToSection(id: string): boolean {
   const section = document.getElementById(id)
-  if (!section) return
+  if (!section) return false
   section.tabIndex = -1
   section.scrollIntoView({ block: 'start' })
   section.focus({ preventScroll: true })
@@ -41,4 +42,5 @@ function goToSection(id: string): void {
   void section.offsetWidth
   section.classList.add(styles.flash)
   section.addEventListener('animationend', () => section.classList.remove(styles.flash), { once: true })
+  return true
 }

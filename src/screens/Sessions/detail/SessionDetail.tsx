@@ -3,8 +3,10 @@ import type { SessionDetail as Detail, SessionUsage } from '../../../../core/con
 import { contextShare, formatAgo, formatTokens, formatUSD } from '../../../../core/format'
 import type { Session } from '../../../../core/merge'
 import { bar } from '../../../ascii/text'
+import { goToSection } from '../../../rain/targets'
 import { useSettings } from '../../../shell/settings-context'
-import { Sigil, Status, Tags, type AgentLook } from '../SessionRow'
+import type { AgentLook } from '../../../shell/usePlugins'
+import { Sigil, Status, Tags } from '../SessionRow'
 import styles from '../Sessions.module.css'
 import { contextChart } from './context-chart'
 import { Continue } from './Continue'
@@ -23,11 +25,13 @@ interface Props {
   gone: boolean
   agent?: AgentLook
   now: number
+  /** The part to go to, by element id. */
+  anchor?: string
   onClose(): void
 }
 
 /** Everything known about one session. Each section has an id, so a stream can lead to it. */
-export function SessionDetail({ session, gone, agent, now, onClose }: Props) {
+export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Props) {
   const loaded = useDetail(session.key, `${session.updatedAt} ${gone} ${session.stale}`)
   const detail = loaded?.detail
   const panel = useRef<HTMLElement>(null)
@@ -36,6 +40,13 @@ export function SessionDetail({ session, gone, agent, now, onClose }: Props) {
     panel.current?.focus({ preventScroll: true })
     panel.current?.scrollIntoView({ block: 'nearest' })
   }, [])
+  // Some parts are only there once the detail is read. A subagent too far down its list has the list instead.
+  const arrived = useRef(false)
+  useEffect(() => {
+    if (!anchor || arrived.current) return
+    arrived.current = goToSection(anchor)
+      || (Boolean(loaded) && anchor.startsWith('session-subagent-') && goToSection('session-subagents')) || Boolean(loaded)
+  }, [anchor, loaded])
 
   const { displayTitle, cwd, repository, branch, models, agentVersion, createdAt, updatedAt, status, continueCommand, threads = [], toolsUsed } = session
   const uses = (kind: string) => threads.filter((thread) => thread.kind === kind)

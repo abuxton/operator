@@ -1,9 +1,11 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import type { SessionLink } from '../../core/api'
+import type { RainLayout } from '../../core/rain-layout'
 import type { Settings, SettingsPatch } from '../../core/settings'
 import { RainLayer } from '../rain/RainLayer'
 import { LookProvider } from '../theme/LookProvider'
 import { useReducedMotion } from '../theme/look'
-import { NavigationContext, ReplayContext } from './navigation-context'
+import { LinkContext, NavigationContext, RainLayoutContext, ReplayContext } from './navigation-context'
 import { createSaver } from './saver'
 import { ScreenBoundary } from './ScreenBoundary'
 import { SCREENS, type ScreenId } from './screens'
@@ -15,7 +17,11 @@ import { TitleBar } from './TitleBar'
 
 const BOOTED = 'operator-booted'
 
-export function App({ initialSettings, platform, version }: { initialSettings: Settings; platform: string; version: string }) {
+export function App({ initialSettings, platform, version }: {
+  initialSettings: Settings
+  platform: string
+  version: string
+}) {
   const [current, setCurrent] = useState<ScreenId>('rain')
   const [settings, setSettings] = useState(initialSettings)
   const still = useReducedMotion()
@@ -35,12 +41,26 @@ export function App({ initialSettings, platform, version }: { initialSettings: S
   }, [save])
   const access = useMemo(() => ({ settings, update }), [settings, update])
 
+  const [layout, setLayout] = useState<RainLayout | null>(null)
+  const rainLayout = useMemo((): [RainLayout | null, (layout: RainLayout) => void] => [layout, setLayout], [layout])
+
+  const [link, setLink] = useState<SessionLink | null>(null)
+  const goTo = useCallback((screen: ScreenId, to?: SessionLink) => {
+    setLink(to ? { ...to } : null)
+    setCurrent(screen)
+  }, [])
+  // A wall asked this window to open a session.
+  useEffect(() => window.operator.on('link.changed', () => {
+    window.operator.walls.takeLink().then((to) => { if (to) goTo('sessions', to) }, console.error)
+  }), [goTo])
+
   const endBoot = useCallback(() => {
     sessionStorage.setItem(BOOTED, 'yes')
     setBooting(false)
   }, [])
   const replay = useCallback(() => {
     setCurrent('rain')
+    setLayout(null)
     setBooting(true)
   }, [])
 
@@ -62,11 +82,11 @@ export function App({ initialSettings, platform, version }: { initialSettings: S
       const screen = SCREENS[Number(/^Digit(\d)$/.exec(event.code)?.[1]) - 1]
       if (!screen) return
       event.preventDefault()
-      setCurrent(screen.id)
+      goTo(screen.id)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [platform])
+  }, [platform, goTo])
 
   const { label, component: Screen } = SCREENS.find(({ id }) => id === current)!
 
@@ -75,17 +95,21 @@ export function App({ initialSettings, platform, version }: { initialSettings: S
       <LookProvider settings={settings}>
         <div className={styles.shell}>
           <TitleBar platform={platform} />
-          <Sidebar current={current} onSelect={setCurrent} />
+          <Sidebar current={current} onSelect={goTo} />
           <main className={styles.content}>
-            <NavigationContext.Provider value={setCurrent}>
+            <NavigationContext.Provider value={goTo}>
               <ReplayContext.Provider value={replay}>
-                {!booting && (
-                  <RainLayer key={current}>
-                    <ScreenBoundary label={label}>
-                      <Suspense fallback={null}><Screen /></Suspense>
-                    </ScreenBoundary>
-                  </RainLayer>
-                )}
+                <RainLayoutContext.Provider value={rainLayout}>
+                  <LinkContext.Provider value={link}>
+                    {!booting && (
+                      <RainLayer key={current}>
+                        <ScreenBoundary label={label}>
+                          <Suspense fallback={null}><Screen /></Suspense>
+                        </ScreenBoundary>
+                      </RainLayer>
+                    )}
+                  </LinkContext.Provider>
+                </RainLayoutContext.Provider>
               </ReplayContext.Provider>
             </NavigationContext.Provider>
           </main>

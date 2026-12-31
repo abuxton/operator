@@ -7,7 +7,7 @@ export interface StreamTarget {
   label: string
   /** 0 to 1: brightness and length. */
   weight: number
-  /** 0 to 1. At 0 a live stream stands still. */
+  /** 0 to 1. */
   speed: number
   /** Default: the palette's rain colour. */
   accent?: string
@@ -17,8 +17,8 @@ export interface StreamTarget {
   activate(): void
 }
 
-/** `load` covers a screen once and resolves, `strip` drifts along its top, `live` is the workload. */
-export type RainMode = 'load' | 'strip' | 'live'
+/** `load` covers a screen once and resolves, `strip` drifts along its top. The home screen's rain is in live.ts. */
+export type RainMode = 'load' | 'strip'
 export type Phase = 'falling' | 'resolving' | 'settled'
 
 interface Shape { columns: number; rows: number; targets: StreamTarget[] }
@@ -52,7 +52,7 @@ export const FALL_MS = 900
 export const RESOLVE_MS = 500
 
 /** Brightness of a resting character between drops, so a column never looks empty. */
-export const RESTING: Record<RainMode, number> = { load: 0, strip: 0.16, live: 0.15 }
+export const RESTING: Record<RainMode, number> = { load: 0, strip: 0.16 }
 
 /** A repeatable number from 0 to 1 for these inputs. */
 export function noise(...values: number[]): number {
@@ -85,15 +85,7 @@ function buildStreams({ columns, rows, targets, seed, mode }: Shape & { seed: nu
     if (mode === 'load') {
       return { ...stream, start: -vary(0) * rows * 0.55, velocity: rows * (1.15 + vary(1) * 0.5), length: rows * (0.5 + vary(2) * 0.4) }
     }
-    if (mode === 'strip') {
-      return { ...stream, start: vary(0) * rows * 2, velocity: 2 + vary(1) * 2.5, length: rows * 0.9, brightness: stream.brightness * 0.75 }
-    }
-    return {
-      ...stream,
-      start: vary(0) * rows * 2,
-      velocity: target.speed && 1.6 + target.speed * (14 + vary(1) * 8),
-      length: Math.max(3, rows * target.weight * 0.8),
-    }
+    return { ...stream, start: vary(0) * rows * 2, velocity: 2 + vary(1) * 2.5, length: rows * 0.9, brightness: stream.brightness * 0.75 }
   })
 }
 
@@ -129,9 +121,12 @@ export const targetAtColumn = (state: RainState, column: number): StreamTarget |
 /** Rows between the drop's head and this row: 0 at the head, growing up the trail. Null where no drop has been. */
 export function behindHead(state: RainState, stream: Stream, row: number): number | null {
   const distance = stream.start + stream.velocity * state.travel - row
-  if (distance < 0 && state.mode === 'load') return null
-  // The next drop follows after a gap of about a quarter of the trail.
-  const cycle = stream.length * 1.25 + 3
+  return distance < 0 && state.mode === 'load' ? null : behindDrop(distance, stream.length)
+}
+
+/** The same for a stream of drops, each following the last after a gap of about a quarter of its trail. */
+export function behindDrop(distance: number, length: number): number {
+  const cycle = length * 1.25 + 3
   return ((distance % cycle) + cycle) % cycle
 }
 

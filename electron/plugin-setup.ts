@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-import { app, dialog, type BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import { handle } from './ipc'
@@ -10,11 +10,20 @@ import { discover } from './plugins/discover'
 import { createHostManager } from './plugins/host-manager'
 import { pluginList } from './plugins/list'
 import { spawnPlugin } from './plugins/spawn'
-import { createSessionStore } from './session-store'
+import { createSessionStore, type SessionStore } from './session-store'
 
-/** Finds the plugins, answers the window's questions about them, and returns the agents and what starts them. */
-export async function setUpPlugins(userData: string, window: () => BrowserWindow | null): Promise<{ agents: string[]; start(): void }> {
-  const send = (event: OperatorEvent) => window()?.webContents.send(event)
+interface Plugins {
+  agents: string[]
+  sessions: SessionStore
+  start(): void
+}
+
+/** Finds the plugins, answers the windows' questions about them, and returns the agents, their sessions and what starts them. */
+export async function setUpPlugins(
+  userData: string,
+  window: () => BrowserWindow | null,
+  send: (event: OperatorEvent) => void,
+): Promise<Plugins> {
   const settings = await openPluginSettings(path.join(userData, 'plugins.json'))
   const meta = await openMetaStore(path.join(userData, 'meta'))
   // The demo's invented sessions would be confusing next to real ones, so it has to be asked for.
@@ -37,7 +46,7 @@ export async function setUpPlugins(userData: string, window: () => BrowserWindow
     spawn: spawnPlugin,
   })
   const sessions = createSessionStore({
-    host, meta: meta.all, isVisible: () => Boolean(window()?.isVisible() && !window()?.isMinimized()),
+    host, meta: meta.all, isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
   })
   sessions.onChange(() => send('sessions.changed'))
   sessions.onScan(() => send('plugins.changed'))
@@ -92,6 +101,7 @@ export async function setUpPlugins(userData: string, window: () => BrowserWindow
   })
   return {
     agents: packages.flatMap(({ manifest }) => manifest.contributes.flatMap((item) => (item.kind === 'agent' ? [item.id] : []))),
+    sessions,
     start() {
       host.start()
       sessions.start()

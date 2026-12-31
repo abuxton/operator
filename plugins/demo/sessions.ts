@@ -8,7 +8,7 @@ const TASKS = [
   'Fix login redirect', 'Bump dependencies', 'Add dark mode', 'Explain the build', 'Speed up search', 'Write release notes',
   'Tidy the parser', 'Trace a memory leak', 'Add retry to uploads', 'Compare queue libraries', 'Review the cache change', 'Split the big module',
 ]
-const PROJECTS = ['zion-web', 'nebula-api', 'white-rabbit', 'keymaker']
+const PROJECTS = ['harbour-web', 'tide-api', 'paper-lantern', 'copper-cli']
 const TOOLS = ['Read', 'Edit', 'Bash', 'Search']
 const SKILLS = ['write-tests', 'release-notes', 'tidy-code']
 const STATUSES = ['running', 'idle', 'ended', 'unknown'] as const

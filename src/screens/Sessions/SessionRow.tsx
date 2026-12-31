@@ -1,9 +1,8 @@
 import type { Session } from '../../../core/merge'
 import { contextShare, formatAgo, formatTokens } from '../../../core/format'
 import { bar } from '../../ascii/text'
+import type { AgentLook } from '../../shell/usePlugins'
 import styles from './Sessions.module.css'
-
-export interface AgentLook { name: string; sigil: string; color: string }
 
 const MARKS: Record<Session['status'], string> = { running: '▓', idle: '▒', ended: '░', unknown: '?' }
 

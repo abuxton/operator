@@ -1,5 +1,7 @@
+import type { RainGlyphs } from '../../core/settings'
 import { behindHead, noise, phase, resolvingFor, RESTING, type RainState } from './engine'
 import { DRAWABLE, glyphsFor, KATAKANA } from './glyphs'
+import { drawMark, isMark } from './marks'
 
 const CELL = { width: 20, height: 24, pad: 8, scale: 2 }
 const TILE = { width: (CELL.width + 2 * CELL.pad) * CELL.scale, height: (CELL.height + 2 * CELL.pad) * CELL.scale }
@@ -7,7 +9,8 @@ const PER_LINE = Math.floor(4000 / TILE.width)
 const LINES = Math.ceil(DRAWABLE.length / PER_LINE)
 const INDEX = new Map(DRAWABLE.map((glyph, index) => [glyph, index]))
 
-const HEAD = 'head'
+/** The colour name of a drop's head. */
+export const HEAD = 'head'
 
 /** Every character, drawn once in every colour, glow included. Copying these is far cheaper than drawing text. */
 export interface Atlas {
@@ -16,6 +19,8 @@ export interface Atlas {
   blocks: Map<string, number>
   color: string
   background: string
+  /** Which characters streams are made of. */
+  glyphs: RainGlyphs
 }
 
 export interface RainColors {
@@ -26,9 +31,10 @@ export interface RainColors {
   accents: string[]
   /** 0 to 1. */
   glow: number
+  glyphs: RainGlyphs
 }
 
-export function createAtlas({ background, color, head, accents, glow }: RainColors): Atlas {
+export function createAtlas({ background, color, head, accents, glow, glyphs }: RainColors): Atlas {
   const colors = [...new Set([color, ...accents])]
   const canvas = document.createElement('canvas')
   canvas.width = PER_LINE * TILE.width
@@ -46,36 +52,54 @@ export function createAtlas({ background, color, head, accents, glow }: RainColo
         ((index % PER_LINE) + 0.5) * TILE.width,
         (block * LINES + Math.floor(index / PER_LINE) + 0.5) * TILE.height,
       )
-      // Mirrored, as in the film. Digits and letters stay readable.
+      // Katakana is mirrored, as pattern rather than text. Digits and letters stay readable.
       const katakana = KATAKANA.includes(glyph)
       ctx.scale(katakana ? -CELL.scale : CELL.scale, CELL.scale)
       ctx.font = katakana || /\d/.test(glyph) ? '21px DotGothic16, monospace' : '700 19px "JetBrains Mono", monospace'
-      ctx.fillText(glyph, 0, 0)
+      if (isMark(glyph)) drawMark(ctx, glyph)
+      else ctx.fillText(glyph, 0, 0)
       ctx.restore()
     })
   })
-  return { canvas, blocks: new Map([[HEAD, 0], ...colors.map((each, i) => [each, i + 1] as const)]), color, background }
+  return { canvas, blocks: new Map([[HEAD, 0], ...colors.map((each, i) => [each, i + 1] as const)]), color, background, glyphs }
 }
 
 export interface Grid { cellWidth: number; cellHeight: number }
 
-/** Draws one frame. With a `hot` target, its streams stand out and the others dim. */
-export function drawRain(ctx: CanvasRenderingContext2D, state: RainState, atlas: Atlas, grid: Grid, hot?: string | null): void {
-  const { cellWidth, cellHeight } = grid
-  const [scaleX, scaleY] = [cellWidth / CELL.width, cellHeight / CELL.height]
-  const width = (CELL.width + 2 * CELL.pad) * scaleX
-  const height = (CELL.height + 2 * CELL.pad) * scaleY
-  const put = (glyph: string, color: string, column: number, y: number, alpha: number) => {
-    const index = INDEX.get(glyph)
-    if (index === undefined || alpha < 0.02) return
-    const block = atlas.blocks.get(color) ?? atlas.blocks.get(atlas.color)!
+export type Painter = (glyph: string, color: string, x: number, y: number, cell: Grid, alpha: number) => void
+
+/** Copies characters from the atlas. One that isn't there, such as an accented letter in a title, is written as text. */
+export function painter(ctx: CanvasRenderingContext2D, atlas: Atlas): Painter {
+  return (glyph, color, x, y, { cellWidth, cellHeight }, alpha) => {
+    if (alpha < 0.02 || glyph === ' ') return
     ctx.globalAlpha = Math.min(1, alpha)
+    const index = INDEX.get(glyph)
+    if (index === undefined) {
+      const { fillStyle } = ctx
+      ctx.fillStyle = atlas.color
+      ctx.font = `700 ${cellHeight * 0.75}px "JetBrains Mono", monospace`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(glyph, x + cellWidth / 2, y + cellHeight / 2, cellWidth)
+      ctx.fillStyle = fillStyle
+      return
+    }
+    const [scaleX, scaleY] = [cellWidth / CELL.width, cellHeight / CELL.height]
+    const block = atlas.blocks.get(color) ?? atlas.blocks.get(atlas.color)!
     ctx.drawImage(
       atlas.canvas,
       (index % PER_LINE) * TILE.width, (block * LINES + Math.floor(index / PER_LINE)) * TILE.height, TILE.width, TILE.height,
-      column * cellWidth - CELL.pad * scaleX, y - CELL.pad * scaleY, width, height,
+      x - CELL.pad * scaleX, y - CELL.pad * scaleY, (CELL.width + 2 * CELL.pad) * scaleX, (CELL.height + 2 * CELL.pad) * scaleY,
     )
   }
+}
+
+/** Draws one frame. With a `hot` target, its streams stand out and the others dim. */
+export function drawRain(ctx: CanvasRenderingContext2D, state: RainState, atlas: Atlas, grid: Grid, hot?: string | null): void {
+  const { cellWidth, cellHeight } = grid
+  const paint = painter(ctx, atlas)
+  const put = (glyph: string, color: string, column: number, y: number, alpha: number) =>
+    paint(glyph, color, column * cellWidth, y, grid, alpha)
 
   const total = state.rows * cellHeight
   const resolving = phase(state) === 'resolving' ? resolvingFor(state) : null
@@ -87,7 +111,7 @@ export function drawRain(ctx: CanvasRenderingContext2D, state: RainState, atlas:
 
   state.streams.forEach((stream, column) => {
     const color = stream.target.accent ?? atlas.color
-    const glyphs = glyphsFor(stream.target)
+    const glyphs = glyphsFor(stream.target, atlas.glyphs)
     const emphasis = !hot ? 1 : hot === stream.target.id ? 1.6 : 0.4
     const resting = RESTING[state.mode]
     const glyphAt = (row: number) => {

@@ -25,7 +25,7 @@ export function RainLayer({ children }: { children: ReactNode }) {
 
   return (
     <div className={styles.layer} data-rain={current}>
-      {loaded?.strip && targets.length > 0 && <RainStreams mode="strip" targets={targets} />}
+      {loaded?.strip && targets.length > 0 && <RainStreams targets={targets} />}
       <div className={styles.screen} data-scroll>
         <TargetsContext.Provider value={setLoaded}>{children}</TargetsContext.Provider>
       </div>

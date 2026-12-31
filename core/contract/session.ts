@@ -27,7 +27,7 @@ const sessionUsage = z.object({
   byModel: z.array(z.object({ model: z.string(), costUSD: amount.optional(), ...tokens })),
 })
 
-/** One thing going on inside a session. */
+/** One thing going on inside a session. A subagent's id is its `agentId` in the detail. */
 const threadRecord = z.object({
   id: z.string().min(1).max(200),
   kind: z.enum(['tools', 'files', 'subagent', 'skill']),

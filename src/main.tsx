@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { DRAWABLE } from './rain/glyphs'
 import { App } from './shell/App'
 import { loadRainFonts } from './theme/look'
+import { Wall } from './wall/Wall'
 
 const root = createRoot(document.getElementById('root')!)
 
@@ -17,13 +18,15 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('rain-lab'))
   root.render(<StrictMode><RainLab /></StrictMode>)
 } else {
   const { settings, app } = window.operator
+  const wall = new URLSearchParams(location.search).get('wall')
   // Loaded first, so the window never flashes with the wrong colours or density.
   const [initialSettings, platform, version] = await Promise.all([
     settings.get(), app.platform(), app.version(), loadRainFonts(DRAWABLE.join('')),
   ])
   root.render(
     <StrictMode>
-      <App initialSettings={initialSettings} platform={platform} version={version} />
+      {wall ? <Wall id={wall} initialSettings={initialSettings} />
+        : <App initialSettings={initialSettings} platform={platform} version={version} />}
     </StrictMode>,
   )
 }

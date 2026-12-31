@@ -6,15 +6,13 @@ import styles from './Rain.module.css'
 import { useRainCanvas } from './useRainCanvas'
 
 const STRIP_ROWS = 4
-/** Characters in the full-window rain are bigger, and this much taller than wide. */
-const LIVE = { width: 20, tall: 1.16 }
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
 /**
- * Rain that stays: a slow strip along the top of a screen, or a live window of it. A real button lies
- * over each target's streams, so they work by pointer, keyboard and screen reader.
+ * Rain that stays: a slow strip along the top of a screen. A real button lies over each target's streams,
+ * so they work by pointer, keyboard and screen reader.
  */
-export function RainStreams({ targets, mode }: { targets: StreamTarget[]; mode: 'strip' | 'live' }) {
+export function RainStreams({ targets }: { targets: StreamTarget[] }) {
   const { atlas, moving, rainSpeed, rainDensity } = useLook()
   const [columns, setColumns] = useState(60)
   const [hot, setHot] = useState<string | null>(null)
@@ -24,13 +22,13 @@ export function RainStreams({ targets, mode }: { targets: StreamTarget[]; mode: 
   const shown = visibleTargets(targets, columns)
 
   const canvas = useRainCanvas(moving, (ctx, width, height, dt) => {
-    const fitting = Math.max(1, Math.floor(width / ((mode === 'strip' ? 15 : LIVE.width) / rainDensity)))
+    const fitting = Math.max(1, Math.floor(width / (15 / rainDensity)))
     if (fitting !== columns) setColumns(fitting)
     const cellWidth = width / fitting
-    const cellHeight = mode === 'strip' ? height / STRIP_ROWS : cellWidth * LIVE.tall
+    const cellHeight = height / STRIP_ROWS
     const shape = { columns: fitting, rows: Math.ceil(height / cellHeight), targets }
     const now = rain.current
-    if (!now) rain.current = createRain({ ...shape, seed: 1, mode })
+    if (!now) rain.current = createRain({ ...shape, seed: 1, mode: 'strip' })
     else if (now.columns !== fitting || now.rows !== shape.rows || now.targets !== targets) rain.current = reshapeRain(now, shape)
     rain.current = stepRain(rain.current!, dt, rainSpeed)
     drawRain(ctx, rain.current, atlas, { cellWidth, cellHeight }, hot)
@@ -46,7 +44,7 @@ export function RainStreams({ targets, mode }: { targets: StreamTarget[]; mode: 
   }
 
   return (
-    <div className={mode === 'strip' ? styles.strip : styles.live}>
+    <div className={styles.strip}>
       <canvas ref={canvas} aria-hidden="true" />
       <div ref={toolbar} className={styles.streams} role="toolbar" aria-label="Streams on this screen"
         onKeyDown={onKeyDown} onPointerLeave={() => setHot(null)} onBlur={() => setHot(null)}>
