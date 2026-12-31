@@ -39,16 +39,6 @@ const plain = (text: string) => text
 /** Whether a project wrote this prompt, not a person. */
 export const isProjectPrompt = (prompt: string): boolean => /^<(relay|wake)\b/.test(prompt)
 
-/** Project names by id, from the prompts that give one: <project id="chan_…" name="…">. */
-export function namesInPrompts(prompts: Iterable<string>): Map<string, string> {
-  const names = new Map<string, string>()
-  for (const prompt of prompts) {
-    const [, id, name] = /<project id="(chan_\w+)"[^>]*? name="([^"]+)"/.exec(prompt) ?? []
-    if (id && plain(name)) names.set(id, plain(name))
-  }
-  return names
-}
-
 /**
  * A title for a session that a project started, from its first prompt. That is either
  * <wake …><project id="chan_…"><message from="human">text</message> or

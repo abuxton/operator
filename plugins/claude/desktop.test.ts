@@ -88,16 +88,6 @@ describe('claude/desktop', () => {
     expect((await merged()).map(({ displayTitle }) => displayTitle)).toEqual(['Kitchen: tile the wall'])
   })
 
-  it('finds a project name in any prompt that gives it, when the app has forgotten the project', async () => {
-    transcript(1, FROM_PROJECT)
-    transcript(2, `<wake><project id="chan_${CHANNEL}" name="Kitchen &amp; hall" type="project"><message from="human">paint it</message></project></wake>`)
-    for (const n of [1, 2]) describeSession(n, fromProject)
-    expect((await merged()).map(({ displayTitle }) => displayTitle).sort()).toEqual(['Kitchen & hall: paint it', 'Kitchen & hall: tile the wall'])
-    // The app knows the latest name.
-    nameProjects({ [`chan_${CHANNEL}`]: 'Kitchen' })
-    expect((await merged()).map(({ displayTitle }) => displayTitle).sort()).toEqual(['Kitchen: paint it', 'Kitchen: tile the wall'])
-  })
-
   it('remembers a project name that drops off the app’s list of recent ones', async () => {
     transcript(1, FROM_PROJECT)
     describeSession(1, fromProject)
