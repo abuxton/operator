@@ -97,7 +97,7 @@ Claude desktop (07). Tags, notes, rename, archive and delete (08). Charts beyond
 
 ## Task 4.5: Check it against real data (person)
 
-Run it next to gridwatch for a day. Compare the session count, titles, context percentage and cost of a few sessions, and report differences. Higher output tokens, and so cost, are expected (4.4).
+Run it next to gridwatch for a day. Compare the session count, titles, context percentage and cost of a few sessions, and report differences. Higher output tokens are expected (4.4).
 
 ## Watch for
 
