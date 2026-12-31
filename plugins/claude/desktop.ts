@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, SessionAnnotation } from '../../core/contract'
 import { levelDbFingerprint } from './lib/desktop/leveldb'
-import { projectSessionTitle, readProjects as readProjectNames } from './lib/desktop/projects'
+import { namesInPrompts, projectSessionTitle, readProjects as readProjectNames } from './lib/desktop/projects'
 import { createSessionReader } from './lib/desktop/sessions'
 
 interface Options {
@@ -20,12 +20,16 @@ interface Options {
 export function createDesktop({ dir, projectPrompts, readProjects = readProjectNames }: Options) {
   const readSessions = createSessionReader(dir)
   const localStorage = path.join(dir, 'Local Storage', 'leveldb')
-  let projects: { fingerprint: string | null; names: Map<string, string> } | undefined
+  /** Undefined until the first read. Null means there is no database. */
+  let fingerprint: string | null | undefined
+  /** Every name the app has given while Operator runs: its list only has recent projects. */
+  const fromApp = new Map<string, string>()
 
   async function projectNames(): Promise<Map<string, string>> {
-    const fingerprint = await levelDbFingerprint(localStorage)
-    if (projects?.fingerprint !== fingerprint) projects = { fingerprint, names: await readProjects(localStorage) }
-    return projects!.names
+    const now = await levelDbFingerprint(localStorage)
+    if (now !== fingerprint) for (const [id, name] of await readProjects(localStorage)) fromApp.set(id, name)
+    fingerprint = now
+    return new Map([...namesInPrompts(projectPrompts.values()), ...fromApp])
   }
 
   return {
@@ -42,12 +46,16 @@ export function createDesktop({ dir, projectPrompts, readProjects = readProjectN
     async annotate(nativeIds: string[]) {
       const sessions = await readSessions()
       const notes: Record<string, SessionAnnotation> = {}
+      let names: Map<string, string> | undefined
       for (const id of nativeIds) {
         const session = sessions.get(id)
-        if (!session) continue
-        const prompt = session.title ? undefined : projectPrompts.get(id)
-        const title = session.title ?? (prompt && projectSessionTitle(prompt, await projectNames()))
-        notes[id] = { ...(title ? { title } : {}), badges: ['DESKTOP', session.fromProject ? 'PROJECT' : 'CHAT'] }
+        const prompt = projectPrompts.get(id)
+        // A project can also start one without the app, which then has no note of it.
+        if (!session && !prompt) continue
+        let title = session?.title
+        if (!title && prompt) title = projectSessionTitle(prompt, names ??= await projectNames())
+        const badges = [...(session ? ['DESKTOP'] : []), !session || session.fromProject ? 'PROJECT' : 'CHAT']
+        notes[id] = { ...(title ? { title } : {}), badges }
       }
       return notes
     },

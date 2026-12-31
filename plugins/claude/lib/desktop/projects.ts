@@ -31,9 +31,23 @@ export async function readProjects(localStorageDir: string): Promise<Map<string,
 const TITLE_MAX = 80
 const XML_ENTITIES = { quot: '"', apos: "'", lt: '<', gt: '>', amp: '&' }
 const character = (entity: string, code: string) => (Number(code) <= 0x10ffff ? String.fromCodePoint(Number(code)) : entity)
+const plain = (text: string) => text
+  .replace(/&#(\d+);/g, character)
+  .replace(/&(quot|apos|lt|gt|amp);/g, (_, name: keyof typeof XML_ENTITIES) => XML_ENTITIES[name])
+  .replace(/\s+/g, ' ').trim()
 
 /** Whether a project wrote this prompt, not a person. */
 export const isProjectPrompt = (prompt: string): boolean => /^<(relay|wake)\b/.test(prompt)
+
+/** Project names by id, from the prompts that give one: <project id="chan_…" name="…">. */
+export function namesInPrompts(prompts: Iterable<string>): Map<string, string> {
+  const names = new Map<string, string>()
+  for (const prompt of prompts) {
+    const [, id, name] = /<project id="(chan_\w+)"[^>]*? name="([^"]+)"/.exec(prompt) ?? []
+    if (id && plain(name)) names.set(id, plain(name))
+  }
+  return names
+}
 
 /**
  * A title for a session that a project started, from its first prompt. That is either
@@ -45,10 +59,8 @@ export function projectSessionTitle(prompt: string, projects: Map<string, string
   if (!isProjectPrompt(prompt)) return undefined
   const channel = /<project id="chan_(\w+)"/.exec(prompt)?.[1] ?? /cmsg_(\w{24})/.exec(prompt)?.[1]
   const project = channel && projects.get(`chan_${channel}`)
-  let text = /<(cited|message)\b[^>]*(?:author="user"|from="human")[^>]*>([\s\S]*?)<\/\1>/.exec(prompt)?.[2]
-    .replace(/&#(\d+);/g, character)
-    .replace(/&(quot|apos|lt|gt|amp);/g, (_, name: keyof typeof XML_ENTITIES) => XML_ENTITIES[name])
-    .replace(/\s+/g, ' ').trim()
+  const asked = /<(cited|message)\b[^>]*(?:author="user"|from="human")[^>]*>([\s\S]*?)<\/\1>/.exec(prompt)?.[2]
+  let text = asked && plain(asked)
   if (text && text.length > TITLE_MAX) text = `${text.slice(0, TITLE_MAX - 1)}…`
   return [project, text].filter(Boolean).join(': ') || undefined
 }

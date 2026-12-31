@@ -88,6 +88,33 @@ describe('claude/desktop', () => {
     expect((await merged()).map(({ displayTitle }) => displayTitle)).toEqual(['Kitchen: tile the wall'])
   })
 
+  it('finds a project name in any prompt that gives it, when the app has forgotten the project', async () => {
+    transcript(1, FROM_PROJECT)
+    transcript(2, `<wake><project id="chan_${CHANNEL}" name="Kitchen &amp; hall" type="project"><message from="human">paint it</message></project></wake>`)
+    for (const n of [1, 2]) describeSession(n, fromProject)
+    expect((await merged()).map(({ displayTitle }) => displayTitle).sort()).toEqual(['Kitchen & hall: paint it', 'Kitchen & hall: tile the wall'])
+    // The app knows the latest name.
+    nameProjects({ [`chan_${CHANNEL}`]: 'Kitchen' })
+    expect((await merged()).map(({ displayTitle }) => displayTitle).sort()).toEqual(['Kitchen: paint it', 'Kitchen: tile the wall'])
+  })
+
+  it('remembers a project name that drops off the app’s list of recent ones', async () => {
+    transcript(1, FROM_PROJECT)
+    describeSession(1, fromProject)
+    nameProjects({ [`chan_${CHANNEL}`]: 'Kitchen' })
+    const platforms = both()
+    await merged(platforms)
+    nameProjects({ chan_other: 'Garden' })
+    expect((await merged(platforms))[0].displayTitle).toBe('Kitchen: tile the wall')
+  })
+
+  it('marks and names a session that a project started without the app', async () => {
+    transcript(1, FROM_PROJECT, { entrypoint: 'sdk-ts' })
+    transcript(2, 'hello', { entrypoint: 'sdk-ts' })
+    const found = Object.fromEntries((await merged()).map(({ key, badges, displayTitle }) => [key.slice(-1), [displayTitle, badges]]))
+    expect(found).toEqual({ 1: ['tile the wall', ['SDK', 'PROJECT']], 2: ['hello', ['SDK']] })
+  })
+
   it("prefers the transcript's own title, and lists the session once with DESKTOP once", async () => {
     transcript(1, 'hello', { entrypoint: 'claude-desktop' }, { type: 'custom-title', customTitle: 'Mine' })
     describeSession(1, { title: 'Theirs' })
