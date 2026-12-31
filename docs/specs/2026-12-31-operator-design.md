@@ -510,7 +510,7 @@ adam asked for three **[adam]**: something when you type or say that you need gu
 They are nods to the film, not copies: our own drawings, movement and words, and no restaged scenes, for the same reason as the load sounds. adam agreed what each one does **[adam]**. The details are **[call]**:
 
 - **The phrase:** the rain lets go of its characters and they pile up as ASCII equipment, from foam-dart blasters to rubber ducks, until the window is full. Saying it aloud waits for voice control.
-- **Red and blue capsules:** red shows every label and detail at once. Blue swaps the rain for a calm one made of sample data, marked as such, but never hides an error.
+- **Two fuses, for the red and blue pills:** our own design, amber and violet, because the pills are a prop from the film. Amber shows every label and detail at once. Violet swaps the rain for a calm one made of sample data, marked as such, but never hides an error.
 - **White rabbit:** now and then it hops through the rain to a session worth a look. Follow it to open that session.
 
 ## 6. Failure behaviour

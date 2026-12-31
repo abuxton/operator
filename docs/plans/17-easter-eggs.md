@@ -4,7 +4,7 @@
 
 ## Outcome
 
-Three surprises for people who know the film: a phrase that rains equipment, a red and a blue capsule that change how much you see, and a white rabbit worth following.
+Three surprises for people who know the film: a phrase that rains equipment, a pair of fuses that change how much you see, and a white rabbit worth following.
 
 ## Approach
 
@@ -34,18 +34,18 @@ Shots, characters, dialogue, music or sound from the film. Saying the phrase alo
 
 **Done when:** tests pass, and nothing on the drop looks taken from the film.
 
-## Job 17.2: Red and blue capsules
+## Job 17.2: Two fuses
 
-**Files:** `src/eggs/Capsule.tsx` and test, `core/sample-sessions.ts`, `src/screens/Rain/`
+**Files:** `src/eggs/Fuses.tsx` and test, `core/sample-sessions.ts`, `src/screens/Rain/`
 
 **Build**
-- Two small capsules in the RAIN header, drawn by us, one red and one blue. They are a pair of toggle buttons named FULL DETAIL and CALM. Neither is on at first.
-- Red, FULL DETAIL: every stream shows its label and every group its panel text, all at once.
-- Blue, CALM: a slow, dim rain of about 12 made-up sessions replaces the real ones on RAIN. They come from a small fixed set in `core/sample-sessions.ts`, because the `demo` plugin is left out of release builds. Agents still run and are still read, and other screens stay real.
+- Two small glass fuses in the RAIN header, our own design, one amber and one violet. adam asked for a red and a blue pill. Those are a prop from the film, so this keeps the choice between two views and gives it its own look. They are a pair of toggle buttons named FULL DETAIL and CALM. Neither is on at first.
+- Amber, FULL DETAIL: every stream shows its label and every group its panel text, all at once.
+- Violet, CALM: a slow, dim rain of about 12 made-up sessions replaces the real ones on RAIN. They come from a small fixed set in `core/sample-sessions.ts`, because the `demo` plugin is left out of release builds. Agents still run and are still read, and other screens stay real.
 - The header says CALM · SAMPLE DATA for as long as it is on, and its token count is hidden, so nobody takes it for the real thing. Opening a sample stream explains what it is and offers a way back.
 - A real error, or a plugin that goes stale, still shows in CALM.
 - Pressing the one that is on goes back to normal. The choice lasts until the app closes.
-- The red is not the error colour, and each capsule has its name as text, so colour is never the only sign.
+- Neither uses the error or warning colour, and each fuse has its name as text, so colour is never the only sign.
 
 **Tests**
 - Only one is on at a time, and both can be off.
@@ -80,4 +80,4 @@ Shots, characters, dialogue, music or sound from the film. Saying the phrase alo
 
 ## Task 17.4: Find them (person)
 
-Type the phrase, try both capsules, and leave the app open until the rabbit comes. Is each one still fun the third time? Is once every 20 minutes too often?
+Type the phrase, try both fuses, and leave the app open until the rabbit comes. Is each one still fun the third time? Is once every 20 minutes too often?
