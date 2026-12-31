@@ -1,0 +1,96 @@
+import { mkdirSync } from 'node:fs'
+import path from 'node:path'
+import { app, dialog, type BrowserWindow } from 'electron'
+import { z } from 'zod'
+import type { OperatorEvent } from '../core/api'
+import { handle } from './ipc'
+import { openMetaStore } from './meta-store'
+import { checkValues, openPluginSettings, valuesOf } from './plugin-settings'
+import { discover } from './plugins/discover'
+import { createHostManager } from './plugins/host-manager'
+import { pluginList } from './plugins/list'
+import { spawnPlugin } from './plugins/spawn'
+import { createSessionStore } from './session-store'
+
+/** Finds the plugins, answers the window's questions about them, and returns what starts them. */
+export async function setUpPlugins(userData: string, window: () => BrowserWindow | null): Promise<() => void> {
+  const send = (event: OperatorEvent) => window()?.webContents.send(event)
+  const settings = await openPluginSettings(path.join(userData, 'plugins.json'))
+  const meta = await openMetaStore(path.join(userData, 'meta'))
+  // The demo's invented sessions would be confusing next to real ones, so it has to be asked for.
+  const { packages, refused } = await discover(
+    [path.join(import.meta.dirname, 'plugins')], process.env.OPERATOR_DEMO === '1' ? [] : ['demo'])
+  for (const { folder, reason } of refused) console.error(`Plugin ${folder} was refused: ${reason}`)
+
+  const fieldsOf = (platformId: string) => packages.flatMap(({ manifest }) => manifest.contributes)
+    .flatMap((item) => (item.kind === 'platform' && item.id === platformId ? item.settings ?? [] : []))
+  const host = createHostManager({
+    packages,
+    disabled: settings.get().disabled,
+    platform: process.platform,
+    dataDir: (id) => {
+      const dir = path.join(userData, 'plugin-data', id)
+      mkdirSync(dir, { recursive: true })
+      return dir
+    },
+    settings: (id) => valuesOf(fieldsOf(id), settings.get().values[id]),
+    spawn: spawnPlugin,
+  })
+  const sessions = createSessionStore({
+    host, meta: meta.all, isVisible: () => Boolean(window()?.isVisible() && !window()?.isMinimized()),
+  })
+  sessions.onChange(() => send('sessions.changed'))
+  sessions.onScan(() => send('plugins.changed'))
+  host.onChange(() => send('plugins.changed'))
+
+  const packageOf = (pluginId: string) => {
+    const found = packages.find(({ manifest }) => manifest.contributes.some(({ id }) => id === pluginId))
+    if (!found) throw new Error(`There is no plugin ${pluginId}`)
+    return found.manifest.id
+  }
+  const none = z.tuple([])
+  const id = z.string().max(300)
+  handle('sessions.list', none, () => sessions.list())
+  handle('sessions.detail', z.tuple([id]), (key) => sessions.detail(key))
+  handle('sessions.refresh', none, () => sessions.refresh())
+  handle('plugins.list', none, () => pluginList(host.status(), sessions.info, refused))
+  handle('plugins.setEnabled', z.tuple([id, z.boolean()]), async (pluginId, on) => {
+    packageOf(pluginId)
+    await settings.setEnabled(pluginId, on)
+    await host.setEnabled(pluginId, on)
+  })
+  handle('plugins.retry', z.tuple([id]), (packageId) => host.retry(packageId))
+  handle('plugins.saveSettings', z.tuple([id, z.record(id, z.union([z.string().max(1000), z.boolean()]))]), async (platformId, values) => {
+    checkValues(fieldsOf(platformId), values)
+    await settings.setValues(platformId, values)
+    await host.retry(packageOf(platformId))
+  })
+  handle('plugins.chooseFolder', z.tuple([id, id]), async (platformId, key) => {
+    const win = window()
+    if (!win || fieldsOf(platformId).find((field) => field.key === key)?.type !== 'folder') throw new Error('That is not a folder setting')
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'showHiddenFiles'] })
+    if (canceled) return
+    await settings.setValues(platformId, { [key]: filePaths[0] })
+    await host.retry(packageOf(platformId))
+  })
+
+  // Give each plugin a moment to finish, so quitting leaves no process behind.
+  let stopped = false
+  app.on('will-quit', (event) => {
+    if (stopped) return
+    event.preventDefault()
+    sessions.stop()
+    void host.stop().finally(() => {
+      stopped = true
+      app.quit()
+    })
+  })
+  app.on('browser-window-created', (_event, created) => {
+    created.on('restore', () => void sessions.refresh())
+    created.on('show', () => void sessions.refresh())
+  })
+  return () => {
+    host.start()
+    sessions.start()
+  }
+}

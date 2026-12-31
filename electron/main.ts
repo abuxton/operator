@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { settingsPatch } from '../core/settings'
 import { handle } from './ipc'
 import { installMenu } from './menu'
+import { setUpPlugins } from './plugin-setup'
 import { isAllowedExternal } from './security'
 import { openSettings } from './settings-store'
 import { createWindow } from './window'
@@ -15,7 +16,9 @@ const none = z.tuple([])
 
 async function start(): Promise<void> {
   await app.whenReady()
-  const settings = await openSettings(path.join(app.getPath('userData'), 'settings.json'))
+  const userData = app.getPath('userData')
+  const settings = await openSettings(path.join(userData, 'settings.json'))
+  const startPlugins = await setUpPlugins(userData, () => win)
 
   handle('app.platform', none, () => process.platform)
   handle('app.version', none, () => app.getVersion())
@@ -39,6 +42,7 @@ async function start(): Promise<void> {
   }
   installMenu()
   open()
+  startPlugins()
   app.on('activate', () => { if (!win) open() })
 }
 
