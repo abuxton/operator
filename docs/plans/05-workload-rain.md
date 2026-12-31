@@ -1,6 +1,6 @@
 # 05: Live workload rain
 
-**Needs:** 04. **Spec:** section 5.2 (the RAIN screen), 5.6.
+**Needs:** 04. **Spec:** section 5.2 (the RAIN screen), 5.7.
 
 ## Outcome
 

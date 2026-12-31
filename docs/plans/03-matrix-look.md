@@ -62,7 +62,7 @@ The live workload screen (05). Shorthand (13). Sound (16).
 - The same seed and steps give the same state. One 1000 ms step ends in the same phase as ten of 100 ms.
 - `targetAtColumn` outside the grid is `null`.
 
-**Done when:** the tests pass, and a development page at `/?rain-lab` shows the three modes with sliders and a frame-cost readout under 4 ms median (spec section 5.6).
+**Done when:** the tests pass, and a development page at `/?rain-lab` shows the three modes with sliders and a frame-cost readout under 4 ms median (spec section 5.7).
 
 ## Job 3.3: Screen loading and the rain strip
 
@@ -70,7 +70,7 @@ The live workload screen (05). Shorthand (13). Sound (16).
 
 **Build**
 - `<RainLayer screen={id} ready={boolean}>` wraps each screen's content. `useStreamTargets(targets: StreamTarget[])` registers them from inside a screen.
-- Clicks during the fall, Escape, reduced motion, hidden window and refresh behave as spec sections 5.2 and 5.6.
+- Clicks during the fall, Escape, reduced motion, hidden window and refresh behave as spec sections 5.2 and 5.7.
 - The strip has one real button per target, one Tab stop, arrow keys to move, the label as its accessible name and tooltip.
 - Until 04, Settings and Plugins register their sections as targets.
 

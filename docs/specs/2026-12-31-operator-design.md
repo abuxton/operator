@@ -486,7 +486,15 @@ adam asked for sounds from the film. Its audio is copyrighted and this repo is p
 - Only the main window makes sound, not the walls.
 - Reduced motion doesn't mute, but a load with no animation has no sound.
 
-### 5.6 Accessibility and performance
+### 5.6 Voice control, later
+
+Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket yet. To settle when it gets one **[call]**:
+
+- It starts with what the app can already do: open a screen or a session, search, switch layout, mute.
+- It is off until switched on, and the screen shows when it is listening. The wake phrase is heard on the computer, and no audio leaves it without the person agreeing.
+- Anything that deletes or installs still asks for confirmation on screen.
+
+### 5.7 Accessibility and performance
 
 - With "reduce motion" set in the system, or rain off, screens appear at once and the strip and RAIN screen are still.
 - Canvases are hidden from screen readers. Each strip and RAIN stream has a real button, reachable with one Tab and then the arrow keys.
