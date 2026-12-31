@@ -37,6 +37,7 @@ async function start(): Promise<void> {
   handle('window.minimize', none, () => win?.minimize())
   handle('window.maximize', none, () => (win?.isMaximized() ? win.unmaximize() : win?.maximize()))
   handle('window.close', none, () => win?.close())
+  handle('window.ready', none, () => { if (win && !win.isVisible()) win.show() })
   handle('settings.get', none, () => settings.get())
   handle('settings.set', z.tuple([settingsPatch]), async (patch) => {
     const next = await settings.set(patch)

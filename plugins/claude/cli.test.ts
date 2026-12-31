@@ -183,6 +183,18 @@ describe('claude/cli', () => {
       .toEqual([['a1', 'Explore', 1], ['a2', 'unknown', 0]])
   })
 
+  it('reads only the subagents that changed when detail is asked for again', async () => {
+    fs.cpSync(path.join(FIXTURES, 'sub'), project, { recursive: true })
+    const readLines = vi.fn(forEachLine)
+    const platform = cli({ readLines })
+    const first = await platform.detail(id(2))
+    expect(readLines).toHaveBeenCalledTimes(3)
+    setAge(path.join(project, id(2), 'subagents', 'agent-a1.jsonl'), MINUTE)
+    expect(await platform.detail(id(2))).toEqual(first)
+    // The session itself and the one subagent.
+    expect(readLines).toHaveBeenCalledTimes(5)
+  })
+
   it('allows showing the project and the transcript', async () => {
     add(1, 'basic.jsonl')
     const platform = cli()

@@ -14,6 +14,7 @@
 
 import path from 'node:path'
 import fs from 'node:fs'
+import { fileFingerprint, mapWithConcurrency, type Fingerprint } from './files'
 import type { SessionDetail, SessionRecord, SessionUsage } from '../../../core/contract'
 
 type TokenDataPoint = SessionDetail['tokenHistory'][number]
@@ -272,7 +273,8 @@ export async function parseClaudeTranscript(
   const tools = new Set<string>()
   const agents = new Set<string>()
   const files = new Set<string>()
-  const seenMessageIds = new Set<string>()
+  /** The output counted so far for each message. */
+  const counted = new Map<string, number>()
   const days = new Map<string, { inputTokens: number; outputTokens: number }>()
   const skills = new Map<string, Uses>()
   // A command the person typed. It was a skill if the next line is a skill's text.
@@ -393,24 +395,31 @@ export async function parseClaudeTranscript(
             if (b.name === 'Skill' && typeof input.skill === 'string' && input.skill) useSkill(input.skill, ts)
           }
         }
-        // One API response is split across several lines sharing a message id and usage.
+        // One API response is split across several lines sharing a message id and usage. The first lines can
+        // hold an unfinished output count, so a later, larger one adds the difference.
         const u = m.usage
         const mid = typeof m.id === 'string' ? m.id : undefined
-        if (u && typeof u === 'object' && model && (!mid || !seenMessageIds.has(mid))) {
-          if (mid) seenMessageIds.add(mid)
+        if (u && typeof u === 'object' && model) {
+          const before = mid ? counted.get(mid) : undefined
           const n = (k: string): number => num(u[k]) ?? 0
-          const tokens = n('input_tokens') + n('cache_read_input_tokens') + n('cache_creation_input_tokens')
+          const first = before === undefined
+          const output = Math.max(0, n('output_tokens') - (before ?? 0))
+          if (mid) counted.set(mid, (before ?? 0) + output)
+          if (!first && !output) return
+          const [input, cacheRead, cacheCreation] = first
+            ? [n('input_tokens'), n('cache_read_input_tokens'), n('cache_creation_input_tokens')] : [0, 0, 0]
+          const tokens = input + cacheRead + cacheCreation
           let mu = usageByModel.get(model)
           if (!mu) usageByModel.set(model, (mu = { model, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 }))
-          mu.inputTokens += n('input_tokens')
-          mu.outputTokens += n('output_tokens')
-          mu.cacheReadTokens += n('cache_read_input_tokens')
-          mu.cacheCreationTokens += n('cache_creation_input_tokens')
+          mu.inputTokens += input
+          mu.outputTokens += output
+          mu.cacheReadTokens += cacheRead
+          mu.cacheCreationTokens += cacheCreation
           if (tokens > 0) rawHistory.push({ timestamp: ts || '', tokens, utilisation: 0 })
           if (ts) {
             const date = localDay(ts)
             const day = days.get(date) ?? { inputTokens: 0, outputTokens: 0 }
-            days.set(date, { inputTokens: day.inputTokens + tokens, outputTokens: day.outputTokens + n('output_tokens') })
+            days.set(date, { inputTokens: day.inputTokens + tokens, outputTokens: day.outputTokens + output })
           }
         }
         return
@@ -446,11 +455,19 @@ export async function parseClaudeTranscript(
   return s
 }
 
+/** What subagent transcripts held when they were last read, by file. */
+export type SubagentCache = Map<string, Fingerprint & { usage: SubagentUsage }>
+
 /**
  * Parse the subagent transcripts of a session: `<transcript without .jsonl>/subagents/agent-*.jsonl`,
- * each optionally described by a sibling `agent-*.meta.json`. Largest output first.
+ * each optionally described by a sibling `agent-*.meta.json`. Largest output first. With a cache, only
+ * those that changed are read.
  */
-export async function parseClaudeSubagents(transcriptFile: string, forEachLine: ForEachLine): Promise<SubagentUsage[]> {
+export async function parseClaudeSubagents(
+  transcriptFile: string,
+  forEachLine: ForEachLine,
+  cache: SubagentCache = new Map(),
+): Promise<SubagentUsage[]> {
   const dir = path.join(transcriptFile.replace(/\.jsonl$/, ''), 'subagents')
   let names: string[]
   try {
@@ -458,26 +475,36 @@ export async function parseClaudeSubagents(transcriptFile: string, forEachLine: 
   } catch {
     return []
   }
-  const out: SubagentUsage[] = []
-  for (const name of names) {
-    const agentId = name.slice('agent-'.length, -'.jsonl'.length)
-    const parsed = await parseClaudeTranscript(path.join(dir, name), agentId, forEachLine, { includeSidechain: true })
-    if (!parsed) continue
-    let meta: Record<string, unknown> = {}
-    try {
-      const raw = JSON.parse(await fs.promises.readFile(path.join(dir, `agent-${agentId}.meta.json`), 'utf-8'))
-      if (raw && typeof raw === 'object' && !Array.isArray(raw)) meta = raw
-    } catch { /* missing or corrupt meta */ }
-    out.push({
-      agentId,
-      type: typeof meta.agentType === 'string' && meta.agentType ? meta.agentType : 'unknown',
-      description: typeof meta.description === 'string' ? meta.description : undefined,
-      model: parsed.model,
-      peakTokens: parsed.peakTokens,
-      outputTokens: parsed.cost.outputTokens,
-      toolCalls: parsed.toolCalls,
-      costUSD: parsed.cost.totalCostUSD,
-    })
+  const found = await mapWithConcurrency(names, 8, async (name) => {
+    const file = path.join(dir, name)
+    const now = await fileFingerprint(file)
+    if (!now) return null
+    const known = cache.get(file)
+    if (known && known.size === now.size && known.mtimeMs === now.mtimeMs) return known.usage
+    const usage = await parseSubagent(dir, name, forEachLine)
+    if (usage) cache.set(file, { ...now, usage })
+    return usage
+  })
+  return found.filter((usage) => usage !== null).sort((a, b) => b.outputTokens - a.outputTokens)
+}
+
+async function parseSubagent(dir: string, name: string, forEachLine: ForEachLine): Promise<SubagentUsage | null> {
+  const agentId = name.slice('agent-'.length, -'.jsonl'.length)
+  const parsed = await parseClaudeTranscript(path.join(dir, name), agentId, forEachLine, { includeSidechain: true })
+  if (!parsed) return null
+  let meta: Record<string, unknown> = {}
+  try {
+    const raw = JSON.parse(await fs.promises.readFile(path.join(dir, `agent-${agentId}.meta.json`), 'utf-8'))
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) meta = raw
+  } catch { /* missing or corrupt meta */ }
+  return {
+    agentId,
+    type: typeof meta.agentType === 'string' && meta.agentType ? meta.agentType : 'unknown',
+    description: typeof meta.description === 'string' ? meta.description : undefined,
+    model: parsed.model,
+    peakTokens: parsed.peakTokens,
+    outputTokens: parsed.cost.outputTokens,
+    toolCalls: parsed.toolCalls,
+    costUSD: parsed.cost.totalCostUSD,
   }
-  return out.sort((a, b) => b.outputTokens - a.outputTokens)
 }

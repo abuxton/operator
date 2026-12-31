@@ -46,6 +46,21 @@ test('opens a session, keeps it open through a refresh, and closes it with Escap
   await page.evaluate(() => window.operator.sessions.refresh())
   await expect(row).toHaveAttribute('aria-expanded', 'true')
   await expect(detail).toContainText('Prompts')
+  await expect(detail).toBeFocused()
+
+  // In the search box, Escape first clears the text.
+  await page.getByRole('searchbox').press('Escape')
+  await expect(page.getByRole('searchbox')).toHaveValue('')
+  await expect(detail).toBeVisible()
+  // With its row on another page, the list takes the focus instead.
+  await page.getByRole('button', { name: 'OLDER', exact: true }).press('Enter')
+  await expect(page.getByRole('button', { name: 'OLDER', exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(detail).toHaveCount(0)
+  await expect(page.locator('[data-list]')).toBeFocused()
+
+  await page.getByRole('searchbox').fill('login')
+  await row.click()
   await page.keyboard.press('Escape')
   await expect(detail).toHaveCount(0)
   await expect(row).toBeFocused()
@@ -64,7 +79,9 @@ test('a stream opens its session', async ({ launch }) => {
   await open(page)
   await skipRain(page)
   await page.getByRole('toolbar', { name: 'Streams on this screen' }).getByRole('button').first().click()
-  await expect(page.getByRole('complementary')).toBeVisible()
+  await expect(page.getByRole('complementary')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('complementary')).toHaveCount(0)
 })
 
 test('says what was looked for when there are no sessions', async ({ launch }) => {
@@ -134,4 +151,16 @@ test("never shows one session's detail under another's title", async ({ launch }
   const shown = await detail.innerText()
   await page.waitForTimeout(700)
   expect(await detail.innerText()).toBe(shown)
+})
+
+test('reads the detail again once its plugin is back', async ({ launch }) => {
+  const { app, page } = await launch(demo)
+  await open(page)
+  await skipRain(page)
+  process.kill(await pidOf(app, 'demo'), 'SIGKILL')
+  await expect(rows(page).first()).toContainText('STALE')
+  await rows(page).first().getByRole('button').click()
+  await expect(page.getByRole('complementary')).toContainText('ERROR')
+  await expect(page.getByRole('complementary')).toContainText('Prompts')
+  await expect(page.getByRole('complementary')).not.toContainText('ERROR')
 })

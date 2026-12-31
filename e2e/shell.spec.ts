@@ -20,6 +20,12 @@ for (const width of [480, 700, 1200]) {
   })
 }
 
+test('the window appears with the start-up in it', async ({ launch }) => {
+  const { app, page } = await launch({ boot: true })
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible())).toBe(true)
+  await expect(page.getByRole('status', { name: 'Operator is starting' })).toBeVisible()
+})
+
 test('reaches every screen by keyboard', async ({ launch }) => {
   const { page } = await launch()
   for (const [index, label] of [...LABELS.entries()].reverse()) {

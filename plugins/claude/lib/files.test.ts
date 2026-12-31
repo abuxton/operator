@@ -29,6 +29,14 @@ describe('liveClaudeSessionIds', () => {
     expect([...ids!]).toEqual(['live-id'])
   })
 
+  it('ignores a file from before the computer started, whose pid may be another program by now', async () => {
+    const file = path.join(tmp, '7.json')
+    fs.writeFileSync(file, JSON.stringify({ pid: 7, sessionId: 'old-id' }))
+    const before = new Date(Date.now() - os.uptime() * 1000 - 3_600_000)
+    fs.utimesSync(file, before, before)
+    expect([...(await liveClaudeSessionIds(tmp, () => true))!]).toEqual([])
+  })
+
   it('returns null when the folder is missing', async () => {
     expect(await liveClaudeSessionIds(path.join(tmp, 'nope'), () => true)).toBeNull()
   })

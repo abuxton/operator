@@ -4,8 +4,8 @@
 .problem { color: var(--op-error); overflow-wrap: anywhere; }
 
 .button { min-height: 36px; padding: 0 14px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }
-.button:hover:enabled { background: var(--op-accent); color: var(--op-on-accent); }
-.button:disabled { border-color: var(--op-border); color: var(--op-text-dim); cursor: default; }
+.button:not([aria-disabled='true']):hover { background: var(--op-accent); color: var(--op-on-accent); }
+.button[aria-disabled='true'] { border-color: var(--op-border); color: var(--op-text-dim); cursor: default; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; }
 .filters label { display: grid; gap: 2px; }
@@ -25,6 +25,8 @@
 
 .layout { display: grid; gap: var(--op-gap); align-items: start; }
 .list { container-type: inline-size; }
+.list:focus, .detail:focus { outline: none; }
+.list:focus-visible, .detail:focus-visible { outline: 1px solid var(--op-accent-text); }
 .empty { padding: 24px 0; }
 .empty ul { margin: 12px 0 20px; }
 .pages { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: var(--op-text-dim); }

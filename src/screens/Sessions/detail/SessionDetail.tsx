@@ -27,10 +27,14 @@ interface Props {
 
 /** Everything known about one session. Each section has an id, so a stream can lead to it. */
 export function SessionDetail({ session, gone, agent, now, onClose }: Props) {
-  const loaded = useDetail(session.key, `${session.updatedAt} ${gone}`)
+  const loaded = useDetail(session.key, `${session.updatedAt} ${gone} ${session.stale}`)
   const detail = loaded?.detail
   const panel = useRef<HTMLElement>(null)
-  useEffect(() => { panel.current?.scrollIntoView({ block: 'nearest' }) }, [])
+  // Focused, so that the keyboard and screen readers go on from here.
+  useEffect(() => {
+    panel.current?.focus({ preventScroll: true })
+    panel.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
 
   const { displayTitle, cwd, repository, branch, models, agentVersion, createdAt, updatedAt, status, stale, threads = [], toolsUsed } = session
   const uses = (kind: string) => threads.filter((thread) => thread.kind === kind)
@@ -41,7 +45,7 @@ export function SessionDetail({ session, gone, agent, now, onClose }: Props) {
   ]
 
   return (
-    <aside ref={panel} className={styles.detail} aria-label={displayTitle}>
+    <aside ref={panel} tabIndex={-1} className={styles.detail} aria-label={displayTitle}>
       <div className={styles.detailTop}>
         <Sigil agent={agent} /> <Status status={status} />
         {stale && <span className={styles.badge} data-badge="STALE">STALE</span>}

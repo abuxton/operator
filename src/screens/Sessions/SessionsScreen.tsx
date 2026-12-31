@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type KeyboardEvent } from 'react'
+import { useContext, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Session } from '../../../core/merge'
 import type { PluginList } from '../../../core/plugins'
 import { filterSessions, NO_FILTER, runningFirst, type SessionFilter } from '../../../core/session-filter'
@@ -36,6 +36,7 @@ export default function SessionsScreen() {
   const now = useNow()
   const [filter, setFilter] = useState<SessionFilter>(NO_FILTER)
   const [page, setPage] = useState(0)
+  const list = useRef<HTMLDivElement>(null)
   const [chosen, setChosen] = useState<Session | null>(null)
 
   const all = sessions ?? NONE
@@ -65,14 +66,24 @@ export default function SessionsScreen() {
   const open = listed ?? chosen
   const close = () => {
     setChosen(null)
-    if (open) document.getElementById(rowId(open.key))?.focus()
+    const row = open && document.getElementById(rowId(open.key))
+    ;(row ?? list.current)?.focus()
   }
+  const onKeyDown = ({ key, target }: KeyboardEvent) => {
+    // In the search box, Escape first clears the text.
+    const clearing = target instanceof HTMLInputElement && target.value !== ''
+    if (key === 'Escape' && open && !clearing) close()
+  }
+  // The button for a page that isn't there stays focusable, so the keyboard doesn't lose its place.
+  const pageButton = (label: string, to: number) => (
+    <button className={styles.button} aria-disabled={to < 0 || to >= pages}
+      onClick={() => { if (to >= 0 && to < pages) setPage(to) }}>{label}</button>
+  )
   const change = (next: SessionFilter) => { setFilter(next); setPage(0) }
   const running = all.filter(({ status }) => status === 'running').length
 
   return (
-    <div className={`${screen.screen} ${styles.wide}`}
-      onKeyDown={(event: KeyboardEvent) => { if (event.key === 'Escape' && open) close() }}>
+    <div className={`${screen.screen} ${styles.wide}`} onKeyDown={onKeyDown}>
       <ScreenHeader label="SESSIONS" solid="screen">{running} running · {all.length} all</ScreenHeader>
       {!ready && <p className={screen.dim}>Looking for sessions…</p>}
       {ready && !all.length && <NoSessions plugins={plugins} />}
@@ -81,7 +92,7 @@ export default function SessionsScreen() {
           <Filters filter={filter} plugins={plugins} onChange={change} />
           <div className={styles.layout} data-open={Boolean(open)}>
             {open && <SessionDetail key={open.key} session={open} gone={!listed} agent={agents.get(open.agent)} now={now} onClose={close} />}
-            <div className={styles.list}>
+            <div ref={list} className={styles.list} tabIndex={-1} data-list>
               {matching.length === 0 ? (
                 <section id="none" className={styles.empty}>
                   <h2>Nothing matches</h2>
@@ -97,9 +108,9 @@ export default function SessionsScreen() {
               )}
               {pages > 1 && (
                 <nav className={styles.pages} aria-label="Pages">
-                  <button className={styles.button} disabled={current === 0} onClick={() => setPage(current - 1)}>NEWER</button>
+                  {pageButton('NEWER', current - 1)}
                   <span>{current * PER_PAGE + 1} to {current * PER_PAGE + visible.length} of {matching.length}</span>
-                  <button className={styles.button} disabled={current === pages - 1} onClick={() => setPage(current + 1)}>OLDER</button>
+                  {pageButton('OLDER', current + 1)}
                 </nav>
               )}
             </div>

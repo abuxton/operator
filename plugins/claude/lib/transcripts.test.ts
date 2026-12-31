@@ -245,6 +245,16 @@ describe('daily', () => {
   })
 })
 
+describe('output tokens', () => {
+  it('takes the largest figure when the lines of a message disagree', async () => {
+    const line = (output_tokens: number) => answer('a', '2026-01-02T12:00:00Z', { usage: { input_tokens: 5, output_tokens } })
+    const s = await parseLines(line(1), line(400), line(400), line(2))
+    expect(s.cost).toMatchObject({ inputTokens: 5, outputTokens: 400, byModel: [{ outputTokens: 400 }] })
+    expect(s.daily).toEqual([expect.objectContaining({ inputTokens: 5, outputTokens: 400 })])
+    expect(s.tokenHistory).toHaveLength(1)
+  })
+})
+
 describe('activity', () => {
   const tool = (name: string, input: object = {}) => ({ type: 'tool_use', name, input })
 

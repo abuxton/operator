@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, ThreadRecord } from '../../core/contract'
 import { fileFingerprint, forEachLine, isPidAlive, liveClaudeSessionIds, mapWithConcurrency, type Fingerprint } from './lib/files'
-import { listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, type ForEachLine, type ParsedClaudeSession } from './lib/transcripts'
+import { listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, type ForEachLine, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
 
 const AT_ONCE = 8
 const IDLE_FOR = 10 * 60_000
@@ -28,6 +28,8 @@ export function createCli({ dir, log, readLines = forEachLine }: Options) {
   const read = new Map<string, Fingerprint & { facts: Facts }>()
   const unreadable = new Set<string>()
   const agentTypes = new Map<string, string>()
+  /** For the session whose detail was asked for last. While it runs, its detail is asked for again and again. */
+  let opened: { file: string; subagents: SubagentCache } | undefined
 
   /** The transcript as it is now, read again only if it changed. Undefined when it can't be read. */
   async function factsOf(id: string, file: string): Promise<Facts | undefined> {
@@ -118,7 +120,10 @@ export function createCli({ dir, log, readLines = forEachLine }: Options) {
     async detail(id: string): Promise<SessionDetail | null> {
       const file = await find(id)
       if (!file) return null
-      const [parsed, subagents] = await Promise.all([parseClaudeTranscript(file, id, readLines), parseClaudeSubagents(file, readLines)])
+      if (opened?.file !== file) opened = { file, subagents: new Map() }
+      const [parsed, subagents] = await Promise.all([
+        parseClaudeTranscript(file, id, readLines), parseClaudeSubagents(file, readLines, opened.subagents),
+      ])
       if (!parsed) throw new Error('This transcript could not be read.')
       const { userMessages, tokenHistory, compactions, filesModified } = parsed
       return { userMessages, tokenHistory, compactions, filesModified, subagents }

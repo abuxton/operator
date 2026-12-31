@@ -1,5 +1,6 @@
 // Ported from gridwatch (MIT, © 2026 Faesel Saeed).
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import readline from 'node:readline'
 
@@ -27,9 +28,13 @@ export async function liveClaudeSessionIds(sessionsDir: string, isAlive: (pid: n
   } catch {
     return null
   }
+  // A file left behind by a crash or a power cut names a process that is gone, and its number gets used again.
+  const started = Date.now() - os.uptime() * 1000 - 60_000
   for (const name of names) {
     try {
-      const d = JSON.parse(await fs.promises.readFile(path.join(sessionsDir, name), 'utf-8'))
+      const file = path.join(sessionsDir, name)
+      if ((await fs.promises.stat(file)).mtimeMs < started) continue
+      const d = JSON.parse(await fs.promises.readFile(file, 'utf-8'))
       if (typeof d?.sessionId === 'string' && typeof d?.pid === 'number' && isAlive(d.pid)) live.add(d.sessionId)
     } catch { /* corrupt or unreadable — ignore */ }
   }
