@@ -36,19 +36,21 @@ Shots, characters, dialogue, music or sound from the film. Saying the phrase alo
 
 ## Job 17.2: Red and blue capsules
 
-**Files:** `src/eggs/Capsule.tsx` and test, `src/screens/Rain/`, `core/settings.ts`
+**Files:** `src/eggs/Capsule.tsx` and test, `core/sample-sessions.ts`, `src/screens/Rain/`
 
 **Build**
 - Two small capsules in the RAIN header, drawn by us, one red and one blue. They are a pair of toggle buttons named FULL DETAIL and CALM. Neither is on at first.
 - Red, FULL DETAIL: every stream shows its label and every group its panel text, all at once.
-- Blue, CALM: the rain slows to a third, streams dim, and labels and counts are hidden. Agents still run and are still read. The header says CALM for as long as it is on, so nobody mistakes it for a quiet day.
-- An error, or a plugin that goes stale, still shows in CALM.
+- Blue, CALM: a slow, dim rain of about 12 made-up sessions replaces the real ones on RAIN. They come from a small fixed set in `core/sample-sessions.ts`, because the `demo` plugin is left out of release builds. Agents still run and are still read, and other screens stay real.
+- The header says CALM · SAMPLE DATA for as long as it is on, and its token count is hidden, so nobody takes it for the real thing. Opening a sample stream explains what it is and offers a way back.
+- A real error, or a plugin that goes stale, still shows in CALM.
 - Pressing the one that is on goes back to normal. The choice lasts until the app closes.
 - The red is not the error colour, and each capsule has its name as text, so colour is never the only sign.
 
 **Tests**
 - Only one is on at a time, and both can be off.
-- CALM hides the counts, and a failing plugin still shows its message.
+- In CALM no real session title is on RAIN, no sample session appears in SESSIONS, TOKENS or ACTIVITY, and a failing plugin still shows its message.
+- After a restart, CALM is off.
 - Both work by keyboard and have `aria-pressed`.
 - With 60 sessions, FULL DETAIL has no overlapping labels: those that don't fit are left out.
 

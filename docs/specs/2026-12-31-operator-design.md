@@ -507,10 +507,10 @@ Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket ye
 
 adam asked for three **[adam]**: something when you type or say that you need guns, lots of them; something with a red pill and a blue pill; and a white rabbit. They come after the live rain and don't hold up v1 **[call]**. Ticket 17 has the detail.
 
-They are nods to the film, not copies: our own drawings, movement and words, and no restaged scenes, for the same reason as the load sounds. What each one does is a proposal **[call]**:
+They are nods to the film, not copies: our own drawings, movement and words, and no restaged scenes, for the same reason as the load sounds. adam agreed what each one does **[adam]**. The details are **[call]**:
 
 - **The phrase:** the rain lets go of its characters and they pile up as ASCII equipment, from foam-dart blasters to rubber ducks, until the window is full. Saying it aloud waits for voice control.
-- **Red and blue capsules:** red shows every label and detail at once. Blue calms the screen down and hides the numbers, but never an error.
+- **Red and blue capsules:** red shows every label and detail at once. Blue swaps the rain for a calm one made of sample data, marked as such, but never hides an error.
 - **White rabbit:** now and then it hops through the rain to a session worth a look. Follow it to open that session.
 
 ## 6. Failure behaviour
