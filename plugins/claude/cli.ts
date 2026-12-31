@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, ThreadRecord } from '../../core/contract'
+import { isProjectPrompt } from './lib/desktop/projects'
 import { fileFingerprint, forEachLine, isPidAlive, liveClaudeSessionIds, mapWithConcurrency, type Fingerprint } from './lib/files'
 import { resumeCommand, startedFrom } from './lib/resume'
 import { listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, type ForEachLine, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
@@ -20,13 +21,15 @@ interface Options {
   configDir?: string
   log: PluginContext['log']
   readLines?: ForEachLine
+  /** Where to put the first prompt of each session that a claude.ai project started, for the desktop platform. */
+  projectPrompts?: Map<string, string>
 }
 type Status = SessionRecord['status']
 /** What a transcript says that doesn't depend on the time of day. Null when there is nothing in it to show. */
 type Facts = { record: Omit<SessionRecord, 'status' | 'threads'>; activity: ParsedClaudeSession['activity'] } | null
 
 /** Claude Code sessions, from the transcripts it keeps. Reads only. */
-export function createCli({ dir, configDir, log, readLines = forEachLine }: Options) {
+export function createCli({ dir, configDir, log, readLines = forEachLine, projectPrompts }: Options) {
   const projects = path.join(dir, 'projects')
   const read = new Map<string, Fingerprint & { facts: Facts }>()
   const unreadable = new Set<string>()
@@ -47,6 +50,8 @@ export function createCli({ dir, configDir, log, readLines = forEachLine }: Opti
       return known?.facts
     }
     unreadable.delete(file)
+    const first = parsed.userMessages[0]?.content
+    if (first && isProjectPrompt(first)) projectPrompts?.set(id, first)
     const facts = toFacts(parsed, now.mtimeMs, configDir)
     read.set(file, { ...now, facts })
     return facts
