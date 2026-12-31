@@ -1,6 +1,6 @@
 # 09: Tokens and Activity screens
 
-**Needs:** 04, 06. **Spec:** sections 5.2, 5.3.
+**Needs:** 04, 06, 22. **Spec:** sections 5.2, 5.3.
 
 ## Outcome
 
@@ -65,3 +65,23 @@ Skill usage totals (14). Budgets and alerts. Export. Converting tokens to money 
 - Levels can be told apart in the Bone preset by character, not only by colour.
 
 **Done when:** both tests pass with reduced motion on and off.
+
+## Job 9.4: The agent each screen starts with
+
+**Needs:** 9.2, 9.3. **Files:** `core/config.ts`, `src/screens/{Sessions,Tokens,Activity}/`, `src/screens/Settings/`, tests
+
+adam chose this from gridwatch's settings (2026-12-31).
+
+**Build**
+- A setting, `startAgent`: an agent's id, or `all`, the default. SESSIONS, TOKENS and ACTIVITY start with their agent filter on it.
+- The filters stay free to change. That lasts while the screen is open and doesn't change the setting.
+- If that agent is off, missing or has no plugin here, screens start with all agents. The setting is kept, because the file may be shared with another computer.
+- A link to a session, such as one from the rain, always shows it, whatever the setting.
+- Settings offers it only when there are two or more agents. RAIN always shows every agent.
+
+**Tests**
+- With `startAgent` set to a demo agent, all three screens start on it. CLEAR FILTERS shows every agent.
+- With an id nobody has, every screen shows all agents.
+- A stream of another agent opens its session.
+
+**Done when:** tests pass.
