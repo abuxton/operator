@@ -21,7 +21,7 @@ The rain's characters, RAIN's empty state and the demo plugin's names (05). The 
 **Build**
 - Start-up: an old-school operator's cord switchboard **[adam]**, drawn as line art from the front, with plugs rising on their cords (`src/ascii/{cord-board.ts,Switchboard.tsx}`). It replaces the handset. Same rules: at most 2 s, once per launch, any key skips.
 - Errors: a cord pulled out of its jack, with "This screen stopped working" and what to do next.
-- SESSIONS with nothing in it: an empty jack, with each plugin's reason. This part waits until ticket 04 has merged.
+- SESSIONS with nothing in it: an empty jack, with each plugin's reason. Ticket 04 ships it with the `screen` solid and "No sessions yet". Once both have merged, change that solid to `jack` in `src/screens/Sessions/SessionsScreen.tsx`.
 - Confirming something destructive: a large breaker switch, off. `Capsules` becomes `Confirm`. The two buttons keep their words, and CANCEL keeps the focus.
 - New solids: `jack` and `breaker`. Remove `phone` and `capsules`.
 - Test data uses plain invented names, not names from the film.
