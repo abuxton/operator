@@ -133,9 +133,11 @@ test('a decoded session stays decoded while the window is resized', async ({ lau
     await resize(launched, width)
     await expect(rain(page).locator(`[data-key="${key}"]`).first()).toBeFocused()
     await expect(rain(page).locator('[role="group"][data-picked="true"]')).toHaveCount(1)
-    const places = await page.evaluate(() => {
+    // The sessions take their new places a moment after the window has its new size.
+    await expect.poll(() => page.evaluate(() => {
       const stage = document.querySelector('[data-layout]')!.getBoundingClientRect()
-      return [...document.querySelectorAll('[data-layout] [role="group"]')].map((group) => {
+      const groups = [...document.querySelectorAll('[data-layout] [role="group"]')]
+      return groups.length > 0 && groups.every((group) => {
         const outer = group.getBoundingClientRect()
         return outer.left >= stage.left - 1 && outer.right <= stage.right + 1 && outer.bottom <= stage.bottom + 1
           && [...group.querySelectorAll('button')].every((button) => {
@@ -143,9 +145,7 @@ test('a decoded session stays decoded while the window is resized', async ({ lau
             return left >= outer.left - 1 && right <= outer.right + 1
           })
       })
-    })
-    expect(places.length).toBeGreaterThan(0)
-    expect(places.every(Boolean)).toBe(true)
+    })).toBe(true)
   }
 })
 
