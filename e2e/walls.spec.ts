@@ -46,6 +46,7 @@ test('a wall takes a share of the sessions, opens them in the main window, and g
 test('walls are back at the next launch, in the rain', async ({ launch }) => {
   const first = await launch(demo)
   await Promise.all([first.app.waitForEvent('window'), first.page.getByRole('button', { name: 'USE ALL SCREENS' }).click()])
+  await expect.poll(() => first.page.evaluate(() => window.operator.settings.get().then(({ walls }) => walls.length))).toBeGreaterThan(0)
   await first.app.close()
 
   const { app } = await launch({ ...demo, boot: true })
