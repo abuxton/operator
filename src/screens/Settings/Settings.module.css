@@ -1,0 +1,27 @@
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 0;
+  min-height: calc(var(--op-row) + 16px);
+  border-top: 1px solid var(--op-line);
+}
+h1 + .field { margin-top: var(--op-gap); }
+
+.choices { display: flex; align-items: center; }
+.choices button {
+  min-height: var(--op-row);
+  min-width: var(--op-row);
+  padding: 0 14px;
+  border: 1px solid var(--op-line);
+  color: var(--op-accent);
+}
+.choices button + button { border-left: 0; }
+.choices button:hover:enabled { background: var(--op-hover); }
+.choices button[aria-pressed='true'] { background: var(--op-accent); color: var(--op-on-accent); font-weight: 700; }
+.choices button:disabled { color: var(--op-dim); cursor: default; }
+.choices output { width: 5em; text-align: center; }
+
+.problem { margin: 12px 0; color: var(--op-error); }

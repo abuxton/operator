@@ -1,0 +1,22 @@
+import { SCREENS, type ScreenId } from './screens'
+import styles from './Shell.module.css'
+
+export function Sidebar({ current, onSelect }: { current: ScreenId; onSelect(id: ScreenId): void }) {
+  return (
+    <nav className={styles.sidebar} aria-label="Screens">
+      <span className={styles.brand}>OPERATOR</span>
+      {SCREENS.map(({ id, label, glyph, group }, index) => (
+        <button
+          key={id}
+          className={styles.item}
+          data-first={group === 'bottom' && SCREENS[index - 1]?.group === 'main' ? 'bottom' : undefined}
+          aria-current={id === current ? 'page' : undefined}
+          onClick={() => onSelect(id)}
+        >
+          <i aria-hidden="true">{glyph}</i>
+          <span className={styles.label}>{label}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}

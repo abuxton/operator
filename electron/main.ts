@@ -1,0 +1,50 @@
+import path from 'node:path'
+import { app, BrowserWindow, shell } from 'electron'
+import { z } from 'zod'
+import { settingsPatch } from '../core/settings'
+import { handle } from './ipc'
+import { installMenu } from './menu'
+import { isAllowedExternal } from './security'
+import { openSettings } from './settings-store'
+import { createWindow } from './window'
+
+app.setAppUserModelId('com.abuxton.operator')
+
+let win: BrowserWindow | null = null
+const none = z.tuple([])
+
+async function start(): Promise<void> {
+  await app.whenReady()
+  const settings = await openSettings(path.join(app.getPath('userData'), 'settings.json'))
+
+  handle('app.platform', none, () => process.platform)
+  handle('app.version', none, () => app.getVersion())
+  handle('app.openExternal', z.tuple([z.string()]), async (url) => {
+    if (!isAllowedExternal(url)) throw new Error('Only https links can be opened')
+    await shell.openExternal(url)
+  })
+  handle('window.minimize', none, () => win?.minimize())
+  handle('window.maximize', none, () => (win?.isMaximized() ? win.unmaximize() : win?.maximize()))
+  handle('window.close', none, () => win?.close())
+  handle('settings.get', none, () => settings.get())
+  handle('settings.set', z.tuple([settingsPatch]), async (patch) => {
+    const next = await settings.set(patch)
+    win?.webContents.setZoomFactor(next.scale)
+    return next
+  })
+
+  const open = () => {
+    win = createWindow(() => settings.get().scale)
+    win.on('closed', () => { win = null })
+  }
+  installMenu()
+  open()
+  app.on('activate', () => { if (!win) open() })
+}
+
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
+
+start().catch((error) => {
+  console.error('Operator could not start:', error)
+  app.exit(1)
+})
