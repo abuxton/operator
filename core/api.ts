@@ -29,6 +29,9 @@ export interface ConfigFileStatus {
 
 export interface Release { version: string; url: string }
 
+/** How an update of a clone went. Commits are short hashes. */
+export interface UpdateRun { from: string; to: string; problem?: string }
+
 /** This copy of Operator, and whether there is a newer one. */
 export interface UpdateStatus {
   version: string
@@ -40,6 +43,8 @@ export interface UpdateStatus {
   state: 'unknown' | 'newest' | 'newer' | 'failed'
   /** With `newer`. */
   latest?: Release
+  /** The update that started this copy, if one did. */
+  ran?: UpdateRun
 }
 
 interface Calls {
@@ -72,6 +77,8 @@ interface Calls {
     status(): Promise<UpdateStatus>
     /** Asks GitHub now, whether or not checking by itself is on. */
     check(): Promise<UpdateStatus>
+    /** Updates the clone: closes Operator, gets the new commits and starts it again. Gives the reason when it can't, and then nothing has changed. */
+    updateClone(): Promise<{ problem?: string }>
   }
   walls: {
     get(): Promise<Walls>
@@ -144,6 +151,7 @@ const CHANNELS: Record<Channel, true> = {
   'config.reset': true,
   'updates.status': true,
   'updates.check': true,
+  'updates.updateClone': true,
   'walls.get': true,
   'walls.setEnabled': true,
   'walls.close': true,

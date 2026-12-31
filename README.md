@@ -23,7 +23,7 @@ npm run dev
 
 The first run downloads Electron, about 100 MB. Changes to the interface show at once, and changes to `electron/` restart the app. After pulling new commits, run `npm install` again before `npm run dev`.
 
-The version is at the bottom of the sidebar, with the commit you are running. Once a day Operator asks GitHub whether there is a newer release, and says so there. It sends nothing about you or your sessions, and you can switch it off under SETTINGS, About.
+The version is at the bottom of the sidebar, with the commit you are running. Once a day Operator asks GitHub whether there is a newer release, and says so there. UPDATE, under SETTINGS, About, gets the new commits on your branch and starts Operator again. It stops if you have changes that aren't committed. The check sends nothing about you or your sessions, and you can switch it off under SETTINGS, About.
 
 It reads the agents' own files, in `~/.claude` for Claude Code and `~/.copilot` for GitHub Copilot, and never changes them. If yours are elsewhere, set the folder under PLUGINS, in that agent's Settings.
 

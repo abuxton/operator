@@ -4,17 +4,17 @@ import { SCREENS, type ScreenId } from './screens'
 import styles from './Shell.module.css'
 
 /** Which version this is. It leads to About, which has the rest, and says so when there is a newer one. */
-function VersionTag({ update: { version, build, latest }, onOpen }: { update: UpdateStatus; onOpen(): void }) {
+function VersionTag({ update: { version, build, latest, ran }, onOpen }: { update: UpdateStatus; onOpen(): void }) {
+  const news = ran?.problem ? 'UPDATE FAILED' : latest && `${latest.version} OUT`
   return (
     <button
       className={styles.version}
-      data-newer={latest ? '' : undefined}
-      aria-label={latest ? `Version ${latest.version} is out. You have ${version}.` : `Version ${version}`}
+      aria-label={ran?.problem ? `The update failed. You have ${version}.` : latest ? `Version ${latest.version} is out. You have ${version}.` : `Version ${version}`}
       title={[`Operator ${version}`, build].filter(Boolean).join(', ')}
       onClick={onOpen}
     >
       <b>v{version}</b>
-      {latest ? <span className={styles.newer}>{latest.version} OUT</span> : build && <span className={styles.build}>{build}</span>}
+      {news ? <span className={styles.newer}>{news}</span> : build && <span className={styles.build}>{build}</span>}
     </button>
   )
 }

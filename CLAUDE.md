@@ -54,7 +54,7 @@ What the app remembers by itself goes in `State` in `core/settings.ts`, not here
 
 ## Versions and updates
 
-`electron/updates.ts` asks GitHub for the latest release and `src/screens/Settings/About.tsx` shows the answer. Nothing is installed by itself. `OPERATOR_RELEASE_URL` replaces GitHub's address while the app isn't packaged: point it at a file like `{"tag_name": "v9.0.0", "html_url": "https://github.com/abuxton/operator/releases/tag/v9.0.0"}` to see the notice.
+`electron/updates.ts` asks GitHub for the latest release and `src/screens/Settings/About.tsx` shows the answer. Nothing is installed by itself. UPDATE, for a clone, is checked by `electron/clone-update.ts` and done by `scripts/update-clone.mjs` once the app has closed; it only fast-forwards the current branch. `OPERATOR_RELEASE_URL` replaces GitHub's address while the app isn't packaged: point it at a file like `{"tag_name": "v9.0.0", "html_url": "https://github.com/abuxton/operator/releases/tag/v9.0.0"}` to see the notice.
 
 ## Adding a screen
 

@@ -46,7 +46,9 @@ test('says there is a newer version, and how to get it', async ({ launch }) => {
   await expect(tag).toContainText('99.0.0 OUT')
   await tag.click()
   await expect(page.getByText('99.0.0 is out.')).toBeVisible()
-  await expect(page.getByText('git pull && npm install && npm run dev')).toBeInViewport()
+  // The tests weren't started with `npm run dev`, so the real clone is left alone.
+  await page.getByRole('button', { name: 'UPDATE', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('started with npm run dev or npm start')
 
   await app.evaluate(({ shell }) => {
     shell.openExternal = async (link) => { (globalThis as { opened?: string }).opened = link }
