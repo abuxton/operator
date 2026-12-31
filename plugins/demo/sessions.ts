@@ -89,7 +89,9 @@ export function makeSessions(now: number): SessionRecord[] {
       }),
       // Session 11 is from a version that didn't report threads.
       ...(index === 10 ? {} : { threads }),
-      ...(kind === 'review' ? { badges: ['REVIEW'] } : {}),
+      // The demo desktop app names the ones that started there.
+      ...(index % 3 ? { badges: ['CLI'] } : {}),
+      continueCommand: `demo-agent --continue demo-${String(index + 1).padStart(2, '0')}`,
     }
   })
 }

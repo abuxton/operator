@@ -32,6 +32,8 @@ export interface ParsedClaudeSession {
   branch?: string
   title?: string
   claudeVersion?: string
+  /** The apps it was used from, by Claude Code's own names for them, in first-use order. */
+  entrypoints: string[]
   createdAt?: string
   updatedAt?: string
   lastPrompt?: string
@@ -252,6 +254,7 @@ export async function parseClaudeTranscript(
   const s: ParsedClaudeSession = {
     id,
     cwd: '',
+    entrypoints: [],
     userMessages: [],
     toolsUsed: [],
     agentTypes: [],
@@ -308,6 +311,7 @@ export async function parseClaudeTranscript(
     if (typeof e.cwd === 'string' && e.cwd && !s.cwd) s.cwd = e.cwd
     if (typeof e.gitBranch === 'string' && e.gitBranch) s.branch = e.gitBranch
     if (typeof e.version === 'string' && e.version) s.claudeVersion = e.version
+    if (typeof e.entrypoint === 'string' && !s.entrypoints.includes(e.entrypoint)) s.entrypoints.push(e.entrypoint)
 
     switch (e.type) {
       case 'ai-title':

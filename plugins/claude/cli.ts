@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, ThreadRecord } from '../../core/contract'
 import { fileFingerprint, forEachLine, isPidAlive, liveClaudeSessionIds, mapWithConcurrency, type Fingerprint } from './lib/files'
+import { resumeCommand, startedFrom } from './lib/resume'
 import { listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, type ForEachLine, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
 
 const AT_ONCE = 8
@@ -15,6 +16,8 @@ const MAX_LAST_PROMPT = 2000
 interface Options {
   /** Claude Code's data folder. */
   dir: string
+  /** The same, if a terminal wouldn't look there by itself. */
+  configDir?: string
   log: PluginContext['log']
   readLines?: ForEachLine
 }
@@ -23,7 +26,7 @@ type Status = SessionRecord['status']
 type Facts = { record: Omit<SessionRecord, 'status' | 'threads'>; activity: ParsedClaudeSession['activity'] } | null
 
 /** Claude Code sessions, from the transcripts it keeps. Reads only. */
-export function createCli({ dir, log, readLines = forEachLine }: Options) {
+export function createCli({ dir, configDir, log, readLines = forEachLine }: Options) {
   const projects = path.join(dir, 'projects')
   const read = new Map<string, Fingerprint & { facts: Facts }>()
   const unreadable = new Set<string>()
@@ -44,7 +47,7 @@ export function createCli({ dir, log, readLines = forEachLine }: Options) {
       return known?.facts
     }
     unreadable.delete(file)
-    const facts = toFacts(parsed, now.mtimeMs)
+    const facts = toFacts(parsed, now.mtimeMs, configDir)
     read.set(file, { ...now, facts })
     return facts
   }
@@ -138,7 +141,7 @@ export function createCli({ dir, log, readLines = forEachLine }: Options) {
   } satisfies PlatformRuntime
 }
 
-function toFacts(parsed: ParsedClaudeSession, changed: number): Facts {
+function toFacts(parsed: ParsedClaudeSession, changed: number, configDir?: string): Facts {
   const { id, userMessages, peakTokens, activity } = parsed
   // Some hold only settings, such as a start that was given up.
   if (!userMessages.length && !peakTokens) return null
@@ -165,6 +168,8 @@ function toFacts(parsed: ParsedClaudeSession, changed: number): Facts {
         : { contextMissing: 'not-recorded' as const }),
       usage: parsed.cost,
       daily: parsed.daily,
+      badges: [...new Set(parsed.entrypoints.map(startedFrom).filter((place) => place !== undefined))],
+      continueCommand: resumeCommand({ id, cwd: parsed.cwd, configDir }),
     },
   }
 }

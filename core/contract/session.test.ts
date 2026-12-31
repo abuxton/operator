@@ -23,6 +23,13 @@ describe('sessionRecord', () => {
   })
 })
 
+describe('continueCommand', () => {
+  it('is one line, so that pasting it runs nothing early', () => {
+    expect(accepts({ continueCommand: "cd '/a b' && agent --resume 1" })).toBe(true)
+    for (const continueCommand of ['', 'one\ntwo', 'a\u001b[201~b']) expect(accepts({ continueCommand })).toBe(false)
+  })
+})
+
 describe('parseRecords', () => {
   it('keeps the valid ones and says what was wrong with the rest', () => {
     const result = parseRecords([record(), { nativeId: 'x' }])

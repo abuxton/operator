@@ -52,8 +52,8 @@ export function createWindow(settings: () => Settings): BrowserWindow {
   // Chromium's spell checker downloads dictionaries. Operator only uses the network when asked.
   webContents.session.setSpellCheckerLanguages([])
   webContents.session.setSpellCheckerEnabled(false)
-  // Nothing in Operator needs the camera, location, notifications or similar.
-  webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
+  // Copying text after a click is all Operator needs: no camera, location, notifications or similar.
+  webContents.session.setPermissionRequestHandler((_contents, permission, callback) => callback(permission === 'clipboard-sanitized-write'))
 
   webContents.on('will-navigate', (event, url) => {
     if (!isAllowedNavigation(url, appUrl)) event.preventDefault()

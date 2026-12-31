@@ -71,6 +71,17 @@ describe('claude/cli', () => {
     })
   })
 
+  it('gives the command to carry on, and every place it was used from', async () => {
+    const line = (entrypoint?: string) => ({ type: 'user', cwd: '/home/dev/project', entrypoint, message: { content: 'hello' } })
+    add(1, [line('claude-desktop'), line('cli'), line('cli'), line('something-new')])
+    expect(await scanOne()).toMatchObject({
+      badges: ['DESKTOP', 'CLI'], continueCommand: `cd '/home/dev/project' && claude --resume ${id(1)}`,
+    })
+    // Older versions didn't say.
+    add(1, [line()])
+    expect((await scanOne()).badges).toEqual([])
+  })
+
   it('says how a session stands', async () => {
     add(1, 'basic.jsonl')
     expect((await scanOne()).status).toBe('unknown')
