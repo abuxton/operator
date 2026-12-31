@@ -23,6 +23,12 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
     await use(async ({ boot = false, env = {} } = {}) => {
       const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...noAgents, ...env } })
       apps.push(app)
+      // The computer's own mouse stays out of it: as windows of other tests come and go, it would enter and leave these.
+      await app.evaluate(({ app, BrowserWindow }) => {
+        const ignore = (window: Electron.BrowserWindow) => window.setIgnoreMouseEvents(true)
+        BrowserWindow.getAllWindows().forEach(ignore)
+        app.on('browser-window-created', (_event, window) => ignore(window))
+      })
       const page = await mainWindow(app)
       await page.getByRole('navigation').waitFor()
       if (!boot) {
