@@ -19,8 +19,8 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 
 ```
 core/            shared types, schemas and pure logic; no Electron, no React
-electron/        main process and preload
   contract/      what a plugin must provide, and the test kit for plugins
+electron/        main process and preload
 plugin-host/     entry point of each plugin process
 plugins/<id>/    bundled plugins: a folder with operator.plugin.json and index.ts
 src/             renderer: shell/ screens/ theme/ rain/ ascii/, and lab/ for development only
