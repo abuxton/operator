@@ -326,6 +326,30 @@ Operator doesn't call `npx skills` or an agent's own installer **[call]**: that 
 
 **Removing them.** Only from the person's own and project folders, after a confirmation that shows the folder. If the entry is a link to a shared folder, only the link is removed.
 
+### 4.10 Which agents, and what happens with the others
+
+v1 covers Claude CLI, Claude desktop, Copilot CLI, Ollama and Apple's on-device model **[adam]**. Claude cloud is left out of the first version **[adam]**. adam uses Apple's model through apfel, so that is what the plugin watches **[adam]**.
+
+People should know which agents they can and can't use, and get help when they try one that won't work **[adam]**. How it works is **[call]**:
+
+| Agent and platform | Status | What is missing, and why |
+|---|---|---|
+| Claude CLI | Works in v1 | |
+| Claude desktop | Limited, v1 | macOS only. It adds names and labels to sessions the CLI platform finds |
+| Copilot CLI | Works in v1 | |
+| Ollama app | Limited, v1 | No tokens or context use: the app doesn't record them |
+| `ollama run` | Limited, v1 | Seen only while it runs and Operator is open. Ollama keeps no record of these chats |
+| apfel server | Limited, v1 | Requests and rough token counts. No prompts, and no way to tell which app asked |
+| `apfel --chat` | Limited, v1 | Seen only while it runs. apfel saves no chats |
+| One-off `apfel` prompts | Can't | They leave no record |
+| Claude cloud | Planned | Needs an official way to list your own sessions (section 8) |
+| Apple's `fm` tool | Planned | It saves chats in `~/.fm/sessions`. The file format needs checking |
+| Codex CLI, Gemini CLI, Cursor, OpenCode | Not yet | Nobody has checked what they record |
+
+The list for agents without a plugin is a data file in `plugins/`. The rest comes from the manifests. The PLUGINS screen and `docs/supported-agents.md` show the same list.
+
+A platform that can't run says which of five things is wrong: not installed, wrong system, no data yet, needs setup, or data in a form Operator can't read. Each has plain words and one next step. If the person has an agent Operator doesn't support, it says so by name. It checks only whether that agent's folder exists, and reads nothing in it.
+
 ## 5. Look and feel
 
 ### 5.1 Layout
@@ -521,6 +545,8 @@ They are nods to the film, not copies: our own drawings, movement and words, and
 | No agent data on this machine | An ASCII empty state listing what each plugin looked for |
 | A screen is unplugged | Its wall closes and its sessions move to the screens that are left, the main window included. |
 | One plugin crashes | Its sessions stay, marked STALE. Others are unaffected. PLUGINS shows the error. |
+| An agent we don't support is installed | PLUGINS names it and says why it can't be watched yet |
+| An agent changed how it stores data | "This version stores its data in a way Operator can't read", with a link to report it. Other agents are unaffected. |
 | A corrupt transcript | That session is skipped and counted in PLUGINS as "1 unreadable" |
 | A very large history | The window stays responsive. Sessions appear when the scan ends. |
 | Archiving or deleting a running session | Refused: "This session is still running." |
@@ -535,5 +561,5 @@ They are nods to the film, not copies: our own drawings, movement and words, and
 
 ## 8. Open questions
 
-1. **Claude cloud sessions.** Anthropic's docs describe `claude --teleport`, an interactive picker, and a Compliance API for organisations. No documented way for one person to list their own cloud sessions from a program was found on 2026-12-31. Ticket 12 starts with a short investigation, and adam decides from its result.
+1. **Claude cloud sessions** (not in v1 **[adam]**)**.** Anthropic's docs describe `claude --teleport`, an interactive picker, and a Compliance API for organisations. No documented way for one person to list their own cloud sessions from a program was found on 2026-12-31. Ticket 12 starts with a short investigation, and adam decides from its result.
 2. **Signing.** macOS builds start ad-hoc signed, as gridwatch PR #48 does. Notarising needs a paid Apple Developer account, which is adam's choice (ticket 10).

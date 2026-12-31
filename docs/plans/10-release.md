@@ -1,6 +1,6 @@
 # 10: Installers and updates
 
-**Needs:** 04. Best finished after 05 to 09, for the first public release. **Spec:** sections 3, 8.
+**Needs:** 04. Best finished after 05 to 09 and 18 to 20, for the first public release. **Spec:** sections 3, 8.
 
 ## Outcome
 
