@@ -68,7 +68,7 @@ Installing and removing (15). Editing. gridwatch's skills graph and orchestrator
 
 ## Job 14.4: SKILLS screen
 
-**Needs:** 14.2, 14.3. **Files:** `src/screens/Skills/*.tsx`, `src/shell/screens.ts`, `src/ascii/art/skills.txt`, `core/api.ts`, `core/workload.ts`, `e2e/skills.spec.ts`
+**Needs:** 14.2, 14.3. **Files:** `src/screens/Skills/*.tsx`, `src/shell/screens.ts`, `src/ascii/solids.ts`, `core/api.ts`, `core/workload.ts`, `e2e/skills.spec.ts`
 
 **Build**
 - API: `skills.list()`, `skills.readFile(refId, name)`, `skills.markReviewed(refId)`, `skills.addProject()`, `skills.removeProject(projectId)`. `addProject` opens a folder picker in the main process.

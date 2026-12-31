@@ -72,6 +72,7 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 
 **Build**
 - Full content area. Header: `4 RUNNING · 1.2M TOKENS TODAY`, naming the agents covered when not every agent on screen reports tokens. Agent names come from manifests. A switch between DOWNPOUR and MONITORS.
+- This replaces the stand-in RAIN screen from 03. It keeps calling `useStreamTargets(targets, { ready, strip: false })`.
 - The engine's `live` mode takes its positions from a `Layout` instead of repeating targets.
 - The head of a main stream is the agent's sigil. Other heads are the kind marks in the spec's sketch, added to the bundled font or drawn by us if it lacks them.
 - Hover, focus, click, touch and the decode panel, including where it goes in a short window: spec section 5.2. The rest of the screen dims while a group is decoded.
@@ -79,7 +80,7 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 - A stream that starts, stops or appears does so smoothly over about a second. A resize slides groups over 250 ms, starting from wherever they are.
 - `+12 MORE` links to SESSIONS.
 - RAIN is the screen the app opens on.
-- No sessions: the empty art and the plugins' reasons.
+- No sessions: the turning handset and the plugins' reasons.
 
 **Tests**
 - Playwright with `demo`: the busiest demo session shows as many stream buttons as `toGroups` gives it. Its files stream opens its detail at the files section.
