@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
-import { DEFAULT_SETTINGS, type Settings } from '../../core/settings'
+import { RAIN_LAYOUTS, type RainLayout } from '../../core/rain-startup'
+import { colorOfAgent, DEFAULT_SETTINGS, type Settings } from '../../core/settings'
+import type { StreamGroup } from '../../core/workload'
 import { Ascii, ScreenHeader, Solid } from '../ascii/Ascii'
 import { Boot } from '../ascii/Boot'
 import { Capsules } from '../ascii/Capsules'
@@ -7,6 +9,7 @@ import { SOLIDS, type SolidName } from '../ascii/solids'
 import { bar, spark } from '../ascii/text'
 import { drawRain } from '../rain/draw'
 import { createRain, markReady, phase, reshapeRain, stepRain, type RainMode, type RainState } from '../rain/engine'
+import { RainWall, type PickedStream } from '../rain/RainWall'
 import { useRainCanvas } from '../rain/useRainCanvas'
 import { Appearance, type Agent } from '../screens/Settings/Appearance'
 import screen from '../screens/Screen.module.css'
@@ -15,12 +18,12 @@ import { LookProvider } from '../theme/LookProvider'
 import { useLook } from '../theme/look'
 
 const AGENTS: Agent[] = ['A', 'B', 'C'].map((sigil) => ({ id: sigil, name: `Sample agent ${sigil}`, sigil }))
-const MODES: RainMode[] = ['load', 'strip', 'live']
+const MODES: (RainMode | RainLayout)[] = ['load', 'strip', ...RAIN_LAYOUTS]
 
 /** A development page for judging the look: the rain in each mode, its cost, and every ASCII piece. */
 export function RainLab() {
   const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS, agentOrder: AGENTS.map(({ id }) => id) })
-  const [mode, setMode] = useState<RainMode>('live')
+  const [mode, setMode] = useState<RainMode | RainLayout>('monitors')
   const [count, setCount] = useState(12)
   const [run, setRun] = useState(0)
   const [open, setOpen] = useState<'boot' | 'capsules' | null>(null)
@@ -37,10 +40,11 @@ export function RainLab() {
             ))}
           </div>
           <label className={settingsStyles.field}>
-            Targets: {count}
+            Targets or sessions: {count}
             <input type="range" min={0} max={80} value={count} onChange={(event) => setCount(Number(event.target.value))} />
           </label>
-          <Stage key={run} mode={mode} count={count} />
+          {mode === 'load' || mode === 'strip' ? <Stage key={run} mode={mode} count={count} />
+            : <Sessions count={count} layout={mode} settings={settings} />}
         </section>
 
         <Appearance settings={settings} agents={AGENTS} onReplay={() => setOpen('boot')}
@@ -62,6 +66,34 @@ export function RainLab() {
   )
 }
 
+/** Invented sessions of up to 8 streams, every third one running. */
+function Sessions({ count, layout, settings }: { count: number; layout: RainLayout; settings: Settings }) {
+  const readout = useRef<HTMLParagraphElement>(null)
+  const costs = useRef<number[]>([])
+  const [picked, setPicked] = useState<PickedStream | null>(null)
+  const agents = useMemo(() => new Map(AGENTS.map((agent) => [agent.id, { ...agent, color: colorOfAgent(settings, agent.id) }])), [settings])
+  const groups = useMemo(() => Array.from({ length: count }, (_, i): StreamGroup => ({
+    key: `s${i}`, agent: AGENTS[i % 3].id, status: i % 3 ? 'idle' : 'running', stale: false, activeAt: i,
+    streams: (['main', 'tools', 'files', 'subagent', 'subagent', 'skill', 'skill', 'skill'] as const).slice(0, 5 + (i % 4)).map((kind, n) => ({
+      id: `${kind}${n}`, kind, label: `${kind} ${i}`, speed: i % 3 ? 0.1 : 1, length: 0.3 + n * 0.08, brightness: 1 - (i % 5) * 0.15, link: { to: 'session', key: `s${i}` },
+    })),
+  })), [count])
+  return (
+    <>
+      <div style={{ height: '60vh' }} onPointerLeave={() => setPicked(null)}>
+        <RainWall groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onOpen={() => {}}
+          onCost={(ms) => { costs.current = [...costs.current.slice(-89), ms]; if (readout.current) readout.current.textContent = costText(costs.current) }} />
+      </div>
+      <p ref={readout} className={screen.dim} />
+    </>
+  )
+}
+
+const costText = (costs: number[]) => {
+  const median = [...costs].sort((a, b) => a - b)[costs.length >> 1]
+  return `median frame ${median.toFixed(2)} ms (limit 4 ms) · longest ${Math.max(...costs).toFixed(2)} ms`
+}
+
 function Stage({ mode, count }: { mode: RainMode; count: number }) {
   const { atlas, moving, rainSpeed, rainDensity } = useLook()
   const rain = useRef<RainState | null>(null)
@@ -80,8 +112,7 @@ function Stage({ mode, count }: { mode: RainMode; count: number }) {
     rain.current = state = stepRain(markReady(state), dt, rainSpeed)
     if (phase(state) !== 'settled' || mode !== 'load') drawRain(ctx, state, atlas, { cellWidth: width / columns, cellHeight: 18 })
     costs.current = [...costs.current.slice(-89), performance.now() - started]
-    const median = [...costs.current].sort((a, b) => a - b)[costs.current.length >> 1]
-    if (readout.current) readout.current.textContent = `${phase(state)} · ${columns} × ${rows} characters · median frame ${median.toFixed(2)} ms (limit 4 ms) · longest ${Math.max(...costs.current).toFixed(2)} ms`
+    if (readout.current) readout.current.textContent = `${phase(state)} · ${columns} × ${rows} characters · ${costText(costs.current)}`
   })
 
   return (

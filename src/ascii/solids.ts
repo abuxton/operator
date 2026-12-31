@@ -23,6 +23,14 @@ export const SOLIDS = {
     const blend = max(0.12 - abs(handle - ends), 0) / 0.12
     return min(handle, ends) - blend * blend * 0.03
   },
+  /** A mast on a ball, listening. */
+  mast: (x, y, z, time) => {
+    const pole = cylinder(hypot(x, z), y + 0.05, 0.05, 0.6)
+    const foot = cylinder(hypot(x, z), y + 0.78, 0.42 + 0.3 * min(0, y + 0.7), 0.1)
+    const swell = 0.42 + 0.06 * sin(time * 2)
+    const ring = hypot(hypot(x, y - 0.55) - swell, z) - 0.05
+    return min(pole, foot, hypot(x, y - 0.55, z) - 0.17, ring)
+  },
   capsules: (x, y, z) => hypot(abs(x) - 0.45, max(abs(y) - 0.42, 0), z) - 0.3 + (abs(y) < 0.03 ? 0.05 : 0),
   /** An old monitor. */
   screen: (x, y, z) => {

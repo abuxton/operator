@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react'
 import type { PluginList } from '../../core/plugins'
+import { colorOfAgent, type Settings } from '../../core/settings'
+
+export type Plugins = PluginList['plugins']
+
+/** Whether every platform has answered, or can't. */
+export const haveAnswered = (plugins: Plugins): boolean => plugins.every(({ kind, state, lastScanAt, methods }) =>
+  kind === 'agent' || (state !== 'starting' && (state !== 'ready' || Boolean(lastScanAt) || !methods.includes('scan'))))
+
+export interface AgentLook { name: string; sigil: string; glyphs?: string; color: string }
+
+/** How each agent is shown, by id. */
+export const agentLooks = (plugins: Plugins | undefined, settings: Settings): Map<string, AgentLook> =>
+  new Map((plugins ?? []).filter(({ kind }) => kind === 'agent')
+    .map(({ id, name, sigil, glyphs }) => [id, { name, sigil: sigil ?? '?', glyphs, color: colorOfAgent(settings, id) }]))
 
 /** The plugins as they are now, or null until they are known. */
 export function usePlugins(): PluginList | null {

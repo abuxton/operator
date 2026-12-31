@@ -1,7 +1,7 @@
 // Ported from gridwatch (MIT, © 2026 Faesel Saeed).
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { BrowserWindow, shell } from 'electron'
+import { BrowserWindow, shell, type Rectangle } from 'electron'
 import type { Settings } from '../core/settings'
 import { contentSecurityPolicy, isAllowedExternal, isAllowedNavigation } from './security'
 
@@ -11,7 +11,15 @@ const appUrl = devServerUrl ?? pathToFileURL(page).href
 
 const SHOW_ANYWAY_MS = 4000
 
-/** Opens the one Operator window. Settings are read at each load, so a reload keeps the current ones. */
+const webPreferences = (settings: Settings) => ({
+  preload: path.join(import.meta.dirname, 'preload.mjs'),
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+  zoomFactor: settings.scale,
+})
+
+/** Opens the main window. Settings are read at each load, so a reload keeps the current ones. */
 export function createWindow(settings: () => Settings): BrowserWindow {
   const win = new BrowserWindow({
     title: 'Operator',
@@ -24,20 +32,47 @@ export function createWindow(settings: () => Settings): BrowserWindow {
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 14, y: 11 },
     backgroundColor: settings().background,
-    webPreferences: {
-      preload: path.join(import.meta.dirname, 'preload.mjs'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      zoomFactor: settings().scale,
-    },
+    webPreferences: webPreferences(settings()),
   })
-  const { webContents } = win
-
   // The page asks to be shown once it has drawn something ('window.ready'), because Electron's own signal,
   // ready-to-show, comes while it is still empty. This is for a page that can't.
   const giveUp = setTimeout(() => { if (!win.isVisible()) win.show() }, SHOW_ANYWAY_MS)
   win.once('closed', () => clearTimeout(giveUp))
+
+  load(win, settings)
+  if (devServerUrl && process.env.OPERATOR_DEVTOOLS === '1') win.webContents.openDevTools()
+  return win
+}
+
+/**
+ * Opens a wall: a window with nothing but rain, over all of one screen. It isn't in macOS's own full-screen mode,
+ * which would move it to a space of its own.
+ */
+export function createWallWindow(id: string, bounds: Rectangle, settings: () => Settings): BrowserWindow {
+  const win = new BrowserWindow({
+    title: 'Operator wall',
+    ...bounds,
+    // Otherwise macOS keeps a window the size of its screen from covering it.
+    enableLargerThanScreen: true,
+    show: false,
+    frame: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    roundedCorners: false,
+    backgroundColor: settings().background,
+    webPreferences: webPreferences(settings()),
+  })
+  load(win, settings, `?wall=${id}`)
+  return win
+}
+
+/** Loads the page, with the rules that every window has. */
+function load(win: BrowserWindow, settings: () => Settings, query = ''): void {
+  const { webContents } = win
   // Chromium remembers zoom by page, so set it again in case it remembered an older one.
   webContents.on('did-finish-load', () => webContents.setZoomFactor(settings().scale))
 
@@ -63,7 +98,5 @@ export function createWindow(settings: () => Settings): BrowserWindow {
     return { action: 'deny' }
   })
 
-  void win.loadURL(appUrl)
-  if (devServerUrl && process.env.OPERATOR_DEVTOOLS === '1') webContents.openDevTools()
-  return win
+  void win.loadURL(appUrl + query)
 }

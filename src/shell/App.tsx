@@ -1,9 +1,10 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import type { SessionLink } from '../../core/api'
 import type { Settings, SettingsPatch } from '../../core/settings'
 import { RainLayer } from '../rain/RainLayer'
 import { LookProvider } from '../theme/LookProvider'
 import { useReducedMotion } from '../theme/look'
-import { NavigationContext, ReplayContext } from './navigation-context'
+import { IntroContext, LinkContext, NavigationContext, ReplayContext } from './navigation-context'
 import { createSaver } from './saver'
 import { ScreenBoundary } from './ScreenBoundary'
 import { SCREENS, type ScreenId } from './screens'
@@ -15,7 +16,13 @@ import { TitleBar } from './TitleBar'
 
 const BOOTED = 'operator-booted'
 
-export function App({ initialSettings, platform, version }: { initialSettings: Settings; platform: string; version: string }) {
+export function App({ initialSettings, platform, version, intro }: {
+  initialSettings: Settings
+  platform: string
+  version: string
+  /** Whether the home screen opens with its start-up. */
+  intro: boolean
+}) {
   const [current, setCurrent] = useState<ScreenId>('rain')
   const [settings, setSettings] = useState(initialSettings)
   const still = useReducedMotion()
@@ -35,12 +42,32 @@ export function App({ initialSettings, platform, version }: { initialSettings: S
   }, [save])
   const access = useMemo(() => ({ settings, update }), [settings, update])
 
+  const [playing, setPlaying] = useState(intro)
+  const endIntro = useCallback(() => {
+    setPlaying(false)
+    window.operator.rain.endStartup().catch(console.error)
+  }, [])
+  const introAccess = useMemo(() => ({ playing, end: endIntro }), [playing, endIntro])
+
+  const [link, setLink] = useState<SessionLink | null>(null)
+  const goTo = useCallback((screen: ScreenId, to?: SessionLink) => {
+    // Going somewhere else ends the home screen's start-up.
+    if (screen !== 'rain') endIntro()
+    setLink(to ? { ...to } : null)
+    setCurrent(screen)
+  }, [endIntro])
+  // A wall asked this window to open a session.
+  useEffect(() => window.operator.on('link.changed', () => {
+    window.operator.walls.takeLink().then((to) => { if (to) goTo('sessions', to) }, console.error)
+  }), [goTo])
+
   const endBoot = useCallback(() => {
     sessionStorage.setItem(BOOTED, 'yes')
     setBooting(false)
   }, [])
   const replay = useCallback(() => {
     setCurrent('rain')
+    setPlaying(true)
     setBooting(true)
   }, [])
 
@@ -62,11 +89,11 @@ export function App({ initialSettings, platform, version }: { initialSettings: S
       const screen = SCREENS[Number(/^Digit(\d)$/.exec(event.code)?.[1]) - 1]
       if (!screen) return
       event.preventDefault()
-      setCurrent(screen.id)
+      goTo(screen.id)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [platform])
+  }, [platform, goTo])
 
   const { label, component: Screen } = SCREENS.find(({ id }) => id === current)!
 
@@ -75,17 +102,21 @@ export function App({ initialSettings, platform, version }: { initialSettings: S
       <LookProvider settings={settings}>
         <div className={styles.shell}>
           <TitleBar platform={platform} />
-          <Sidebar current={current} onSelect={setCurrent} />
+          <Sidebar current={current} onSelect={goTo} />
           <main className={styles.content}>
-            <NavigationContext.Provider value={setCurrent}>
+            <NavigationContext.Provider value={goTo}>
               <ReplayContext.Provider value={replay}>
-                {!booting && (
-                  <RainLayer key={current}>
-                    <ScreenBoundary label={label}>
-                      <Suspense fallback={null}><Screen /></Suspense>
-                    </ScreenBoundary>
-                  </RainLayer>
-                )}
+                <IntroContext.Provider value={introAccess}>
+                  <LinkContext.Provider value={link}>
+                    {!booting && (
+                      <RainLayer key={current}>
+                        <ScreenBoundary label={label}>
+                          <Suspense fallback={null}><Screen /></Suspense>
+                        </ScreenBoundary>
+                      </RainLayer>
+                    )}
+                  </LinkContext.Provider>
+                </IntroContext.Provider>
               </ReplayContext.Provider>
             </NavigationContext.Provider>
           </main>

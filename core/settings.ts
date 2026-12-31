@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { agentColor, PRESETS, type PresetName } from './palette'
+import { RAIN_LAYOUTS } from './rain-startup'
 
 export const DENSITIES = ['compact', 'default', 'comfortable'] as const
 export const SCALE = { min: 0.8, max: 1.35, step: 0.05 } as const
@@ -10,8 +11,16 @@ export const EFFECTS = {
   rainDensity: { min: 60, max: 160 },
 } as const
 
+/** The rain's characters: katakana, or marks from a telephone switchboard. */
+export const RAIN_GLYPHS = ['katakana', 'switchboard'] as const
+export type RainGlyphs = (typeof RAIN_GLYPHS)[number]
+
 const color = z.string().regex(/^#[0-9a-f]{6}$/i)
 const percent = ({ min, max }: { min: number; max: number }) => z.number().min(min).max(max)
+
+/** Which screens have a wall or the main window, by display id. The rest is for finding one again when its id has changed. */
+const savedScreen = z.object({ id: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() })
+export type SavedScreen = z.infer<typeof savedScreen>
 
 const fields = {
   scale: percent(SCALE),
@@ -25,10 +34,19 @@ const fields = {
   glow: percent(EFFECTS.glow),
   rainSpeed: percent(EFFECTS.rainSpeed),
   rainDensity: percent(EFFECTS.rainDensity),
+  rainGlyphs: z.enum(RAIN_GLYPHS),
   scanlines: z.boolean(),
   rain: z.boolean(),
   /** Whether to show what sessions cost. */
   showCost: z.boolean(),
+  /** The home screen's layout, as last used. */
+  rainLayout: z.enum(RAIN_LAYOUTS),
+  /** Stay in Downpour after the start-up, instead of settling into Monitors. */
+  keepDownpour: z.boolean(),
+  /** How recently a session was active to be on the home screen. */
+  rainHours: z.number().min(1).max(24 * 7),
+  /** The screens in use, once the person asked for all of them. */
+  walls: z.array(savedScreen).max(32),
 }
 
 export type Settings = z.infer<z.ZodObject<typeof fields>>
@@ -42,9 +60,14 @@ export const DEFAULT_SETTINGS: Settings = {
   glow: 60,
   rainSpeed: 100,
   rainDensity: 100,
+  rainGlyphs: 'katakana',
   scanlines: true,
   rain: true,
   showCost: true,
+  rainLayout: 'monitors',
+  keepDownpour: false,
+  rainHours: 24,
+  walls: [],
 }
 
 /** A change to some settings. Unlike a stored file, a bad value here is refused. */
@@ -61,9 +84,14 @@ const stored = z.object({
   glow: fields.glow.catch(DEFAULT_SETTINGS.glow),
   rainSpeed: fields.rainSpeed.catch(DEFAULT_SETTINGS.rainSpeed),
   rainDensity: fields.rainDensity.catch(DEFAULT_SETTINGS.rainDensity),
+  rainGlyphs: fields.rainGlyphs.catch(DEFAULT_SETTINGS.rainGlyphs),
   scanlines: fields.scanlines.catch(DEFAULT_SETTINGS.scanlines),
   rain: fields.rain.catch(DEFAULT_SETTINGS.rain),
   showCost: fields.showCost.catch(DEFAULT_SETTINGS.showCost),
+  rainLayout: fields.rainLayout.catch(DEFAULT_SETTINGS.rainLayout),
+  keepDownpour: fields.keepDownpour.catch(DEFAULT_SETTINGS.keepDownpour),
+  rainHours: fields.rainHours.catch(DEFAULT_SETTINGS.rainHours),
+  walls: fields.walls.catch(DEFAULT_SETTINGS.walls),
 }).transform((settings): Settings =>
   // The two colours were chosen together, so one bad value replaces both.
   settings.accent && settings.background ? settings : { ...settings, ...PRESETS.Phosphor },

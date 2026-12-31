@@ -11,8 +11,10 @@ import styles from './Settings.module.css'
 
 const REPOSITORY = 'https://github.com/abuxton/operator'
 
+const HOURS: [number, string][] = [[6, '6 hours'], [24, '24 hours'], [72, '3 days'], [168, '7 days']]
+
 const TARGETS = sectionTargets({
-  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', display: 'Display', about: 'About',
+  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display', about: 'About',
 })
 
 // Steps are added in whole percents, so repeated clicks don't drift (0.8 + 0.05 + … ≠ 1).
@@ -41,6 +43,25 @@ export default function Settings() {
       {problem && <p role="alert" className={styles.problem}>ERROR: {problem}</p>}
 
       <Appearance settings={settings} agents={agents} onChange={save} onReplay={replay} />
+
+      <section id="home">
+        <h2>Home screen</h2>
+        <div className={styles.field} role="group" aria-label="After the start-up">
+          <span>After the start-up</span>
+          <div className={styles.choices}>
+            <button aria-pressed={!settings.keepDownpour} onClick={() => save({ keepDownpour: false })}>Settle into Monitors</button>
+            <button aria-pressed={settings.keepDownpour} onClick={() => save({ keepDownpour: true })}>Stay in Downpour</button>
+          </div>
+        </div>
+        <div className={styles.field} role="group" aria-label="Show sessions active in the last">
+          <span>Show sessions active in the last</span>
+          <div className={styles.choices}>
+            {HOURS.map(([hours, label]) => (
+              <button key={hours} aria-pressed={settings.rainHours === hours} onClick={() => save({ rainHours: hours })}>{label}</button>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section id="display">
         <h2>Display</h2>

@@ -1,17 +1,16 @@
-import { useContext, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Session } from '../../../core/merge'
-import type { PluginList } from '../../../core/plugins'
 import { filterSessions, NO_FILTER, runningFirst, type SessionFilter } from '../../../core/session-filter'
-import { colorOfAgent } from '../../../core/settings'
 import { ScreenHeader, Solid } from '../../ascii/Ascii'
 import type { StreamTarget } from '../../rain/engine'
 import { sectionTargets, useStreamTargets } from '../../rain/targets'
-import { NavigationContext } from '../../shell/navigation-context'
+import { LinkContext, NavigationContext } from '../../shell/navigation-context'
 import { useSettings } from '../../shell/settings-context'
 import { useNow } from '../../shell/useNow'
-import { usePlugins } from '../../shell/usePlugins'
+import { agentLooks, haveAnswered, usePlugins, type Plugins } from '../../shell/usePlugins'
 import { useSessions } from '../../shell/useSessions'
 import screen from '../Screen.module.css'
+import { PluginReasons } from '../PluginReasons'
 import { SessionDetail } from './detail/SessionDetail'
 import { Filters } from './Filters'
 import { SessionRow } from './SessionRow'
@@ -23,12 +22,6 @@ const SPEED: Record<Session['status'], number> = { running: 0.9, idle: 0.4, ende
 const NONE: Session[] = []
 const EMPTY_TARGETS = sectionTargets({ none: 'No sessions' })
 
-type Plugins = PluginList['plugins']
-
-/** Whether every platform has answered, or can't. */
-const settled = (plugins: Plugins) => plugins.every(({ kind, state, lastScanAt, methods }) =>
-  kind === 'agent' || (state !== 'starting' && (state !== 'ready' || Boolean(lastScanAt) || !methods.includes('scan'))))
-
 export default function SessionsScreen() {
   const sessions = useSessions()
   const plugins = usePlugins()?.plugins
@@ -38,6 +31,19 @@ export default function SessionsScreen() {
   const [page, setPage] = useState(0)
   const list = useRef<HTMLDivElement>(null)
   const [chosen, setChosen] = useState<Session | null>(null)
+  const link = useContext(LinkContext)
+  const [anchor, setAnchor] = useState<string>()
+  // A link waits for the first list, and is followed once.
+  const followed = useRef<typeof link>(null)
+  useEffect(() => {
+    if (!link || !sessions || followed.current === link) return
+    followed.current = link
+    const session = sessions.find(({ key }) => key === link.key)
+    if (!session) return
+    setFilter(NO_FILTER)
+    setChosen(session)
+    setAnchor(link.anchor)
+  }, [link, sessions])
 
   const all = sessions ?? NONE
   const matching = useMemo(() => runningFirst(filterSessions(all, filter)), [all, filter])
@@ -45,9 +51,8 @@ export default function SessionsScreen() {
   const current = Math.min(page, pages - 1)
   const visible = useMemo(() => matching.slice(current * PER_PAGE, (current + 1) * PER_PAGE), [matching, current])
 
-  const agents = useMemo(() => new Map((plugins ?? []).filter(({ kind }) => kind === 'agent')
-    .map(({ id, name, sigil, glyphs }) => [id, { name, sigil: sigil ?? '?', glyphs, color: colorOfAgent(settings, id) }])), [plugins, settings])
-  const ready = plugins !== undefined && sessions !== null && (all.length > 0 || settled(plugins))
+  const agents = useMemo(() => agentLooks(plugins, settings), [plugins, settings])
+  const ready = plugins !== undefined && sessions !== null && (all.length > 0 || haveAnswered(plugins))
 
   const targets = useMemo((): StreamTarget[] => (visible.length ? visible.map((session) => ({
     id: session.key,
@@ -57,13 +62,14 @@ export default function SessionsScreen() {
     speed: SPEED[session.status],
     accent: agents.get(session.agent)?.color,
     glyphs: agents.get(session.agent)?.glyphs,
-    activate: () => setChosen(session),
+    activate: () => { setAnchor(undefined); setChosen(session) },
   })) : EMPTY_TARGETS), [visible, agents])
   useStreamTargets(targets, { ready })
 
   // The session as it is now, or as it was if it has gone since it was opened.
   const listed = chosen && all.find(({ key }) => key === chosen.key)
   const open = listed ?? chosen
+  const show = (session: Session) => { setAnchor(undefined); setChosen(session) }
   const close = () => {
     setChosen(null)
     const row = open && document.getElementById(rowId(open.key))
@@ -91,7 +97,7 @@ export default function SessionsScreen() {
         <>
           <Filters filter={filter} plugins={plugins} onChange={change} />
           <div className={styles.layout} data-open={Boolean(open)}>
-            {open && <SessionDetail key={open.key} session={open} gone={!listed} agent={agents.get(open.agent)} now={now} onClose={close} />}
+            {open && <SessionDetail key={`${open.key} ${anchor}`} session={open} gone={!listed} agent={agents.get(open.agent)} now={now} anchor={anchor} onClose={close} />}
             <div ref={list} className={styles.list} tabIndex={-1} data-list>
               {matching.length === 0 ? (
                 <section id="none" className={styles.empty}>
@@ -102,7 +108,7 @@ export default function SessionsScreen() {
                 <ul aria-label="Sessions">
                   {visible.map((session) => (
                     <SessionRow key={session.key} id={rowId(session.key)} session={session} agent={agents.get(session.agent)} now={now}
-                      open={open?.key === session.key} onOpen={() => (open?.key === session.key ? close() : setChosen(session))} />
+                      open={open?.key === session.key} onOpen={() => (open?.key === session.key ? close() : show(session))} />
                   ))}
                 </ul>
               )}
@@ -125,17 +131,12 @@ const rowId = (key: string) => `row-${key}`
 
 function NoSessions({ plugins }: { plugins: Plugins }) {
   const goTo = useContext(NavigationContext)
-  const platforms = plugins.filter(({ kind }) => kind === 'platform')
   return (
     <section id="none" className={styles.empty}>
       <Solid name="phone" />
       <h2>Nobody on the line</h2>
       <p>No sessions were found on this computer. Here is what each plugin said:</p>
-      <ul>
-        {platforms.map(({ id, name, state, reason }) => (
-          <li key={id}><b>{name}</b>: {state === 'disabled' ? 'switched off' : reason ?? 'no sessions yet'}</li>
-        ))}
-      </ul>
+      <PluginReasons plugins={plugins} />
       <button className={styles.button} onClick={() => goTo('plugins')}>OPEN PLUGINS</button>
     </section>
   )

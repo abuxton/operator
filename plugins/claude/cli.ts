@@ -58,7 +58,8 @@ export function createCli({ dir, log, readLines = forEachLine }: Options) {
     }))
     found.sort((a, b) => b.changed - a.changed)
     return Promise.all(found.slice(0, MAX_SUBAGENTS).map(async ({ name, file, changed }) => ({
-      id: name.slice(0, -'.jsonl'.length),
+      // The same id as in the detail, so that a stream can lead to it.
+      id: name.slice('agent-'.length, -'.jsonl'.length),
       kind: 'subagent' as const,
       label: await agentType(file),
       running: running && Date.now() - changed < BUSY_FOR,

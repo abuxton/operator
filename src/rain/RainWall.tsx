@@ -1,0 +1,188 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import type { SessionLink } from '../../core/api'
+import { blend, EMPTY_LAYOUT, layoutDownpour, layoutMonitors, sameLayout, TITLE_HEIGHT, type Area, type Layout, type Placed } from '../../core/rain-layout'
+import { SETTLE_MS, type RainLayout } from '../../core/rain-startup'
+import { sessionLink, type StreamGroup, type WorkloadStream } from '../../core/workload'
+import type { AgentLook } from '../shell/usePlugins'
+import { useLook } from '../theme/look'
+import { drawLive } from './draw-live'
+import { arrangeLive, createLive, settleLive, stepLive } from './live'
+import styles from './RainWall.module.css'
+import { isPointing } from './useLetGo'
+import { useRainCanvas } from './useRainCanvas'
+
+/** A stream that is being decoded. */
+export interface PickedStream { key: string; stream: string }
+
+const RESIZE_MS = 250
+const DECODE_MS = 450
+/** How much later the last session sets off than the first, when the whole layout changes. */
+const STAGGER = 0.5
+
+const KIND: Record<WorkloadStream['kind'], string> = { main: 'conversation', tools: 'tools', files: 'files', subagent: 'subagent', skill: 'skill' }
+
+interface Props {
+  groups: StreamGroup[]
+  agents: Map<string, AgentLook>
+  layout: RainLayout
+  picked: PickedStream | null
+  onPick(pick: PickedStream | null): void
+  onOpen(link: SessionLink): void
+  /** How many sessions there was no room for. */
+  onHidden?(count: number): void
+  /** What a frame cost to draw, in milliseconds. */
+  onCost?(ms: number): void
+}
+
+/** The sessions as rain, with a real button over every stream. It fills the element around it. */
+export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen, onHidden, onCost }: Props) {
+  const { atlas, moving, rainSpeed, rainDensity } = useLook()
+  const [area, setArea] = useState<Area>({ width: 0, height: 0 })
+  const stage = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const measure = () => setArea({ width: stage.current!.clientWidth, height: stage.current!.clientHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(stage.current!)
+    return () => observer.disconnect()
+  }, [])
+
+  const target = useMemo(
+    () => (mode === 'monitors' ? layoutMonitors : layoutDownpour)(groups, area, rainDensity),
+    [mode, groups, area, rainDensity],
+  )
+  const [gliding, setGliding] = useState(false)
+  const live = useRef(createLive())
+  const move = useRef({ from: EMPTY_LAYOUT, to: EMPTY_LAYOUT, shown: EMPTY_LAYOUT, mode, elapsed: 0, lasts: 0 })
+  const decoded = useRef(0)
+  const hot = picked && target.groups.some(({ key }) => key === picked.key) ? picked.key : null
+
+  // Before the canvas draws, so a new layout never shows in the old place.
+  useLayoutEffect(() => {
+    const now = move.current
+    arrangeLive(live.current, groups, target)
+    if (sameLayout(now.to, target)) return
+    const first = !now.to.groups.length
+    const lasts = first || !moving ? 0 : now.mode === mode ? RESIZE_MS : SETTLE_MS
+    // A slide that interrupts the glide to another layout takes over what was left of it.
+    const left = now.lasts === SETTLE_MS ? now.lasts - now.elapsed : 0
+    move.current = { from: now.shown, to: target, shown: lasts ? now.shown : target, mode, elapsed: 0, lasts: Math.max(lasts, lasts && left) }
+    setGliding(lasts === SETTLE_MS || (left > 0 && lasts > 0))
+  }, [target, groups, mode, moving])
+  useLayoutEffect(() => { decoded.current = 0 }, [hot])
+  useEffect(() => onHidden?.(target.hiddenSessions), [target, onHidden])
+
+  const canvas = useRainCanvas(moving, (ctx, _width, _height, dt) => {
+    const started = performance.now()
+    const now = move.current
+    if (moving) {
+      stepLive(live.current, dt, rainSpeed, hot)
+      now.elapsed = Math.min(now.lasts, now.elapsed + dt)
+      decoded.current = Math.min(1, decoded.current + dt / DECODE_MS)
+    } else {
+      settleLive(live.current)
+      now.elapsed = now.lasts
+      decoded.current = 1
+    }
+    const done = now.elapsed >= now.lasts
+    now.shown = done ? now.to : blend(now.from, now.to, now.elapsed / now.lasts, now.lasts > RESIZE_MS ? STAGGER : 0)
+    if (done && gliding) setGliding(false)
+    drawLive(ctx, live.current, now.shown, atlas, agents, hot, decoded.current)
+    onCost?.(performance.now() - started)
+  })
+
+  return (
+    <div ref={stage} className={styles.wall} data-layout={mode} data-gliding={gliding}>
+      <canvas ref={canvas} aria-hidden="true" />
+      <Sessions layout={target} groups={groups} agents={agents} picked={picked} onPick={onPick} onOpen={onOpen} />
+    </div>
+  )
+}
+
+type SessionsProps = Omit<Props, 'layout' | 'onHidden' | 'onCost'> & { layout: Layout }
+
+/** The buttons over the rain. Left and right go from session to session, up and down through one's streams. */
+function Sessions({ layout, groups, agents, picked, onPick, onOpen }: SessionsProps) {
+  const root = useRef<HTMLDivElement>(null)
+  const [tabStop, setTabStop] = useState<PickedStream | null>(null)
+  /** The session that was decoded, and by what kind of pointer, when a press began. */
+  const press = useRef<{ touch: boolean; decoded?: string }>({ touch: false })
+  const byKey = useMemo(() => new Map(groups.map((group) => [group.key, group])), [groups])
+  const shown = layout.groups.flatMap((place) => {
+    const group = byKey.get(place.key)
+    if (!group) return []
+    const streams = place.form === 'title' ? group.streams.slice(0, 1) : group.streams.filter(({ id }) => place.streamIds.includes(id))
+    return [{ place, group, streams }]
+  })
+
+  const stopAt = shown.find(({ group }) => group.key === tabStop?.key) ?? shown[0]
+  const stop: PickedStream | null = stopAt
+    ? { key: stopAt.group.key, stream: stopAt.streams.find(({ id }) => id === tabStop?.stream)?.id ?? stopAt.streams[0].id }
+    : null
+
+  // When the focused stream goes, the keyboard stays with its session.
+  const focused = useRef<HTMLElement | null>(null)
+  useEffect(() => { if (focused.current && !focused.current.isConnected && stop) focusOn(stop) })
+  const focusOn = ({ key, stream }: PickedStream) =>
+    root.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"][data-stream="${CSS.escape(stream)}"]`)?.focus()
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const at = shown.findIndex(({ group }) => group.key === stop?.key)
+    if (at < 0) return
+    const across = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+    const along = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+    if (!across && !along) return
+    event.preventDefault()
+    const { group, streams } = shown[across ? (at + across + shown.length) % shown.length : at]
+    const next = across ? 0 : (streams.findIndex(({ id }) => id === stop!.stream) + along! + streams.length) % streams.length
+    focusOn({ key: group.key, stream: streams[next].id })
+  }
+
+  const click = (event: MouseEvent, group: StreamGroup, stream: WorkloadStream) => {
+    // The first tap decodes a session and the second opens it. A key press reports no clicks.
+    const { touch, decoded } = press.current
+    if (event.detail && touch && decoded !== group.key) onPick({ key: group.key, stream: stream.id })
+    else onOpen(sessionLink(group, stream))
+  }
+
+  return (
+    <div ref={root} className={styles.sessions} role="toolbar" aria-label="Sessions" onKeyDown={onKeyDown}
+      onPointerDown={(event) => { press.current = { touch: event.pointerType !== 'mouse', decoded: picked?.key } }}
+      onClick={(event) => { if (event.target === root.current) onPick(null) }}
+      onPointerMove={(event) => { if (picked && isPointing(event) && event.target === root.current) onPick(null) }}>
+      {shown.map(({ place, group, streams }) => (
+        <div key={group.key} className={styles.session} role="group" aria-label={group.streams[0].label} data-form={place.form} data-frame={place.frame}
+          data-picked={picked?.key === group.key} data-status={group.status}
+          style={{ left: place.x, top: place.y, width: place.width, height: place.height, '--agent': agents.get(group.agent)?.color } as React.CSSProperties}>
+          {streams.map((stream, slot) => (
+            <button key={stream.id} data-key={group.key} data-stream={stream.id} data-picked={picked?.key === group.key && picked.stream === stream.id}
+              className={stream.kind === 'main' ? styles.main : styles.stream}
+              style={stream.kind === 'main' ? undefined : streamPlace(place, slot)}
+              tabIndex={stop?.key === group.key && stop.stream === stream.id ? 0 : -1}
+              aria-label={stream.kind === 'main'
+                ? [stream.label, agents.get(group.agent)?.name, group.status, group.stale && 'stale'].filter(Boolean).join(', ')
+                : `${stream.label}, ${KIND[stream.kind]}`}
+              onPointerMove={(event) => {
+                if (isPointing(event) && !(picked?.key === group.key && picked.stream === stream.id)) onPick({ key: group.key, stream: stream.id })
+              }}
+              onFocus={(event) => {
+                focused.current = event.currentTarget
+                setTabStop({ key: group.key, stream: stream.id })
+                if (event.target.matches(':focus-visible')) onPick({ key: group.key, stream: stream.id })
+              }}
+              onBlur={(event) => { if (event.currentTarget.isConnected) focused.current = null }}
+              onClick={(event) => click(event, group, stream)}>
+              {stream.kind === 'main' && (
+                <span aria-hidden="true"><b>{agents.get(group.agent)?.sigil ?? '?'}</b> {stream.label}{group.stale && ' (STALE)'}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const streamPlace = ({ width, cell, streamIds }: Placed, slot: number): React.CSSProperties =>
+  ({ left: (width - cell * streamIds.length) / 2 + slot * cell, width: cell, bottom: TITLE_HEIGHT })

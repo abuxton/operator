@@ -66,9 +66,10 @@ test('presets and own colours recolour the window and are remembered', async ({ 
   await first.page.getByLabel('Background').fill('#ffffff')
   await expect.poll(() => color(first.page, 'glow')).toBe('0')
   await expect(first.page.getByLabel('Glow')).toHaveValue('60')
+  await first.page.getByRole('button', { name: 'SWITCHBOARD' }).click()
   await first.page.getByLabel('Rain speed').fill('200')
   await expect.poll(() => first.page.evaluate(() => window.operator.settings.get()))
-    .toMatchObject({ accent: '#101010', background: '#ffffff', rainSpeed: 200, glow: 60 })
+    .toMatchObject({ accent: '#101010', background: '#ffffff', rainSpeed: 200, glow: 60, rainGlyphs: 'switchboard' })
   await first.app.close()
 
   const { page } = await launch()
@@ -89,12 +90,6 @@ test('the start-up plays once, ends by itself and can be played again', async ({
   await page.keyboard.press('x')
   await expect(boot).toBeHidden()
   await expect(page.getByRole('heading', { name: 'RAIN' })).toBeVisible()
-})
-
-test('streams on the home screen open the other screens', async ({ launch }) => {
-  const { page } = await launch()
-  await page.getByRole('toolbar').getByRole('button', { name: 'TOKENS' }).click()
-  await expect(page.getByRole('heading', { name: 'TOKENS' })).toBeVisible()
 })
 
 test('nothing moves with less motion, or with the rain off', async ({ launch }) => {
