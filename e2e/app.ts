@@ -1,9 +1,16 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { _electron, test as base, type ElectronApplication, type Page } from '@playwright/test'
+import { _electron, expect, test as base, type ElectronApplication, type Page } from '@playwright/test'
 
 interface Launched { app: ElectronApplication; page: Page }
+
+/** A wall that comes back at launch can be there before the main window. */
+async function mainWindow(app: ElectronApplication): Promise<Page> {
+  const find = () => app.windows().find((window) => window.url().includes('index.html') && !window.url().includes('wall='))
+  await expect.poll(() => Boolean(find()), { timeout: 15_000 }).toBe(true)
+  return find()!
+}
 
 /** `launch()` starts the built app and skips the start-up, unless asked to play it. Each test gets its own empty settings folder, kept between launches. */
 export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Record<string, string> }) => Promise<Launched> }>({
@@ -16,7 +23,7 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
     await use(async ({ boot = false, env = {} } = {}) => {
       const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...noAgents, ...env } })
       apps.push(app)
-      const page = await app.firstWindow()
+      const page = await mainWindow(app)
       await page.getByRole('navigation').waitFor()
       if (!boot) {
         await page.keyboard.press('Escape')
@@ -29,7 +36,7 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
   },
 })
 
-export { expect } from '@playwright/test'
+export { expect }
 
 export const resize = ({ app, page }: Launched, width: number, height = 700) =>
   app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(size.width, size.height), { width, height })
