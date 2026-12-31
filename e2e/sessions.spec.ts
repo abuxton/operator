@@ -87,7 +87,7 @@ test('a stream opens its session', async ({ launch }) => {
 test('says what was looked for when there are no sessions', async ({ launch }) => {
   const { page } = await launch()
   await open(page)
-  await expect(page.getByRole('heading', { name: 'Nobody on the line' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No sessions yet' })).toBeVisible()
   await expect(page.getByText('No Claude Code data at')).toBeVisible()
 })
 

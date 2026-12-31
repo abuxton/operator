@@ -128,9 +128,9 @@ function NoSessions({ plugins }: { plugins: Plugins }) {
   const platforms = plugins.filter(({ kind }) => kind === 'platform')
   return (
     <section id="none" className={styles.empty}>
-      <Solid name="phone" />
-      <h2>Nobody on the line</h2>
-      <p>No sessions were found on this computer. Here is what each plugin said:</p>
+      <Solid name="screen" />
+      <h2>No sessions yet</h2>
+      <p>Here is what each plugin said:</p>
       <ul>
         {platforms.map(({ id, name, state, reason }) => (
           <li key={id}><b>{name}</b>: {state === 'disabled' ? 'switched off' : reason ?? 'no sessions yet'}</li>
