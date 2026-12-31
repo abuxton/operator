@@ -50,7 +50,7 @@ Copilot skills (14). MCP, LSP, trusted folders and custom agents. Research repor
 - After a scan, the fixture folder is byte-for-byte unchanged.
 - With the logs deleted after a first scan, a second scan by a new instance still has the peak.
 
-**Done when:** `git diff --stat main` lists only `plugins/copilot/`, and both agents' sessions appear together in RAIN and SESSIONS. State this in the pull request.
+**Done when:** `git diff --stat develop` lists only `plugins/copilot/`, and both agents' sessions appear together in RAIN and SESSIONS. State this in the pull request.
 
 ## Task 6.3: Check against real Copilot data (person)
 
