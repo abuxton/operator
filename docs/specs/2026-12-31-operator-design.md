@@ -29,21 +29,22 @@ gridwatch's `develop` branch is 6,589 added lines across 76 files ahead of `main
 
 ### What comes over from gridwatch
 
-adam: "We also don't need everything gridwatch does." This split is a proposal **[call]**. The rule used: v1 keeps what shows or tidies agent work, and leaves out what configures agents. Skills are the exception, because adam asked for them.
+adam: "We also don't need everything gridwatch does." This split is a proposal **[call]**. The rule used: v1 keeps what shows or tidies agent work, and leaves out what configures agents. Skills are the exception: adam asked for them straight after v1.
 
 | Keep in v1 | Later | Drop |
 |---|---|---|
+| | **First after v1:** skills, global and per project: see, review, install, remove **[adam]** | |
 | Sessions list, detail, search and filters | MCP servers and agent definitions, as one read-only screen | Light-cycle race |
 | Live status, tokens, context use, compactions, cost | Insights (AI feedback on prompts) | Editing skill files, exporting skills |
-| Skills, global and per project: see, review, install, remove | Transfer between sessions | Skills graph and orchestrator builder |
-| Subagents, files changed, activity heatmap | Auto-tag rules by folder | LSP servers |
+| Subagents and files changed | Transfer between sessions | Skills graph and orchestrator builder |
+| Activity heatmap | Auto-tag rules by folder | LSP servers |
 | Tags, notes, pins, rename | Recorded desktop messages and the `gridwatch-claude` command | Switching MCP servers and skills on or off |
 | Archive, delete, show in folder | Importing gridwatch's tags and notes | Starting MCP servers to list their tools |
 | UI scale, density, update check | | Trusted-folder management, rewind snapshots |
 
 ### Non-goals
 
-- Starting, stopping or steering agents. Operator observes. The only changes it makes to an agent's files are archiving and deleting sessions, and installing and removing skills.
+- Starting, stopping or steering agents. Operator observes. The only changes it makes to an agent's files are archiving and deleting sessions, and, after v1, installing and removing skills.
 - Sync between machines, accounts, or an Operator server.
 
 ### Anti-goals
@@ -277,7 +278,7 @@ Operator makes no network requests except the update check, fetching a skill the
 
 ### 4.9 Skills
 
-A SKILLS screen shows what is installed, and lets the person review and install skills **[adam]**. Skills are folders with a `SKILL.md`. They can tell an agent to run commands, so review is part of installing, not an extra.
+This is the first work after v1 **[adam]**. A SKILLS screen shows what is installed, and lets the person review and install skills. Skills are folders with a `SKILL.md`. They can tell an agent to run commands, so review is part of installing, not an extra.
 
 ```ts
 interface SkillDef {
@@ -328,7 +329,7 @@ Operator doesn't call `npx skills` or an agent's own installer **[call]**: that 
 
 ### 5.1 Layout
 
-A constant sidebar, as normal **[adam]**. Labels are plain words, so the app is usable without knowing the film.
+A constant sidebar, as normal **[adam]**. Labels are plain words, so the app is usable without knowing the film. SKILLS appears after v1.
 
 ```
 ┌──────────────┬────────────────────────────────────────────────┐
@@ -382,7 +383,7 @@ Which streams a session has is a proposal **[call]**:
 | Tools | All tool calls | Tools, in the session's detail | A tool was called in the last minute | Number of calls |
 | Files | All files changed | Files, in the session's detail | A file changed in the last minute | Number of files |
 | Subagent | Each subagent running or finished in the last 10 minutes | That subagent, in the session's detail | It is running | Its tool calls |
-| Skill | Each skill used, most recent first | That skill, in SKILLS | It was used in the last minute | Times used |
+| Skill | Each skill used, most recent first | That skill in SKILLS; in v1, the session's detail | It was used in the last minute | Times used |
 
 ```
   one session, busy          another, ended
