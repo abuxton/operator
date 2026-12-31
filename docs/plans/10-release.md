@@ -12,12 +12,12 @@ Reuse gridwatch's release workflow, with its fix for macOS builds that claimed t
 
 ## Out of scope
 
-App stores. Installing updates automatically. Linux installers.
+App stores. Linux installers. Installing updates automatically, until 10.1 is decided: adam wants it, but [macOS only lets a signed app replace itself](https://electronjs.org/docs/latest/api/auto-updater). With signing, it becomes a job after 10.2: updates installed automatically or on request, by a setting. It would need `electron-updater`, a new library that adam has to agree to, and a zip of each macOS build beside the DMG.
 
 ## Task 10.1: Choose how macOS builds are signed (person)
 
 - **Ad-hoc (default):** free. People have to use Open Anyway the first time.
-- **Notarised:** no warning. Needs a paid Apple Developer account and its secrets in the repository.
+- **Notarised:** no warning, and the app can update itself. Needs a paid Apple Developer account and its secrets in the repository.
 
 Job 10.2 goes ahead with ad-hoc unless told otherwise.
 
@@ -40,16 +40,20 @@ Job 10.2 goes ahead with ad-hoc unless told otherwise.
 
 **Done when:** a `v0.1.0-rc.1` tag gives a draft release whose Mac build opens on a real machine.
 
-## Job 10.3: Update notice
+## Job 10.3: Version tag and update notice
 
-**Files:** `electron/updates.ts` and test, `src/shell/UpdateBanner.tsx`
+adam asked for a version tag in the left column, and for the app to update when it finds a new release (2026-12-31).
+
+**Files:** `electron/{updates,build-info}.ts`, `core/version.ts`, tests, `src/shell/`, `src/screens/Settings/About.tsx`
 
 **Build**
-- On start, and then daily, ask GitHub for the latest release of `abuxton/operator`. Response capped at 1 MB, 10-second limit. A banner links to the release page. It can be dismissed for that version, and the check can be turned off.
+- The version is a tag at the bottom of the sidebar. It leads to SETTINGS, About. In a clone, it also shows the commit and branch.
+- On start, and then daily, ask GitHub for the latest release of `abuxton/operator`. Response capped at 1 MB, 10-second limit. When there is a newer one, the tag says so, and About links to the release page. There is no banner to dismiss.
+- The setting `checkForUpdates`, on by default, turns the check off.
 
 **Tests**
 - `isNewer('0.10.0', '0.9.0')` is true. `isNewer('1.0.0-rc.1', '1.0.0')` is false. Junk is false.
-- Offline or rate-limited: no banner and no error.
+- Offline or rate-limited: no notice and no error.
 - A release URL outside `https://github.com/abuxton/operator/` is ignored.
 
 **Done when:** tests pass.
