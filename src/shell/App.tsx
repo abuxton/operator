@@ -5,7 +5,7 @@ import { textScale, type Settings, type SettingsPatch } from '../../core/setting
 import { RainLayer } from '../rain/RainLayer'
 import { LookProvider } from '../theme/LookProvider'
 import { useReducedMotion } from '../theme/look'
-import { LinkContext, NavigationContext, RainLayoutContext, ReplayContext } from './navigation-context'
+import { LinkContext, NavigationContext, RainLayoutContext, ReplayContext, SectionContext } from './navigation-context'
 import { createSaver } from './saver'
 import { ScreenBoundary } from './ScreenBoundary'
 import { SCREENS, type ScreenId } from './screens'
@@ -14,6 +14,7 @@ import styles from './Shell.module.css'
 import { Sidebar } from './Sidebar'
 import { StartUp } from './StartUp'
 import { TitleBar } from './TitleBar'
+import { useUpdates } from './useUpdates'
 
 const BOOTED = 'operator-booted'
 
@@ -57,10 +58,17 @@ export function App({ initialSettings, platform, version }: {
   const rainLayout = useMemo((): [RainLayout | null, (layout: RainLayout) => void] => [layout, setLayout], [layout])
 
   const [link, setLink] = useState<SessionLink | null>(null)
+  const [section, setSection] = useState<{ id: string } | null>(null)
   const goTo = useCallback((screen: ScreenId, to?: SessionLink) => {
     setLink(to ? { ...to } : null)
+    setSection(null)
     setCurrent(screen)
   }, [])
+  const updates = useUpdates()
+  const showVersion = useCallback(() => {
+    goTo('settings')
+    setSection({ id: 'about' })
+  }, [goTo])
   // A wall asked this window to open a session.
   useEffect(() => window.operator.on('link.changed', () => {
     window.operator.walls.takeLink().then((to) => { if (to) goTo('sessions', to) }, console.error)
@@ -108,19 +116,21 @@ export function App({ initialSettings, platform, version }: {
       <LookProvider settings={settings}>
         <div className={styles.shell}>
           <TitleBar platform={platform} />
-          <Sidebar current={current} onSelect={goTo} />
+          <Sidebar current={current} update={updates} onSelect={goTo} onVersion={showVersion} />
           <main className={styles.content}>
             <NavigationContext.Provider value={goTo}>
               <ReplayContext.Provider value={replay}>
                 <RainLayoutContext.Provider value={rainLayout}>
                   <LinkContext.Provider value={link}>
-                    {!booting && (
-                      <RainLayer key={current}>
-                        <ScreenBoundary label={label}>
-                          <Suspense fallback={null}><Screen /></Suspense>
-                        </ScreenBoundary>
-                      </RainLayer>
-                    )}
+                    <SectionContext.Provider value={section}>
+                      {!booting && (
+                        <RainLayer key={current}>
+                          <ScreenBoundary label={label}>
+                            <Suspense fallback={null}><Screen /></Suspense>
+                          </ScreenBoundary>
+                        </RainLayer>
+                      )}
+                    </SectionContext.Provider>
                   </LinkContext.Provider>
                 </RainLayoutContext.Provider>
               </ReplayContext.Provider>

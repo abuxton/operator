@@ -38,6 +38,7 @@ export interface Config {
   fontSize: number
   density: (typeof DENSITIES)[number]
   showCost: boolean
+  checkForUpdates: boolean
 }
 
 /**
@@ -61,6 +62,7 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   fontSize: { schema: between(FONT_SIZE), default: FONT_SIZE.default, about: 'The size of text alone, in pixels. Headings and small print keep their proportion to it.' },
   density: { schema: z.enum(DENSITIES), default: 'default', about: 'How much room each row takes.' },
   showCost: { schema: z.boolean(), default: true, about: 'Whether to show what sessions cost.' },
+  checkForUpdates: { schema: z.boolean(), default: true, about: 'Whether to ask GitHub once a day if there is a new version of Operator.' },
 }
 
 const NAMES = Object.keys(CONFIG) as (keyof Config)[]

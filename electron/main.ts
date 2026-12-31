@@ -1,9 +1,10 @@
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, net, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import { configPatch } from '../core/config'
+import { buildOf } from './build-info'
 import { configDir } from './config-path'
 import { CONFIG_FILE, DEFAULTS_FILE, openConfig } from './config-store'
 import { handle } from './ipc'
@@ -12,6 +13,7 @@ import { migrateSettings } from './migrate-settings'
 import { findPlugins, setUpPlugins } from './plugin-setup'
 import { isAllowedExternal } from './security'
 import { openSettings } from './settings-store'
+import { createUpdates } from './updates'
 import { setUpWalls } from './wall-setup'
 import { createWindow } from './window'
 
@@ -66,6 +68,24 @@ async function start(): Promise<void> {
   })
   handle('config.reset', none, () => config.reset())
 
+  const updates = createUpdates({
+    version: app.getVersion(),
+    // The window tests answer in GitHub's place.
+    url: app.isPackaged ? undefined : process.env.OPERATOR_RELEASE_URL,
+    fetch: (url, init) => net.fetch(url, init),
+    enabled: () => settings.get().checkForUpdates,
+    onChange: () => send('updates.changed'),
+  })
+  // Not waited for here, so git can't hold up the window.
+  const build = app.isPackaged ? undefined : buildOf(app.getAppPath())
+  const updateStatus = async () => ({ version: app.getVersion(), build: await build, clone: !app.isPackaged, ...updates.status() })
+  handle('updates.status', none, updateStatus)
+  handle('updates.check', none, async () => {
+    await updates.check()
+    return updateStatus()
+  })
+  app.on('will-quit', updates.stop)
+
   const walls = setUpWalls({ settings, sessions: plugins.sessions, window: () => win, send })
   config.onStatus(() => send('config.changed'))
   // Runs for a change made in Settings and for one made in the file.
@@ -77,6 +97,7 @@ async function start(): Promise<void> {
     }
     send('settings.changed')
     walls.settingsChanged()
+    if (before.config.checkForUpdates !== after.config.checkForUpdates) updates.settingChanged()
   })
   app.on('will-quit', config.close)
 
@@ -88,6 +109,7 @@ async function start(): Promise<void> {
   installMenu()
   open()
   plugins.start()
+  updates.start()
   app.on('activate', () => { if (!win) open() })
 }
 

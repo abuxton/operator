@@ -52,6 +52,10 @@ Imports go one way: everything may import `core`, `core` imports none of the oth
 
 What the app remembers by itself goes in `State` in `core/settings.ts`, not here. A plugin's settings go in its manifest. `electron/config-store.ts` reads, watches and saves the person's `config.json`: every change, from the window or from the file, goes through its `onChange`. Window tests keep theirs in their own data folder; `OPERATOR_CONFIG_DIR` moves it for anything else.
 
+## Versions and updates
+
+`electron/updates.ts` asks GitHub for the latest release and `src/screens/Settings/About.tsx` shows the answer. Nothing is installed by itself. `OPERATOR_RELEASE_URL` replaces GitHub's address while the app isn't packaged: point it at a file like `{"tag_name": "v9.0.0", "html_url": "https://github.com/abuxton/operator/releases/tag/v9.0.0"}` to see the notice.
+
 ## Adding a screen
 
 1. Add it to `SCREENS` in `src/shell/screens.ts`, and start it with `<ScreenHeader>`.
