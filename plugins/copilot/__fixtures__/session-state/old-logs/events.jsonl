@@ -1,0 +1,2 @@
+{"type":"session.start","data":{"sessionId":"x","copilotVersion":"0.0.400"},"id":"e","timestamp":"2026-01-01T10:00:00.000Z","parentId":null}
+{"type":"user.message","data":{"content":"old one"},"id":"e","timestamp":"2026-01-01T10:01:00.000Z","parentId":null}

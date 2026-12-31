@@ -133,7 +133,7 @@ function NoSessions({ plugins }: { plugins: Plugins }) {
   const goTo = useContext(NavigationContext)
   return (
     <section id="none" className={styles.empty}>
-      <Solid name="screen" />
+      <Solid name="jack" />
       <h2>No sessions yet</h2>
       <p>Here is what each plugin said:</p>
       <PluginReasons plugins={plugins} />

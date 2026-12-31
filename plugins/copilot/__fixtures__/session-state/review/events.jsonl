@@ -1,0 +1,5 @@
+{"type":"session.start","data":{"sessionId":"x","copilotVersion":"1.0.75"},"id":"e","timestamp":"2026-01-01T10:00:00.000Z","parentId":null}
+{"type":"user.message","data":{"content":"look at my change"},"id":"e","timestamp":"2026-01-01T10:01:00.000Z","parentId":null}
+{"type":"tool.execution_start","data":{"toolCallId":"a","toolName":"task","arguments":{"agent_type":"code-review","description":"Check it"}},"id":"e","timestamp":"2026-01-01T10:02:00.000Z","parentId":null}
+{"type":"tool.execution_complete","data":{"toolCallId":"a","success":true,"model":"gpt-5.2"},"id":"e","timestamp":"2026-01-01T10:03:00.000Z","parentId":null}
+{"type":"user.message","data":{"content":"<skill-context name=\"tidy\">text</skill-context>"},"id":"e","timestamp":"2026-01-01T10:04:00.000Z","parentId":null}
