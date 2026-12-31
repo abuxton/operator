@@ -66,6 +66,23 @@ test('opens a session, keeps it open through a refresh, and closes it with Escap
   await expect(row).toBeFocused()
 })
 
+test('tags each session, and copies the command that continues it', async ({ launch }) => {
+  const { app, page } = await launch(demo)
+  await open(page)
+  await skipRain(page)
+  await page.getByRole('searchbox').fill('login')
+  await expect(rows(page).first()).toContainText('DEMO AGENT')
+  await rows(page).first().getByRole('button').click()
+  const detail = page.getByRole('complementary')
+  await expect(detail).toContainText('DEMO AGENT')
+  const command = (await detail.locator('code').innerText()).trim()
+  expect(command).toMatch(/^demo-agent --continue demo-\d\d$/)
+  await detail.getByRole('button', { name: 'COPY', exact: true }).click()
+  await expect(detail.getByRole('button', { name: 'COPIED' })).toBeVisible()
+  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe(command)
+  await expect(detail.getByRole('button', { name: 'COPY', exact: true })).toBeVisible()
+})
+
 test("marks a stopped plugin's sessions as stale", async ({ launch }) => {
   const { app, page } = await launch(demo)
   await open(page)
@@ -110,6 +127,7 @@ test('shows Claude Code sessions, with their prompts as plain text', async ({ la
   await expect(rows(page)).toHaveCount(3)
   await expect(rows(page).first()).toContainText('Renamed')
   await expect(rows(page).first()).toContainText('RUNNING')
+  await expect(rows(page).first()).toContainText('CLAUDE')
 
   const detail = page.getByRole('complementary')
   await rows(page).filter({ hasText: 'big task' }).getByRole('button').click()

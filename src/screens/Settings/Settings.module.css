@@ -18,7 +18,7 @@
   color: var(--op-accent-text);
 }
 .choices button + button { border-left: 0; }
-.choices button:hover:enabled { background: var(--op-panel-hover); }
+.choices button:hover:enabled:not([aria-pressed='true']) { background: var(--op-panel-hover); }
 .choices button[aria-pressed='true'] { background: var(--op-accent); color: var(--op-on-accent); font-weight: 700; }
 .choices button:disabled { color: var(--op-text-dim); cursor: default; }
 .choices output { width: 5em; text-align: center; }

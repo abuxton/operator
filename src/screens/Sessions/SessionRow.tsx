@@ -10,7 +10,19 @@ export const Status = ({ status }: Pick<Session, 'status'>) =>
   <span className={styles.status} data-status={status}><i aria-hidden="true">{MARKS[status]}</i> {status.toUpperCase()}</span>
 
 export const Sigil = ({ agent }: { agent?: AgentLook }) =>
-  <b className={styles.sigil} style={{ color: agent?.color }} title={agent?.name} role="img" aria-label={agent?.name}>{agent?.sigil ?? '?'}</b>
+  <b className={styles.sigil} style={{ color: agent?.color }} aria-hidden="true">{agent?.sigil ?? '?'}</b>
+
+/** The agent, where the session ran, and anything else its plugin says of it. */
+export function Tags({ session: { stale, kind, badges }, agent }: { session: Session; agent?: AgentLook }) {
+  const tags = [...new Set([...badges, ...(kind === 'coding' ? [] : [kind.toUpperCase()])])]
+  return (
+    <span className={styles.tags}>
+      {stale && <span className={styles.badge} data-badge="STALE">STALE</span>}
+      {agent && <span className={styles.badge} style={{ color: agent.color }}>{agent.name.toUpperCase()}</span>}
+      {tags.map((tag) => <span key={tag} className={styles.badge}>{tag}</span>)}
+    </span>
+  )
+}
 
 /** The last folder of a path. */
 const folder = (cwd?: string) => cwd?.split(/[/\\]/).filter(Boolean).at(-1)
@@ -23,9 +35,8 @@ export function SessionRow({ id, session, agent, now, open, onOpen }: {
   open: boolean
   onOpen(): void
 }) {
-  const { displayTitle, repository, cwd, branch, badges, kind, status, updatedAt, stale, context } = session
+  const { displayTitle, repository, cwd, branch, status, updatedAt, stale, context } = session
   const used = contextShare(context)
-  const tags = [...new Set([...(stale ? ['STALE'] : []), ...(kind === 'coding' ? [] : [kind.toUpperCase()]), ...badges])]
   return (
     <li>
       <button id={id} className={styles.row} aria-expanded={open} data-stale={stale} onClick={onOpen}>
@@ -33,8 +44,8 @@ export function SessionRow({ id, session, agent, now, open, onOpen }: {
         <Sigil agent={agent} />
         <span className={styles.title}>{displayTitle}</span>
         <span className={styles.where}>
-          {[repository ?? folder(cwd) ?? 'no folder', branch].filter(Boolean).join(' · ')}
-          {tags.map((tag) => <span key={tag} className={styles.badge} data-badge={tag}>{tag}</span>)}
+          <span className={styles.place}>{[repository ?? folder(cwd) ?? 'no folder', branch].filter(Boolean).join(' · ')}</span>
+          <Tags session={session} agent={agent} />
         </span>
         <span className={styles.context}>
           {used ? <><i aria-hidden="true">{bar(used.share, 8)}</i> <span aria-label={`${used.text} of context used`}>{used.text}</span></>

@@ -54,11 +54,13 @@
 .status[data-status='idle'] { color: var(--op-text); }
 .sigil { grid-area: sigil; font-size: 18px; }
 .title { grid-area: title; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.where { grid-area: where; overflow: hidden; color: var(--op-text-dim); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.where { grid-area: where; display: flex; gap: 8px; min-width: 0; overflow: hidden; color: var(--op-text-dim); font-size: 13px; white-space: nowrap; }
+.place { overflow: hidden; text-overflow: ellipsis; }
+.tags { display: flex; flex-shrink: 0; gap: 8px; }
 .context { grid-area: context; text-align: end; white-space: nowrap; }
 .context i, .meter { font-style: normal; color: var(--op-accent-text); }
 .ago { grid-area: ago; color: var(--op-text-dim); font-size: 13px; text-align: end; white-space: nowrap; }
-.badge { margin-left: 8px; padding: 0 6px; border: 1px solid var(--op-border); color: var(--op-text); font-size: 12px; }
+.badge { padding: 0 6px; border: 1px solid var(--op-border); color: var(--op-text); font-size: 12px; }
 .badge[data-badge='STALE'] { border-color: var(--op-warning); color: var(--op-warning); }
 
 @container (max-width: 680px) {
@@ -77,12 +79,13 @@
 .detail li { padding: 6px 0; border-top: 1px solid var(--op-border); }
 .detail li:first-child { border-top: 0; }
 .detail .button { margin-top: 6px; }
-.detailTop { display: flex; align-items: center; gap: 12px; }
+.detailTop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .detailTop .button { margin: 0 0 0 auto; }
 .detail dl { margin: 0; }
 .detail dl div { display: flex; gap: 12px; }
 .detail dt { flex: 0 0 7.5em; color: var(--op-text-dim); }
 .detail dd { margin: 0; user-select: text; }
+.command { display: block; padding: 8px 10px; border: 1px solid var(--op-border); background: var(--op-bg); user-select: text; }
 .prose { white-space: pre-wrap; user-select: text; }
 .chart { margin: 8px 0 4px; overflow: hidden; color: var(--op-accent-text); line-height: 1.1; }
 .scroll { overflow-x: auto; }

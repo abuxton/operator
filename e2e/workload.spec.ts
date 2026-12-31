@@ -55,7 +55,7 @@ test('the rain falls on until a layout is chosen, which holds until the next lau
 test('it settles into Monitors by itself when that is the setting, but not while someone reads a session', async ({ launch }) => {
   const { page } = await launch(demo)
   await goTo(page, 'SETTINGS')
-  await page.getByRole('button', { name: 'Then settles into Monitors' }).click()
+  await page.getByRole('button', { name: 'For a while' }).click()
   await expect(page.getByRole('button', { name: '6 seconds' })).toHaveAttribute('aria-pressed', 'true')
   await goTo(page, 'RAIN')
   await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'settled')

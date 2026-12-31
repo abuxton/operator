@@ -52,12 +52,12 @@ export default function Settings() {
           <span>The rain falls</span>
           <div className={styles.choices}>
             <button aria-pressed={!settings.rainSettles} onClick={() => save({ rainSettles: false })}>Forever</button>
-            <button aria-pressed={settings.rainSettles} onClick={() => save({ rainSettles: true })}>Then settles into Monitors</button>
+            <button aria-pressed={settings.rainSettles} onClick={() => save({ rainSettles: true })}>For a while</button>
           </div>
         </div>
         {settings.rainSettles && (
-          <div className={styles.field} role="group" aria-label="Settle after">
-            <span>Settle after</span>
+          <div className={styles.field} role="group" aria-label="Then settles into Monitors after">
+            <span>Then settles into Monitors after</span>
             <div className={styles.choices}>
               {SETTLE_AFTER.map(([seconds, label]) => (
                 <button key={seconds} aria-pressed={settings.rainSettleAfter === seconds} onClick={() => save({ rainSettleAfter: seconds })}>{label}</button>

@@ -6,9 +6,10 @@ import { bar } from '../../../ascii/text'
 import { goToSection } from '../../../rain/targets'
 import { useSettings } from '../../../shell/settings-context'
 import type { AgentLook } from '../../../shell/usePlugins'
-import { Sigil, Status } from '../SessionRow'
+import { Sigil, Status, Tags } from '../SessionRow'
 import styles from '../Sessions.module.css'
 import { contextChart } from './context-chart'
+import { Continue } from './Continue'
 import { Folded, LongText } from './Folded'
 import { useDetail } from './useDetail'
 
@@ -47,7 +48,7 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
       || (Boolean(loaded) && anchor.startsWith('session-subagent-') && goToSection('session-subagents')) || Boolean(loaded)
   }, [anchor, loaded])
 
-  const { displayTitle, cwd, repository, branch, models, agentVersion, createdAt, updatedAt, status, stale, threads = [], toolsUsed } = session
+  const { displayTitle, cwd, repository, branch, models, agentVersion, createdAt, updatedAt, status, continueCommand, threads = [], toolsUsed } = session
   const uses = (kind: string) => threads.filter((thread) => thread.kind === kind)
   const [tools] = uses('tools')
   const facts: [string, string | undefined][] = [
@@ -59,11 +60,12 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
     <aside ref={panel} tabIndex={-1} className={styles.detail} aria-label={displayTitle}>
       <div className={styles.detailTop}>
         <Sigil agent={agent} /> <Status status={status} />
-        {stale && <span className={styles.badge} data-badge="STALE">STALE</span>}
+        <Tags session={session} agent={agent} />
         <button className={styles.button} onClick={onClose}>CLOSE</button>
       </div>
       <h2>{displayTitle}</h2>
       <dl>{facts.map(([name, value]) => value && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      {continueCommand && <Continue command={continueCommand} running={status === 'running'} />}
 
       <Context session={session} detail={detail} />
       <Usage usage={session.usage} />
