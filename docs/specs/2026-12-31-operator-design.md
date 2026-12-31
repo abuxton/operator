@@ -282,6 +282,8 @@ Chromium's spell checker is off, because it downloads dictionaries. Every window
 
 Operator makes no network requests except the update check, fetching a skill the person asked to review, and whatever a plugin declares in `access.network`.
 
+Today each plugin process inherits the app's whole environment, so it could read any key in it. Before secrets or outside plugins arrive, a plugin gets a short fixed list, plus the variables its manifest names (ticket 11 or 12, whichever is built first).
+
 ### 4.9 Skills
 
 This is the first work after v1 **[adam]**. A SKILLS screen shows what is installed, and lets the person review and install skills. Skills are folders with a `SKILL.md`. They can tell an agent to run commands, so review is part of installing, not an extra.
@@ -564,6 +566,14 @@ One file holds everything the person can set, and a second lists every setting w
 - The file and the Settings screen are two ways to change the same thing. An edit in one shows in the other at once.
 - A missing setting uses its default. A wrong one uses its default too, and Settings says so. Operator never overwrites a file it can't read.
 - No secrets go in the file.
+
+**Secrets**, such as API keys. A person can have one read from an environment variable, so that it isn't saved in the config **[adam]**. Nothing in the first version needs a secret, so this is built with the first feature that does, probably in ticket 12. The details are a proposal **[call]**:
+
+- A plugin asks for one with a setting of type `secret`. For each, the person chooses an environment variable or the system's keychain.
+- `config.json` holds only the variable's name: `"token": { "env": "MY_TOKEN" }`. A plain value there is refused, with a message that says where it belongs.
+- No variable is used unless the person names it, even a well-known one: using someone's key can cost them money.
+- Settings shows FOUND or NOT FOUND, never the value. An app opened from the Dock or a menu doesn't see variables set in a shell, so NOT FOUND says that too.
+- The value goes only to the plugin that asked. It never reaches the window, a log, or any file Operator writes, apart from the encrypted one for the keychain choice.
 
 ## 6. Failure behaviour
 
