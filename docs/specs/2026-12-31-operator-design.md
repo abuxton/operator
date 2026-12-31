@@ -540,6 +540,18 @@ They are nods to the film, not copies: our own drawings, movement and words, and
 - **Two fuses, for the red and blue pills:** our own design, amber and violet, because the pills are a prop from the film. Amber shows every label and detail at once. Violet swaps the rain for a calm one made of sample data, marked as such, but never hides an error.
 - **White rabbit:** now and then it hops through the rain to a session worth a look. Follow it to open that session.
 
+### 5.9 The config file
+
+One file holds everything the person can set, and a second lists every setting with its default **[adam]**. How it works is my proposal **[call]**, built in ticket 22.
+
+- `config.json` is in `~/.config/operator/` on macOS and Linux, and `%APPDATA%\Operator\` on Windows. `OPERATOR_CONFIG_DIR` moves it. It holds only what the person changed, plugins included.
+- `config.defaults.json` beside it lists every setting and its default. Operator rewrites it, so it always matches the version that is running. `config.schema.json` gives editors the explanations and allowed values.
+- There is one source for all of this: the `CONFIG` map in `core/config.ts`. A new setting is one entry there.
+- What the app remembers for itself, such as which screens have a wall, is in `state.json` in the app's data folder.
+- The file and the Settings screen are two ways to change the same thing. An edit in one shows in the other at once.
+- A missing setting uses its default. A wrong one uses its default too, and Settings says so. Operator never overwrites a file it can't read.
+- No secrets go in the file.
+
 ## 6. Failure behaviour
 
 | Situation | What the person sees |
@@ -553,6 +565,8 @@ They are nods to the film, not copies: our own drawings, movement and words, and
 | A corrupt transcript | That session is skipped and written to the plugin's log. From ticket 20 it is also counted in PLUGINS as "1 unreadable" |
 | A very large history | The window stays responsive. Sessions appear when the scan ends. |
 | Archiving or deleting a running session | Refused: "This session is still running." |
+| A wrong or unknown setting in `config.json` | That setting uses its default. Settings names it and says what it takes. |
+| `config.json` isn't valid JSON | The last good settings stay, or the defaults at start-up. Settings gives the line, and saves nothing until it is fixed. |
 | Two enabled agents share a sigil | The later package is refused, with the reason in PLUGINS |
 
 ## 7. Testing
