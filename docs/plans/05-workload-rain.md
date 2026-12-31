@@ -4,7 +4,7 @@
 
 ## Outcome
 
-The home screen is a full window of falling code in which each agent session is a group of streams: the conversation, its tools, its files, its subagents and its skills. At a glance the person sees who is busy and with what. The app boots into the full downpour, settles into a wall of monitors, and fits any window and any number of screens.
+The home screen is a full window of falling code in which each agent session is a group of streams: the conversation, its tools, its files, its subagents and its skills. At a glance the person sees who is busy and with what. The app boots into a downpour that never stops, turns into a wall of monitors on a click or after a while, and fits any window and any number of screens.
 
 ## Approach
 
@@ -23,19 +23,19 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 **Build**
 - `toGroups(sessions: Session[], now: number, opts: { windowHours: number }): StreamGroup[]`
 - `interface StreamGroup { key: string; agent: string; stale: boolean; streams: WorkloadStream[] }`
-- `interface WorkloadStream { id: string; kind: 'main' | ThreadRecord['kind']; label: string; speed: number; length: number; brightness: number; link: { to: 'session'; key: string; anchor?: string } | { to: 'skill'; name: string; agent: string } }`
+- `interface WorkloadStream { id: string; kind: 'main' | 'about' | ThreadRecord['kind']; label: string; speed: number; length: number; brightness: number; link: { to: 'session'; key: string; anchor?: string } | { to: 'skill'; name: string; agent: string } }`
 - Included: running at any age, or active in the last `windowHours` (default 24, a setting).
-- Which streams a group has, their order, and the limit of 8: spec section 5.2.
-- Main `speed`: running 1, idle 0.25, unknown 0.1, ended 0. Other streams: 1 when they fall by the rules in the spec, else 0.1, or 0 when the session has ended. All are 0 when stale.
+- Which streams a group has, their order, the least of 3 and the most of 8: spec section 5.2.
+- Main `speed`: running 1, idle 0.25, unknown 0.1, ended 0.05. Other streams: 1 when they fall by the rules in the spec, else 0.1. About streams fall like the main one. All are 0.05 when stale.
 - Main `length`: context use from 0.15 to 1; with no figure, 0.3. Others: `min(1, 0.15 + log10(count + 1) / 3)`.
 - `brightness`: 1 when active in the last minute, falling evenly to 0.25 at the edge of the window. Main is never dimmer than its group's other streams.
 - `workloadSummary(sessions, now): { running: number; tokensToday: number | null; covers: string[] }`. `tokensToday` is `null` if no session has `daily`. `covers` lists the agents that do.
 
 **Tests**
-- A running session with tools, files, 2 subagents and 1 skill gives 6 streams in the spec's order. Once ended, it gives 1.
+- A running session with tools, files, 2 subagents and 1 skill gives 6 streams in the spec's order. Once ended, it gives a main stream and 2 About streams.
 - 9 subagents and 3 skills give 8 streams, with the most recent 5 of the 12.
 - A subagent that finished 9 minutes ago is there. At 11 minutes it isn't.
-- No `threads`: one main stream.
+- No `threads`: a main stream and 2 About streams.
 - A session exactly 24 hours old is included. An `updatedAt` in the future gives brightness 1.
 - "Today" is the local day.
 
@@ -95,23 +95,25 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 
 **Done when:** it stays under the frame budget with 20 sessions of 6 streams for 10 minutes, and memory doesn't keep growing.
 
-## Job 5.4: Start in Downpour, settle into Monitors
+## Job 5.4: Rain that never stops, or settles after a while
 
-**Needs:** 5.3. **Files:** `core/rain-startup.ts` and test, `src/screens/Rain/`, `core/settings.ts`
+**Needs:** 5.3. **Files:** `core/rain-settle.ts` and test, `src/rain/useRainLayout.ts`, `src/screens/Rain/`, `core/settings.ts`
+
+Changed on 2026-12-31, after adam tried the app: the rain is continuous, and settling is a setting.
 
 **Build**
-- `createStartup(opts: { cycleMs: number; settleMs: number; keepDownpour: boolean; reducedMotion: boolean })`, a small state machine: `downpour`, `settling`, `done`. Inputs: `tick(dtMs)`, `dataReady()`, `hold(on: boolean)`, `skip(layout?: 'downpour' | 'monitors')`. Output: the current layout, or a blend and its progress.
-- `CYCLE_MS = 6000` and `SETTLE_MS = 1300` are named constants in one place, because taste may change them.
-- Sequence, skipping, holding and the once-per-launch rule: spec section 5.2. The state lives in the main process, so a reload or a second window doesn't start it again.
-- Settings: "After start-up: settle into Monitors / stay in Downpour", and the layout last in use.
+- `createSettleTimer(seconds: number)` with `tick(dtMs, waiting): boolean`. Only drawn frames count, so a hidden window waits. `waiting` starts the count over.
+- `useRainLayout(chosen, choose, waiting): RainLayout`. The chosen layout, or else Downpour, or Monitors when nothing may move.
+- Clicks, Escape and what decoding does in each layout: spec section 5.2.
+- Settings: `rainSettles` (default off) and `rainSettleAfter` in seconds (default 6), shown as THE RAIN FALLS: FOREVER / FOR A WHILE, then 6 seconds, 30 seconds, 1 minute or 5 minutes.
+- Each screen keeps its own layout until Operator closes. It isn't saved.
 
 **Tests**
-- Data at 1 s: settling begins at 6 s and is done at 7.3 s. Data at 9 s: settling begins at 9 s.
-- Held from 5 s to 8 s: settling begins at 8 s.
-- Escape at 2 s goes to Monitors at once. Choosing DOWNPOUR at 2 s stays there.
-- Reduced motion starts at `done` in Monitors.
+- With the setting off, Downpour is still falling long after 6 s.
+- With it on, Monitors comes at 6 s. Reading a session starts the count over.
 - Time while the window is hidden doesn't count.
-- Playwright: start, wait for Monitors, go to SESSIONS and back: Monitors, with no Downpour.
+- Clicking in Downpour opens Monitors with that session lit. Clicking there opens the session. Escape goes back to the rain.
+- Reduced motion starts in Monitors and never settles.
 
 **Done when:** the streams visibly keep falling through the move, with no blank or jumped frame.
 
@@ -146,4 +148,4 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 
 ## Task 5.6: Leave it running (person)
 
-Use it for a working day with your other screens connected. Unplug and reconnect one. Is it clear at a glance who is busy? Do the streams of one session read as one thing? Is 6 seconds of Downpour right? Does splitting sessions across screens work when you're looking for one?
+Use it for a working day with your other screens connected. Unplug and reconnect one. Is it clear at a glance who is busy? Do the streams of one session read as one thing? Is the rain right falling forever, or do you want it to settle? Does splitting sessions across screens work when you're looking for one?

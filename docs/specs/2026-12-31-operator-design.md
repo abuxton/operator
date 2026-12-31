@@ -414,6 +414,9 @@ Which streams a session has is a proposal **[call]**:
 | Files | All files changed | Files, in the session's detail | A file changed in the last minute | Number of files |
 | Subagent | Each subagent running or finished in the last 10 minutes | That subagent, in the session's detail | It is running | Its tool calls |
 | Skill | Each skill used, most recent first | That skill in SKILLS; in v1, the session's detail | It was used in the last minute | Times used |
+| About | A fact about the session: project, branch, model, prompts or status | The session | The session is running | Fixed |
+
+Every session falls as at least three streams **[call]**, because adam wants a session to run over several. A quiet one is filled up with About streams, in the order given.
 
 The marks here stand in for whichever set is chosen.
 
@@ -431,27 +434,30 @@ The marks here stand in for whichever set is chosen.
 ```
 
 - A session's streams stay together, in the order above, with an empty column between sessions. They share the agent's colour, with the main stream brightest.
-- Brightness is how recently the stream did something. An ended session shrinks to its main stream, which doesn't move.
+- Brightness is how recently the stream did something. An ended session drops its tools, files, subagents and skills. Ended and stale sessions drizzle: they fall slowly, but never stop **[call]**.
 - At most 8 streams per session: main, tools, files, then up to 5 subagents and skills, most recent first. When the window is short of columns, skills go first, then subagents, files and tools. Sessions are left out only when each has just its main stream.
-- A plugin that reports no `threads` still gets a main stream.
+- A plugin that reports no `threads` still gets a main stream and two About streams.
 
 - Each stream repeats its trail, with a gap of about a quarter of its length, over a faint resting column. One drop per stream looked empty in the prototype.
 
-Hovering or focusing any stream freezes that session's group and decodes it: each stream spells its own label downwards, and a panel of fixed height below gives the session's title, agent, platform and context use, with a button for each stream. Clicking follows the stream's link. On touch, the first tap decodes and the second opens.
+Pointing at or focusing any stream decodes that session **[adam]**: each stream spells its own label downwards while the rain goes on falling, and a panel of fixed height below gives the session's title, agent, platform and context use, with a button for each stream. What a click does depends on the layout (below). On touch, the first tap decodes and the second counts as the click.
 
 **Two layouts, chosen from the [prototype](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) [adam]:**
 
 - **Downpour:** all sessions side by side, floor to ceiling.
 - **Monitors:** a wall of framed screens, one per session, with its title below. Running sessions get larger screens.
 
-**Start-up [adam]:** the app boots into Downpour and, after one cycle, settles into Monitors.
+**The rain is continuous [adam].** The app opens in Downpour, and it falls until the person does something:
 
-1. The boot sequence (section 5.3) ends in Downpour.
-2. One cycle passes: 6 seconds, about one full fall of the slowest running stream **[call]**. If no data has arrived by then, Downpour continues until it has.
-3. Over 1.3 seconds each group glides to its place, slightly staggered. Its frame and title fade in once it lands. The streams never stop falling.
-4. It stays in Monitors.
+- Pointing at a session spells it out in place, while its rain keeps falling.
+- A click in Downpour opens Monitors, with that session lit. A click in Monitors opens the session.
+- Escape, or DOWNPOUR, goes back to the rain.
 
-This happens once per launch. Coming back to RAIN later goes straight to the layout last in use. The person can switch layouts at any time, and choosing one, or pressing Escape, ends the start-up at once. Decoding a group during Downpour holds the move until they let go. A setting keeps Downpour instead. With reduced motion, the app opens in Monitors.
+**Forever, or for a while [adam].** A setting, THE RAIN FALLS, says whether Downpour settles into Monitors by itself. *Forever* is the default **[call]**. *For a while* settles after 6 seconds, 30 seconds, 1 minute or 5 minutes, starting at 6 seconds. The count starts over while someone reads a session, and stops while the window is hidden. This replaces the first idea, where the app always settled after one cycle.
+
+When the layout changes, each group glides to its place over 1.3 seconds, slightly staggered, and its frame and title fade in once it lands. The streams never stop falling.
+
+Each screen has its own layout until Operator closes, and every launch opens in the rain **[call]**. With reduced motion, it opens in Monitors.
 
 **Screen size [adam]:** both layouts are worked out from the space there is, and again whenever it changes. No sizes are fixed for particular devices. The widths below are the window's, after UI scale.
 
@@ -474,13 +480,15 @@ A monitor is at least 96×78 px. When they don't all fit, ended sessions become 
 - The main window takes a share like any wall. Running sessions are spread evenly, and bigger areas take more. A session stays on its screen while both exist.
 - The main window keeps its share while it shows another screen, such as SESSIONS, so looking around doesn't reshuffle the walls. SESSIONS always lists every session.
 - The header counts everything and says how many are here: `9 RUNNING · 4 ON THIS SCREEN`.
-- The main window and the walls run the start-up together.
-- Clicking a stream on a wall opens it in the main window. Escape closes that wall, and its sessions move to the others.
+- Each wall has its own layout, and settles by the same setting.
+- In a wall's Monitors, clicking a stream opens it in the main window. Escape goes back to the rain, and from there closes that wall, and its sessions move to the others.
 - Unplugging a screen moves its sessions to the others, the main window included. Plugging it back in brings its wall back.
 
 A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
 
 **Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target)`. Ticket 13 adds the row to it.
+
+**Patterns [adam, later]:** recognising patterns in the rain that give away data about a session. It has no ticket yet. Ticket 13 is the natural place to start, because both decide what the characters say.
 
 ### 5.3 ASCII
 
@@ -512,7 +520,7 @@ adam asked for sounds from the film. Its audio is copyrighted and this repo is p
 |---|---|---|
 | Boot | A dial-up style handshake that drops into a low hum | 2.6 s with the hum's tail; fades out if boot is skipped |
 | A screen loads | Glassy drops fall with the rain, then lock as the screen resolves. Each screen falls to its own note | 0.9 s of falling, then the lock |
-| Downpour settles into Monitors | A relay clack as each session lands, at most 12 | The glide, 1.3 s |
+| Downpour turns into Monitors | A relay clack as each session lands, at most 12 | The glide, 1.3 s |
 
 - These are the [prototype's](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) sounds. On by default at a moderate volume, with a mute button in the sidebar and a volume in Settings.
 - Nothing sounds for refreshes, for agents starting or stopping, or while the window is hidden. This is decoration, not an alert.

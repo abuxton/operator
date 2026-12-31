@@ -37,7 +37,7 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 17 | [Easter eggs](17-easter-eggs.md) | 05 | next |
 | 13 | [Stream shorthand](13-stream-shorthand.md) | 05 | nice to have |
 
-Voice control ("hey operator", spec section 5.6) comes later and has no ticket yet.
+Voice control ("hey operator", spec section 5.6) and patterns in the rain that give away data (section 5.2) come later and have no tickets yet.
 
 The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's model through apfel, and leaves out Claude cloud (adam, 2026-12-31).
 
