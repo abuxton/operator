@@ -40,6 +40,8 @@ test('remembers density and scale after a restart', async ({ launch }) => {
   await first.page.getByRole('button', { name: 'compact' }).click()
   await first.page.getByRole('button', { name: 'Larger' }).click()
   await expect(first.page.getByText('105%')).toBeVisible()
+  // Shown at once and saved behind it, so closing straight away could be too soon.
+  await expect.poll(() => first.page.evaluate(() => window.operator.settings.get())).toMatchObject({ density: 'compact', scale: 1.05 })
   await first.app.close()
 
   const { app, page } = await launch()
