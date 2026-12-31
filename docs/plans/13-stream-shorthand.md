@@ -47,6 +47,6 @@ Change the table above until it feels right. The characters are the fun part.
 **Tests**
 - `decode(encode(s))` gives back agent, surface, kind and tenth for every demo session.
 - 100% of the context shows `9`. Unknown shows `-`.
-- Every character is in the rain's character set.
+- Every character is in both of the rain's character sets, or can be drawn in both.
 
 **Done when:** a person using the key can name three streams correctly.

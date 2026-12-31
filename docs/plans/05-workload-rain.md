@@ -81,7 +81,8 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 - `+12 MORE` links to SESSIONS.
 - RAIN is the screen the app opens on.
 - No sessions: our own drawing for RAIN, and the plugins' reasons.
-- The rain's characters everywhere become our own patch-bay marks, with digits and code punctuation. The demo plugin's projects get plain invented names.
+- A setting, RAIN CHARACTERS, in Settings under Colours: KATAKANA, the default and unchanged from 03, or SWITCHBOARD, our own drawn marks with digits and code punctuation. It is saved, applies at once to every kind of rain and to every window, and an unknown saved value falls back to katakana.
+- The demo plugin's projects get plain invented names.
 
 **Tests**
 - Playwright with `demo`: the busiest demo session shows as many stream buttons as `toGroups` gives it. Its files stream opens its detail at the files section.
@@ -90,6 +91,7 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 - A touch tap decodes, and a second one opens.
 - With reduced motion, nothing moves and every stream can still be opened.
 - Hiding the window stops the frame loop.
+- A new install shows katakana. Choosing SWITCHBOARD changes the rain without a reload, and it is still chosen after a restart.
 
 **Done when:** it stays under the frame budget with 20 sessions of 6 streams for 10 minutes, and memory doesn't keep growing.
 

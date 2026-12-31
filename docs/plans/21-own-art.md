@@ -4,11 +4,11 @@
 
 ## Outcome
 
-Every picture and every word in the app is Operator's own. It still feels like falling code on an old terminal, and nothing in it is taken from the film.
+The start-up, errors, empty states and confirmations use Operator's own pictures and words. They still suit falling code on an old terminal, and none are taken from the film.
 
 ## Approach
 
-The app is called Operator, so the art comes from telephone switchboards: jacks, cords, plugs, lamps and switches. Ticket 05 already draws the rain from a set of patch-bay marks. This does the same for the pieces it doesn't touch, so the whole app speaks one language.
+The app is called Operator, so the art comes from telephone switchboards: jacks, cords, plugs, lamps and switches. Ticket 05 adds a switchboard set of rain characters as an option. The rain's default characters stay as they are **[adam]**. This ticket covers only the art around the rain.
 
 ## Out of scope
 

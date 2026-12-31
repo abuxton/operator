@@ -50,10 +50,10 @@ The live workload screen (05). Shorthand (13). Sound (16).
 **Build**
 - `createRain(opts: { columns: number; rows: number; targets: StreamTarget[]; seed: number; mode: 'load' | 'strip' | 'live' }): RainState`, `stepRain(state: RainState, dtMs: number): RainState`, `targetAtColumn(state, column): StreamTarget | null`, `phase(state): 'falling' | 'resolving' | 'settled'`, `settle(state): RainState`, `markReady(state): RainState`.
 - Phase times and the "keep falling until data arrives" rule as spec section 5.2.
-- `glyphsFor(target: StreamTarget): string` is the only source of characters. Default: patch-bay marks we draw, digits and code punctuation. This job first shipped with half-width katakana, which ticket 05 replaces.
+- `glyphsFor(target: StreamTarget): string` is the only source of characters. Default: half-width katakana and digits. Ticket 05 adds a second set and a setting to choose.
 - `drawRain(ctx, state, palette, glow)`: characters pre-drawn once per colour into an off-screen atlas, then copied. The head is `rain-head` and the tail fades to `rain-dim`.
 - Each stream repeats its trail over a faint resting column, as spec section 5.2.
-- DotGothic16 is bundled by 01. Once nothing uses it, remove it and its notice.
+- The katakana font, DotGothic16 (OFL), is already bundled by 01. Keep its licence in `THIRD_PARTY_NOTICES.md`.
 
 **Tests**
 - 3 targets and 30 columns: every column has a target, and each target has at least 9.

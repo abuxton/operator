@@ -79,7 +79,7 @@ Three additions **[call]**:
 
 - `zod`, because data from plugins has to be checked at runtime, and the TypeScript types can be derived from the same schemas.
 - `@playwright/test` (development only), to smoke-test the real Electron window.
-- Our own set of rain characters, drawn in the app: patch-bay marks such as jacks, cords and switches, with digits and code punctuation from JetBrains Mono (ticket 05).
+- Two sets of rain characters, chosen in Settings **[adam]**. **Katakana**, the default, is ordinary half-width katakana (U+FF66 to U+FF9F) and digits from DotGothic16, an OFL-licensed font bundled locally. **Switchboard** is our own drawn set: jacks, cords and switches, with digits and code punctuation. No lettering is taken from the film.
 
 ### Licence
 
@@ -383,7 +383,7 @@ interface StreamTarget {
   weight: number                  // 0 to 1: brightness and length
   speed: number                   // 0 to 1
   accent?: string                 // default: the palette's rain colour
-  glyphs?: string                 // default: patch-bay marks, digits and code punctuation
+  glyphs?: string                 // default: the set chosen in Settings
   activate(): void                // open it, or scroll to it and focus it
 }
 ```
@@ -410,7 +410,7 @@ Which streams a session has is a proposal **[call]**:
 | Subagent | Each subagent running or finished in the last 10 minutes | That subagent, in the session's detail | It is running | Its tool calls |
 | Skill | Each skill used, most recent first | That skill in SKILLS; in v1, the session's detail | It was used in the last minute | Times used |
 
-The marks here stand in for the drawn ones.
+The marks here stand in for whichever set is chosen.
 
 ```
   one session, busy          another, ended
@@ -490,6 +490,7 @@ The colours are adjustable, because not everyone loves electric green **[adam]**
 - **Presets:** Phosphor (green, the default), Amber, Ice (cyan), Ultraviolet, Ember (red), Bone (near-white). Picking one sets the accent and background and clears any agent colours you chose.
 - **Custom:** pick any accent and any background. The preset then shows as Custom, and agent colours you chose stay. One function derives every other colour from those two. A light background gives dark text and turns the glow off.
 - **Per agent:** the first agent takes the accent itself, and the others take shades either side of it, so they follow when the accent changes. Those shades skip red, because it means an error. Each agent can be given its own colour, and MATCH AGENTS TO THE ACCENT clears those choices.
+- **Rain characters:** Katakana (the default) or Switchboard **[adam]**. The change shows at once, everywhere there is rain.
 - **Effects:** glow, rain speed and rain density as sliders, scanlines on or off, falling rain on or off, and a button that plays the start-up again.
 
 Changes apply live, without a restart. Text always meets 4.5:1 contrast with its background: if the chosen accent would fail, text uses an adjusted shade and the settings page says so. Errors and warnings keep their own colours, chosen to differ from the accent, and always have a word or symbol as well.
