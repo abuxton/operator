@@ -25,7 +25,7 @@
 
 .problem { margin: 12px 0; color: var(--op-error); }
 
-.field b:not(.newer) { font-size: 18px; }
+.field b:not(.newer) { font-size: calc(18px * var(--op-text-scale)); }
 .field input[type='color'] { width: 64px; height: 44px; padding: 3px; border: 1px solid var(--op-text-dim); background: none; cursor: pointer; }
 .field input[type='color']:disabled { cursor: default; }
 .field input[type='range'] { width: min(240px, 45vw); height: 44px; accent-color: var(--op-accent); }
