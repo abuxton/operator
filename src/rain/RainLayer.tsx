@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useLook } from '../theme/look'
 import { drawRain } from './draw'
 import { createRain, isLit, markReady, phase as phaseOf, reshapeRain, settle, stepRain, targetAtColumn, type Phase, type RainState, type StreamTarget } from './engine'
 import styles from './Rain.module.css'
 import { RainStreams } from './RainStreams'
-import { TargetsContext, type Loaded } from './targets'
+import { RainAgainContext, TargetsContext, type Loaded } from './targets'
 import { useRainCanvas } from './useRainCanvas'
 
 const NONE: StreamTarget[] = []
@@ -20,6 +20,11 @@ export function RainLayer({ children }: { children: ReactNode }) {
   // With nothing to link to, such as a screen that failed, there is nothing to rain.
   const current = !moving || (ready && !targets.length) ? 'settled' : phase
 
+  // Not ready from the first frame on, because a fall that was ready once goes on to end.
+  const again = useCallback(() => {
+    setPhase('falling')
+    setLoaded((now) => now && { ...now, ready: false })
+  }, [])
   // Stays settled if motion is switched on again.
   useEffect(() => { if (current === 'settled') setPhase('settled') }, [current])
 
@@ -27,7 +32,9 @@ export function RainLayer({ children }: { children: ReactNode }) {
     <div className={styles.layer} data-rain={current}>
       {loaded?.strip && targets.length > 0 && <RainStreams targets={targets} />}
       <div className={styles.screen} data-scroll>
-        <TargetsContext.Provider value={setLoaded}>{children}</TargetsContext.Provider>
+        <TargetsContext.Provider value={setLoaded}>
+          <RainAgainContext.Provider value={again}>{children}</RainAgainContext.Provider>
+        </TargetsContext.Provider>
       </div>
       {current !== 'settled' && <Fall targets={targets} ready={ready} onPhase={setPhase} />}
     </div>

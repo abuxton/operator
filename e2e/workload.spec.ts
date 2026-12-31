@@ -67,6 +67,30 @@ test('it settles into Monitors by itself when that is the setting, but not while
   await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 9000 })
 })
 
+test('REFRESH reads the sessions again and restarts the rain, in the same layout', async ({ launch }) => {
+  const { app, page } = await launch(demo)
+  await groupsOf(page)
+  await settle(page)
+  // Holds the answer back, to see that the rain waits for it.
+  await app.evaluate(({ ipcMain }) => {
+    const main = globalThis as unknown as { asked: number; answer(): void }
+    main.asked = 0
+    ipcMain.removeHandler('sessions.refresh')
+    ipcMain.handle('sessions.refresh', () => new Promise<void>((resolve) => { main.asked++; main.answer = resolve }))
+  })
+  const refresh = page.getByRole('button', { name: 'REFRESH' })
+  await refresh.press('Enter')
+  await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'falling')
+  await refresh.press('Enter')
+  await page.waitForTimeout(2500)
+  await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'falling')
+  expect(await app.evaluate(() => (globalThis as unknown as { asked: number }).asked)).toBe(1)
+  await app.evaluate(() => (globalThis as unknown as { answer(): void }).answer())
+  await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'settled')
+  await landed(page)
+  await expect(refresh).toBeFocused()
+})
+
 test('pointing decodes a session and leaving lets it go', async ({ launch }) => {
   const { page } = await launch(demo)
   await groupsOf(page)

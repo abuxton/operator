@@ -7,7 +7,7 @@ import { sessionLink, toGroups, workloadSummary } from '../../../core/workload'
 import { Solid } from '../../ascii/Ascii'
 import type { StreamTarget } from '../../rain/engine'
 import { RainWall, type PickedStream } from '../../rain/RainWall'
-import { sectionTargets, useStreamTargets } from '../../rain/targets'
+import { RainAgainContext, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { useLetGo } from '../../rain/useLetGo'
 import { useRainLayout } from '../../rain/useRainLayout'
 import { NavigationContext, RainLayoutContext } from '../../shell/navigation-context'
@@ -37,7 +37,23 @@ export default function Rain() {
   const agents = useMemo(() => agentLooks(plugins, settings), [plugins, settings])
   const all = useMemo(() => toGroups(sessions ?? [], now, { windowHours: settings.rainHours }), [sessions, now, settings.rainHours])
   const groups = useMemo(() => (walls?.open.length ? all.filter(({ key }) => isOn(walls, MAIN_SCREEN, key)) : all), [all, walls])
-  const ready = plugins !== undefined && sessions !== null && walls !== null && (sessions.length > 0 || haveAnswered(plugins))
+  const rainAgain = useContext(RainAgainContext)
+  const [refreshing, setRefreshing] = useState(false)
+  /** How often the rain was started again. */
+  const [round, setRound] = useState(0)
+  const refresh = () => {
+    if (refreshing) return
+    setRefreshing(true)
+    setPicked(null)
+    rainAgain()
+    window.operator.sessions.refresh().catch(console.error).finally(() => {
+      setRefreshing(false)
+      setRound((last) => last + 1)
+    })
+  }
+
+  const known = plugins !== undefined && sessions !== null && walls !== null && (sessions.length > 0 || haveAnswered(plugins))
+  const ready = known && !refreshing
   const open = useCallback((link: SessionLink) => goTo('sessions', link), [goTo])
 
   const targets = useMemo((): StreamTarget[] => (groups.length ? groups.flatMap((group) => group.streams.map((stream) => ({
@@ -77,6 +93,7 @@ export default function Rain() {
           {hidden > 0 && <> · <button className={styles.more} onClick={() => goTo('sessions')}>+{hidden} MORE</button></>}
         </p>
         <div className={styles.controls}>
+          <button className={styles.button} onClick={refresh}>REFRESH</button>
           {screens > 1 && (
             <button className={styles.button} onClick={() => void window.operator.walls.setEnabled(spare).catch(console.error)}>
               {spare ? 'USE ALL SCREENS' : 'USE ONE SCREEN'}
@@ -90,11 +107,11 @@ export default function Rain() {
         </div>
       </header>
 
-      {ready && !all.length ? <Quiet plugins={plugins} any={sessions.length > 0} hours={settings.rainHours} /> : (
+      {known && !all.length ? <Quiet plugins={plugins} any={sessions.length > 0} hours={settings.rainHours} /> : (
         <div ref={body} className={styles.body}
           onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setPicked(null) }}>
           <div className={styles.stage}>
-            <RainWall groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onOpen={open}
+            <RainWall key={round} groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onOpen={open}
               onExpand={() => choose('monitors')} onHidden={setHidden} />
           </div>
           <Decoded group={group ?? undefined} session={session ?? undefined} agent={group ? agents.get(group.agent) : undefined} plugins={plugins}
