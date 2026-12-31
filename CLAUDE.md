@@ -8,12 +8,13 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 |---|---|
 | `npm run dev` | Runs the app with live reload. `OPERATOR_DEVTOOLS=1` opens the developer tools. |
 | `OPERATOR_DEMO=1 npm run dev` | The same with the demo plugin's 24 invented sessions. |
+| `OPERATOR_EXTRA_SCREEN=1 npm run dev` | Pretends there is a second screen, so USE ALL SCREENS opens a wall as a small window. |
 | `npx electron-builder --dir` | Packages the built app into `release/`, unsigned, to check that it works packaged. |
 | `npm run lint` | ESLint, no warnings allowed, then `scripts/check-style.mjs`: no fixed colours outside `src/theme/`, and ASCII art within 80 by 16 |
 | `npm run typecheck` | TypeScript |
 | `npm test` | Unit tests |
 | `npm run build` | Type check, then build into `dist/` and `dist-electron/` |
-| `npm run test:e2e` | Opens the built app and drives it. Build first. On Linux without a screen, put `xvfb-run -a` in front. |
+| `npm run test:e2e` | Opens the built app and drives it. Build first. On Linux without a screen, put `xvfb-run -a` in front. `e2e/app.ts` points every agent at an empty folder, so the tests never read your own sessions; do the same for each new agent. |
 
 ## Folders
 
@@ -23,7 +24,7 @@ core/            shared types, schemas and pure logic; no Electron, no React
 electron/        main process and preload
 plugin-host/     entry point of each plugin process
 plugins/<id>/    bundled plugins: a folder with operator.plugin.json and index.ts
-src/             renderer: shell/ screens/ theme/ rain/ ascii/, and lab/ for development only
+src/             renderer: shell/ screens/ wall/ theme/ rain/ ascii/, and lab/ for development only
 e2e/             tests that drive the real window
 ```
 
@@ -48,7 +49,11 @@ Imports go one way: everything may import `core`, `core` imports none of the oth
 2. Call `useStreamTargets(targets)` in it, with `sectionTargets({ elementId: 'Label' })` for a simple screen. The loading rain falls until this says the screen is ready, so without it the rain never ends. A screen that waits for data passes `{ ready: false }` until it has some.
 3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true.
 
-To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in a browser. It has every rain mode with its frame cost, and every ASCII piece.
+To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in a browser. It has every rain mode and layout with its frame cost, and every ASCII piece.
+
+## The home screen
+
+`core/workload.ts` turns sessions into groups of streams, `core/rain-layout.ts` says where they go, `src/rain/live.ts` moves them and `src/rain/RainWall.tsx` puts buttons over them. It opens in Downpour and stays there; a click, the MONITORS button or the settle setting (`src/rain/useRainLayout.ts`) goes to Monitors. Each window has its own layout. A wall is the same page opened with `?wall=<id>`; `electron/walls.ts` decides which screens have one and `core/rain-walls.ts` which sessions each gets. An event goes to every window, not only the main one.
 
 ## Adding a plugin
 

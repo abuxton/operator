@@ -26,7 +26,7 @@ export const loadRainFonts = (glyphs: string): Promise<unknown> =>
   Promise.all([document.fonts.load('21px DotGothic16', glyphs), document.fonts.load('700 19px "JetBrains Mono"')])
     .catch((error) => console.error('Could not load the rain fonts:', error))
 
-type Colors = Pick<Settings, 'accent' | 'background' | 'agentColors' | 'agentOrder' | 'glow'>
+type Colors = Pick<Settings, 'accent' | 'background' | 'agentColors' | 'agentOrder' | 'glow' | 'rainGlyphs'>
 
 export function buildLook(settings: Colors): { palette: Palette; atlas: Atlas; glow: number } {
   const palette = derivePalette(settings)
@@ -36,6 +36,7 @@ export function buildLook(settings: Colors): { palette: Palette; atlas: Atlas; g
   const agents = new Set([...settings.agentOrder, ...Object.keys(settings.agentColors)])
   const atlas = createAtlas({
     background: tokens.bg, color: tokens.rain, head: tokens['rain-head'], glow,
+    glyphs: settings.rainGlyphs,
     accents: [...agents].map((id) => colorOfAgent(settings, id)),
   })
   return { palette, atlas, glow }

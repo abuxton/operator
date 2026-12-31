@@ -1,4 +1,4 @@
-import { EFFECTS, colorOfAgent, pickPreset, presetOf, type Settings, type SettingsPatch } from '../../../core/settings'
+import { EFFECTS, RAIN_GLYPHS, colorOfAgent, pickPreset, presetOf, type Settings, type SettingsPatch } from '../../../core/settings'
 import { PRESETS, type PresetName } from '../../../core/palette'
 import { useLook } from '../../theme/look'
 import styles from './Settings.module.css'
@@ -74,6 +74,14 @@ export function Appearance({ settings, agents, onChange, onReplay }: Props) {
             <input type="range" {...EFFECTS[key]} value={settings[key]} onChange={(event) => onChange({ [key]: Number(event.target.value) })} />
           </label>
         ))}
+        <div className={styles.field} role="group" aria-label="Rain characters">
+          <span>Rain characters</span>
+          <div className={styles.choices}>
+            {RAIN_GLYPHS.map((set) => (
+              <button key={set} aria-pressed={settings.rainGlyphs === set} onClick={() => onChange({ rainGlyphs: set })}>{set.toUpperCase()}</button>
+            ))}
+          </div>
+        </div>
         {SWITCHES.map(([key, label]) => (
           <label key={key} className={styles.field}>
             {label}

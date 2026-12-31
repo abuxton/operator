@@ -1,12 +1,14 @@
 import path from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { z } from 'zod'
+import type { OperatorEvent } from '../core/api'
 import { settingsPatch } from '../core/settings'
 import { handle } from './ipc'
 import { installMenu } from './menu'
 import { setUpPlugins } from './plugin-setup'
 import { isAllowedExternal } from './security'
 import { openSettings } from './settings-store'
+import { setUpWalls } from './wall-setup'
 import { createWindow } from './window'
 
 app.setAppUserModelId('com.abuxton.operator')
@@ -18,7 +20,8 @@ async function start(): Promise<void> {
   await app.whenReady()
   const userData = app.getPath('userData')
   const settings = await openSettings(path.join(userData, 'settings.json'))
-  const plugins = await setUpPlugins(userData, () => win)
+  const send = (event: OperatorEvent) => BrowserWindow.getAllWindows().forEach((each) => each.webContents.send(event))
+  const plugins = await setUpPlugins(userData, () => win, send)
 
   // The order decides each agent's shade, so a new agent goes last.
   const { agentOrder } = settings.get()
@@ -37,16 +40,23 @@ async function start(): Promise<void> {
   handle('window.minimize', none, () => win?.minimize())
   handle('window.maximize', none, () => (win?.isMaximized() ? win.unmaximize() : win?.maximize()))
   handle('window.close', none, () => win?.close())
+  handle('window.ready', none, () => { if (win && !win.isVisible()) win.show() })
   handle('settings.get', none, () => settings.get())
   handle('settings.set', z.tuple([settingsPatch]), async (patch) => {
     const next = await settings.set(patch)
-    win?.webContents.setZoomFactor(next.scale)
-    win?.setBackgroundColor(next.background)
+    for (const each of BrowserWindow.getAllWindows()) {
+      each.webContents.setZoomFactor(next.scale)
+      each.setBackgroundColor(next.background)
+    }
+    send('settings.changed')
+    walls.settingsChanged()
     return next
   })
 
+  const walls = setUpWalls({ settings, sessions: plugins.sessions, window: () => win, send })
   const open = () => {
     win = createWindow(settings.get)
+    walls.watch(win)
     win.on('closed', () => { win = null })
   }
   installMenu()

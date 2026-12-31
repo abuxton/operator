@@ -29,6 +29,14 @@ export const SOLIDS = {
     const lever = hypot(x, y + 0.55 * t, z - 0.3 + 0.75 * t) - 0.1
     return min(plate, lever, hypot(max(abs(x) - 0.3, 0), y + 0.55, z + 0.45) - 0.17)
   },
+  /** A mast on a ball, listening. */
+  mast: (x, y, z, time) => {
+    const pole = cylinder(hypot(x, z), y + 0.05, 0.05, 0.6)
+    const foot = cylinder(hypot(x, z), y + 0.78, 0.42 + 0.3 * min(0, y + 0.7), 0.1)
+    const swell = 0.42 + 0.06 * sin(time * 2)
+    const ring = hypot(hypot(x, y - 0.55) - swell, z) - 0.05
+    return min(pole, foot, hypot(x, y - 0.55, z) - 0.17, ring)
+  },
   /** An old monitor. */
   screen: (x, y, z) => {
     const tube = max(box(x, y - 0.1, z, 0.85, 0.65, 0.45, 0.12), -box(x, y - 0.1, z + 0.5, 0.68, 0.48, 0.16, 0.08))

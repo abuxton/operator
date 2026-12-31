@@ -4,8 +4,7 @@
 .fall { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
 
 .strip { position: relative; flex: none; height: 68px; border-bottom: 1px solid var(--op-border); }
-.live { position: relative; flex: 1; overflow: hidden; }
-.strip canvas, .live canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.strip canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .streams { position: absolute; inset: 0; display: flex; }
 .streams button { position: relative; flex: 1; }
 .streams button:hover { background: color-mix(in srgb, var(--op-accent) 10%, transparent); }
@@ -28,11 +27,6 @@
 /* Keep the labels at the ends inside the window. */
 .streams button:first-child:not(:last-child) span { left: 0; transform: translate(0, -50%); }
 .streams button:last-child:not(:first-child) span { left: auto; right: 0; transform: translate(0, -50%); }
-
-/* With room to spare the labels always show, under their streams. */
-.live .streams span { top: auto; bottom: 0; width: 100%; padding: 6px 4px; transform: translate(-50%, 0); overflow: hidden; text-overflow: ellipsis; opacity: 1; color: var(--op-accent-text); font-weight: 400; }
-.live .streams button:first-child:not(:last-child) span, .live .streams button:last-child:not(:first-child) span { left: 50%; right: auto; transform: translate(-50%, 0); }
-.live .streams button:hover span, .live .streams button:focus-visible span { background: var(--op-accent); color: var(--op-on-accent); }
 
 .flash { animation: flash 1.2s steps(6); }
 .flash:focus { outline: none; }

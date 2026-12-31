@@ -20,7 +20,7 @@ const unbuilt = (label: string, solid: SolidName, coming: string) => lazy(async 
 /** In sidebar order, which is also the order of Cmd/Ctrl+1 to 6. */
 export const SCREENS: Screen[] = [
   { id: 'rain', label: 'RAIN', glyph: 'ﾒ', group: 'main', component: lazy(() => import('../screens/Rain/Rain')) },
-  { id: 'sessions', label: 'SESSIONS', glyph: 'ｾ', group: 'main', component: unbuilt('SESSIONS', 'screen', 'Every session, from every agent, will be listed here.') },
+  { id: 'sessions', label: 'SESSIONS', glyph: 'ｾ', group: 'main', component: lazy(() => import('../screens/Sessions/SessionsScreen')) },
   { id: 'tokens', label: 'TOKENS', glyph: 'ﾄ', group: 'main', component: unbuilt('TOKENS', 'coin', 'Token use and cost will be charted here.') },
   { id: 'activity', label: 'ACTIVITY', glyph: 'ｱ', group: 'main', component: unbuilt('ACTIVITY', 'pulse', 'Your busiest days will show here.') },
   { id: 'plugins', label: 'PLUGINS', glyph: 'ﾌ', group: 'bottom', component: lazy(() => import('../screens/Plugins/Plugins')) },

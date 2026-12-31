@@ -11,8 +11,12 @@ import styles from './Settings.module.css'
 
 const REPOSITORY = 'https://github.com/abuxton/operator'
 
+const HOURS: [number, string][] = [[6, '6 hours'], [24, '24 hours'], [72, '3 days'], [168, '7 days']]
+
+const SETTLE_AFTER: [number, string][] = [[6, '6 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes']]
+
 const TARGETS = sectionTargets({
-  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', display: 'Display', about: 'About',
+  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display', about: 'About',
 })
 
 // Steps are added in whole percents, so repeated clicks don't drift (0.8 + 0.05 + … ≠ 1).
@@ -42,6 +46,35 @@ export default function Settings() {
 
       <Appearance settings={settings} agents={agents} onChange={save} onReplay={replay} />
 
+      <section id="home">
+        <h2>Home screen</h2>
+        <div className={styles.field} role="group" aria-label="The rain falls">
+          <span>The rain falls</span>
+          <div className={styles.choices}>
+            <button aria-pressed={!settings.rainSettles} onClick={() => save({ rainSettles: false })}>Forever</button>
+            <button aria-pressed={settings.rainSettles} onClick={() => save({ rainSettles: true })}>For a while</button>
+          </div>
+        </div>
+        {settings.rainSettles && (
+          <div className={styles.field} role="group" aria-label="Then settles into Monitors after">
+            <span>Then settles into Monitors after</span>
+            <div className={styles.choices}>
+              {SETTLE_AFTER.map(([seconds, label]) => (
+                <button key={seconds} aria-pressed={settings.rainSettleAfter === seconds} onClick={() => save({ rainSettleAfter: seconds })}>{label}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className={styles.field} role="group" aria-label="Show sessions active in the last">
+          <span>Show sessions active in the last</span>
+          <div className={styles.choices}>
+            {HOURS.map(([hours, label]) => (
+              <button key={hours} aria-pressed={settings.rainHours === hours} onClick={() => save({ rainHours: hours })}>{label}</button>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section id="display">
         <h2>Display</h2>
         <div className={styles.field} role="group" aria-label="UI scale">
@@ -65,6 +98,11 @@ export default function Settings() {
             ))}
           </div>
         </div>
+
+        <label className={styles.field}>
+          Show what sessions cost
+          <input type="checkbox" checked={settings.showCost} onChange={(event) => save({ showCost: event.target.checked })} />
+        </label>
       </section>
 
       <section id="about">

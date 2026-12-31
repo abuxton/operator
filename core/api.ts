@@ -3,6 +3,21 @@ import type { Session } from './merge'
 import type { PluginList } from './plugins'
 import type { Settings, SettingsPatch } from './settings'
 
+/** A session to open, and the part of its detail to go to. */
+export interface SessionLink { key: string; anchor?: string }
+
+/** The screens the rain is on. */
+export interface Walls {
+  /** How many displays there are. */
+  screens: number
+  /** Whether one of them has neither the main window nor a wall. */
+  spare: boolean
+  /** Ids of the open walls. */
+  open: string[]
+  /** Session key to the screen it is on: a wall's id, or `main`. */
+  shares: Record<string, string>
+}
+
 interface Calls {
   app: {
     platform(): Promise<string>
@@ -14,11 +29,25 @@ interface Calls {
     minimize(): Promise<void>
     maximize(): Promise<void>
     close(): Promise<void>
+    /** Says there is something to see, which shows the window at launch. */
+    ready(): Promise<void>
   }
   settings: {
     get(): Promise<Settings>
     /** Saves a change and returns the settings as they are now. */
     set(patch: SettingsPatch): Promise<Settings>
+  }
+  walls: {
+    get(): Promise<Walls>
+    /** Opens a wall on every other screen, or closes them all. */
+    setEnabled(on: boolean): Promise<void>
+    close(id: string): Promise<void>
+    /** Says a wall has something to see, which shows it. */
+    ready(id: string): Promise<void>
+    /** Opens a session in the main window, from a wall. */
+    openSession(link: SessionLink): Promise<void>
+    /** The session a wall asked to open, once. */
+    takeLink(): Promise<SessionLink | null>
   }
   sessions: {
     /** Every agent's sessions, latest activity first. */
@@ -42,7 +71,7 @@ interface Calls {
 }
 
 /** Sent when there is something new to fetch. */
-export const EVENTS = ['sessions.changed', 'plugins.changed'] as const
+export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'walls.changed', 'link.changed'] as const
 export type OperatorEvent = (typeof EVENTS)[number]
 
 /** Everything the renderer can ask of the main process, as `window.operator`. */
@@ -71,8 +100,15 @@ const CHANNELS: Record<Channel, true> = {
   'window.minimize': true,
   'window.maximize': true,
   'window.close': true,
+  'window.ready': true,
   'settings.get': true,
   'settings.set': true,
+  'walls.get': true,
+  'walls.setEnabled': true,
+  'walls.close': true,
+  'walls.ready': true,
+  'walls.openSession': true,
+  'walls.takeLink': true,
   'sessions.list': true,
   'sessions.detail': true,
   'sessions.refresh': true,
