@@ -12,14 +12,11 @@ Reuse gridwatch's release workflow, with its fix for macOS builds that claimed t
 
 ## Out of scope
 
-App stores. Linux installers. Installing updates automatically, until 10.1 is decided: adam wants it, but [macOS only lets a signed app replace itself](https://electronjs.org/docs/latest/api/auto-updater). With signing, it becomes a job after 10.2: updates installed automatically or on request, by a setting. It would need `electron-updater`, a new library that adam has to agree to, and a zip of each macOS build beside the DMG.
+App stores. Linux installers. Installing updates automatically: [macOS only lets a signed app replace itself](https://electronjs.org/docs/latest/api/auto-updater), and builds aren't signed with an Apple account (10.1). The app says when there is a new version, and the person installs it.
 
 ## Task 10.1: Choose how macOS builds are signed (person)
 
-- **Ad-hoc (default):** free. People have to use Open Anyway the first time.
-- **Notarised:** no warning, and the app can update itself. Needs a paid Apple Developer account and its secrets in the repository.
-
-Job 10.2 goes ahead with ad-hoc unless told otherwise.
+Decided on 2026-12-31: **ad-hoc**, which needs no registered Apple developer account **[adam]**. It is free, and people have to use Open Anyway the first time. Notarising would remove that warning and let the app update itself. It can be added later.
 
 ## Job 10.2: Package and publish
 

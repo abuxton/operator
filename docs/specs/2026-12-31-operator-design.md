@@ -602,4 +602,4 @@ One file holds everything the person can set, and a second lists every setting w
 ## 8. Open questions
 
 1. **Claude cloud sessions** (not in v1 **[adam]**)**.** Anthropic's docs describe `claude --teleport`, an interactive picker, and a Compliance API for organisations. No documented way for one person to list their own cloud sessions from a program was found on 2026-12-31. Ticket 12 starts with a short investigation, and adam decides from its result.
-2. **Signing.** macOS builds start ad-hoc signed, as gridwatch PR #48 does. Notarising needs a paid Apple Developer account, which is adam's choice (ticket 10).
+2. **Signing.** Settled: macOS builds are ad-hoc signed, with no registered Apple developer account **[adam]**, as gridwatch PR #48 does. So the app can't install its own updates on macOS (ticket 10).
