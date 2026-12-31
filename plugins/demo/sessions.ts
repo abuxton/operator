@@ -89,7 +89,9 @@ export function makeSessions(now: number): SessionRecord[] {
       }),
       // Session 11 is from a version that didn't report threads.
       ...(index === 10 ? {} : { threads }),
-      ...(kind === 'review' ? { badges: ['REVIEW'] } : {}),
+      // The demo desktop app names the ones that started there.
+      ...(index % 3 ? { badges: ['CLI'] } : {}),
+      continueCommand: `demo-agent --continue demo-${String(index + 1).padStart(2, '0')}`,
     }
   })
 }
@@ -106,9 +108,10 @@ export function makeDetail(session: SessionRecord): SessionDetail {
     })),
     tokenHistory: session.context ? Array.from({ length: 11 }, (_, n) => {
       const tokens = Math.round(peak * (0.2 + n * 0.08))
-      return { timestamp: new Date(start + n * step).toISOString(), tokens, utilisation: tokens / window }
+      return { timestamp: new Date(start + n * step).toISOString(), tokens, utilisation: (tokens / window) * 100 }
     }) : [],
-    compactions: [],
+    // The first demo session was compacted half-way.
+    compactions: session.nativeId === 'demo-01' ? [{ timestamp: new Date(start + 5 * step).toISOString(), triggerUtilisation: 60, forced: false }] : [],
     filesModified: Array.from({ length: session.threads?.find(({ kind }) => kind === 'files')?.count ?? 0 }, (_, n) =>
       `${session.cwd ?? ''}/src/part-${n + 1}.ts`),
     subagents: (session.threads ?? []).filter(({ kind }) => kind === 'subagent').map((thread) => ({

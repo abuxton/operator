@@ -5,7 +5,7 @@
   "contract": 1,
   "main": "index.js",
   "contributes": [
-    { "kind": "agent", "id": "demo", "name": "Demo agent", "sigil": "D", "glyphs": "ﾃﾞﾓ01" },
+    { "kind": "agent", "id": "demo", "name": "Demo agent", "sigil": "D", "glyphs": "ﾃﾓ01" },
     {
       "kind": "platform",
       "id": "demo/cli",

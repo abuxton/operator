@@ -27,6 +27,8 @@ const fields = {
   rainDensity: percent(EFFECTS.rainDensity),
   scanlines: z.boolean(),
   rain: z.boolean(),
+  /** Whether to show what sessions cost. */
+  showCost: z.boolean(),
 }
 
 export type Settings = z.infer<z.ZodObject<typeof fields>>
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rainDensity: 100,
   scanlines: true,
   rain: true,
+  showCost: true,
 }
 
 /** A change to some settings. Unlike a stored file, a bad value here is refused. */
@@ -60,6 +63,7 @@ const stored = z.object({
   rainDensity: fields.rainDensity.catch(DEFAULT_SETTINGS.rainDensity),
   scanlines: fields.scanlines.catch(DEFAULT_SETTINGS.scanlines),
   rain: fields.rain.catch(DEFAULT_SETTINGS.rain),
+  showCost: fields.showCost.catch(DEFAULT_SETTINGS.showCost),
 }).transform((settings): Settings =>
   // The two colours were chosen together, so one bad value replaces both.
   settings.accent && settings.background ? settings : { ...settings, ...PRESETS.Phosphor },

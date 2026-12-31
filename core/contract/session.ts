@@ -66,13 +66,17 @@ export const sessionRecord = z.object({
   threads: z.array(threadRecord)
     .refine((threads) => new Set(threads.map(({ id }) => id)).size === threads.length, 'thread ids must be unique')
     .optional(),
+  /** Where it ran, such as CLI or DESKTOP, and anything else worth a tag. The agent's name is shown already. */
   badges: badges.optional(),
+  /** What to type in a terminal to carry on with it. Shown whole and only ever copied. */
+  continueCommand: z.string().regex(/^\P{Cc}+$/u, 'use one line').optional(),
 })
 
 export const sessionAnnotation = z.object({ title: z.string().optional(), badges: badges.optional() })
 
 export const sessionDetail = z.object({
   userMessages: z.array(z.object({ content: z.string(), model: z.string().optional(), timestamp: z.string().optional() })),
+  /** `utilisation` is the percentage of the context window in use. */
   tokenHistory: z.array(z.object({ timestamp: z.string(), tokens: amount, utilisation: amount })),
   compactions: z.array(z.object({
     timestamp: z.string(),

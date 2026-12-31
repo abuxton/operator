@@ -49,6 +49,11 @@ export function App({ initialSettings, platform, version }: { initialSettings: S
     document.documentElement.style.setProperty('--op-scale', String(settings.scale))
   }, [settings.density, settings.scale])
 
+  // Two frames on, what was rendered is on screen.
+  useEffect(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => void window.operator.window.ready()))
+  }, [])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const command = platform === 'darwin' ? event.metaKey : event.ctrlKey

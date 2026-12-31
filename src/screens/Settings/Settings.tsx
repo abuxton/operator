@@ -65,6 +65,11 @@ export default function Settings() {
             ))}
           </div>
         </div>
+
+        <label className={styles.field}>
+          Show what sessions cost
+          <input type="checkbox" checked={settings.showCost} onChange={(event) => save({ showCost: event.target.checked })} />
+        </label>
       </section>
 
       <section id="about">

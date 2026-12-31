@@ -14,6 +14,8 @@ interface Calls {
     minimize(): Promise<void>
     maximize(): Promise<void>
     close(): Promise<void>
+    /** Says there is something to see, which shows the window at launch. */
+    ready(): Promise<void>
   }
   settings: {
     get(): Promise<Settings>
@@ -71,6 +73,7 @@ const CHANNELS: Record<Channel, true> = {
   'window.minimize': true,
   'window.maximize': true,
   'window.close': true,
+  'window.ready': true,
   'settings.get': true,
   'settings.set': true,
   'sessions.list': true,

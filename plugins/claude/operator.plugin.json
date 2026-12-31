@@ -1,0 +1,26 @@
+{
+  "id": "claude",
+  "name": "Claude",
+  "version": "1.0.0",
+  "contract": 1,
+  "main": "index.js",
+  "contributes": [
+    { "kind": "agent", "id": "claude", "name": "Claude", "sigil": "C", "glyphs": "CLAUDEｶﾗｳﾃ:*" },
+    {
+      "kind": "platform",
+      "id": "claude/cli",
+      "agent": "claude",
+      "surface": "cli",
+      "name": "Claude Code",
+      "settings": [
+        {
+          "key": "dataDir",
+          "label": "Claude data folder",
+          "help": "Leave empty to use CLAUDE_CONFIG_DIR, or .claude in your home folder.",
+          "type": "folder"
+        }
+      ]
+    }
+  ],
+  "access": { "reads": ["~/.claude/projects", "~/.claude/sessions"], "writes": [], "network": [] }
+}

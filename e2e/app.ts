@@ -10,9 +10,11 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
   // eslint-disable-next-line no-empty-pattern
   launch: async ({}, use) => {
     const userData = await mkdtemp(path.join(tmpdir(), 'operator-e2e-'))
+    // Never this computer's own sessions.
+    const noAgents = { CLAUDE_CONFIG_DIR: path.join(userData, 'no-sessions') }
     const apps: ElectronApplication[] = []
     await use(async ({ boot = false, env = {} } = {}) => {
-      const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...env } })
+      const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...noAgents, ...env } })
       apps.push(app)
       const page = await app.firstWindow()
       await page.getByRole('navigation').waitFor()

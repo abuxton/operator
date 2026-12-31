@@ -35,7 +35,7 @@ test('remembers a switch and a setting after a restart', async ({ launch }) => {
   const first = await launch(demo)
   await first.page.getByRole('navigation').getByRole('button', { name: 'PLUGINS' }).click()
   await first.page.getByRole('switch', { name: 'Demo desktop' }).click()
-  await first.page.getByText('Settings', { exact: true }).click()
+  await first.page.getByRole('group', { name: 'Demo CLI' }).getByText('Settings', { exact: true }).click()
   await first.page.getByLabel('Title prefix').fill('NEO')
   await first.page.keyboard.press('Enter')
   const titled = (page: Page) => () => sessions(page).then((list) => list.filter(({ displayTitle }) => displayTitle.startsWith('NEO ')).length)
@@ -73,8 +73,10 @@ test('refuses settings a plugin did not ask for, and folders not chosen in the f
   expect(await save({ folder: '/etc' })).toContain('folder')
 })
 
-test('says what to do when there are no plugins', async ({ launch }) => {
+test('says what an agent that is not on this computer looked for', async ({ launch }) => {
   const { page } = await launch()
   await page.getByRole('navigation').getByRole('button', { name: 'PLUGINS' }).click()
-  await expect(page.getByRole('heading', { name: 'Nothing is plugged in' })).toBeVisible()
+  const platform = page.getByRole('group', { name: 'Claude Code' })
+  await expect(platform).toContainText('NOT AVAILABLE')
+  await expect(platform).toContainText('No Claude Code data at')
 })
