@@ -52,8 +52,8 @@ describe('at the start', () => {
     const broken = '{\n  "glow": 5,\n}\n'
     const { store } = await start(broken)
     expect(store.get()).toEqual(DEFAULT_CONFIG)
-    expect(store.status().locked).toBe('config.json has a mistake on line 3, so the defaults are in use. Fix it to save changes here.')
-    await expect(store.set({ glow: 9 })).rejects.toThrow('line 3')
+    expect(store.status().locked).toBe('config.json has a mistake on line 2, so the defaults are in use. Fix it to save changes here.')
+    await expect(store.set({ glow: 9 })).rejects.toThrow('line 2')
     expect(await text()).toBe(broken)
     await writeFile(file, '{ "glow": 5 }')
     await store.set({ rain: false })

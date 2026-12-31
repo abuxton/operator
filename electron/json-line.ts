@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-control-regex -- JSON doesn't allow them in text
 const TOKEN = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}[\],:]/y
 
 /** The line with the first mistake in text that isn't valid JSON. JSON.parse only gives a position for some mistakes. */
@@ -27,6 +28,10 @@ export function jsonErrorLine(text: string): number {
       while (token !== end) {
         item(token)
         if (next((one) => one === end || one === ',') === end) return
+        const comma = at - 1
+        space()
+        // One comma too many: point at it, not at the bracket after it.
+        if (text[at] === end) at = comma
         token = next(starts)
       }
     } else if ('}],:'.includes(first)) {

@@ -1,13 +1,16 @@
 import { useContext, useEffect, useState } from 'react'
 import { DENSITIES, SCALE, type SettingsPatch } from '../../../core/settings'
 import { ScreenHeader } from '../../ascii/Ascii'
-import { sectionTargets, useStreamTargets } from '../../rain/targets'
+import { goToSection, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { ReplayContext } from '../../shell/navigation-context'
+import { reasonOf } from '../../shell/reason'
 import { useSettings } from '../../shell/settings-context'
 import { usePlugins } from '../../shell/usePlugins'
 import screen from '../Screen.module.css'
 import { Appearance } from './Appearance'
+import { ConfigFile } from './ConfigFile'
 import styles from './Settings.module.css'
+import { useConfigFile } from './useConfigFile'
 
 const REPOSITORY = 'https://github.com/abuxton/operator'
 
@@ -16,7 +19,8 @@ const HOURS: [number, string][] = [[6, '6 hours'], [24, '24 hours'], [72, '3 day
 const SETTLE_AFTER: [number, string][] = [[6, '6 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes']]
 
 const TARGETS = sectionTargets({
-  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display', about: 'About',
+  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display',
+  'config-file': 'Config file', about: 'About',
 })
 
 // Steps are added in whole percents, so repeated clicks don't drift (0.8 + 0.05 + … ≠ 1).
@@ -33,77 +37,89 @@ export default function Settings() {
 
   useEffect(() => { void window.operator.app.version().then(setVersion) }, [])
 
-  const save = (patch: SettingsPatch) =>
-    update(patch).then(
-      () => setProblem(''),
-      () => setProblem("That change couldn't be saved. Check that your disk isn't full, then try again."),
-    )
+  const act = (action: Promise<unknown>) => void action.then(() => setProblem(''), (error) => setProblem(reasonOf(error)))
+  const save = (patch: SettingsPatch) => act(update(patch))
+  const file = useConfigFile()
+  const locked = Boolean(file?.locked)
+  // What went wrong with a save is no longer true once the file is right.
+  useEffect(() => setProblem(''), [file])
 
   return (
     <div className={screen.screen}>
       <ScreenHeader label="SETTINGS" solid="dial">Any colour, not only green. Changes show at once.</ScreenHeader>
       {problem && <p role="alert" className={styles.problem}>ERROR: {problem}</p>}
 
-      <Appearance settings={settings} agents={agents} onChange={save} onReplay={replay} />
+      {file && (file.locked || file.problems.length > 0) && (
+        <p role="alert" className={styles.problem}>
+          {file.locked ?? 'Some settings in config.json are wrong.'}{' '}
+          <button className={styles.toProblems} onClick={() => goToSection('config-file')}>SHOW</button>
+        </p>
+      )}
 
-      <section id="home">
-        <h2>Home screen</h2>
-        <div className={styles.field} role="group" aria-label="The rain falls">
-          <span>The rain falls</span>
-          <div className={styles.choices}>
-            <button aria-pressed={!settings.rainSettles} onClick={() => save({ rainSettles: false })}>Forever</button>
-            <button aria-pressed={settings.rainSettles} onClick={() => save({ rainSettles: true })}>For a while</button>
-          </div>
-        </div>
-        {settings.rainSettles && (
-          <div className={styles.field} role="group" aria-label="Then settles into Monitors after">
-            <span>Then settles into Monitors after</span>
+      <Appearance settings={settings} agents={agents} locked={locked} onChange={save} onReplay={replay} />
+
+      <fieldset className={styles.lock} disabled={locked}>
+        <section id="home">
+          <h2>Home screen</h2>
+          <div className={styles.field} role="group" aria-label="The rain falls">
+            <span>The rain falls</span>
             <div className={styles.choices}>
-              {SETTLE_AFTER.map(([seconds, label]) => (
-                <button key={seconds} aria-pressed={settings.rainSettleAfter === seconds} onClick={() => save({ rainSettleAfter: seconds })}>{label}</button>
+              <button aria-pressed={!settings.rainSettles} onClick={() => save({ rainSettles: false })}>Forever</button>
+              <button aria-pressed={settings.rainSettles} onClick={() => save({ rainSettles: true })}>For a while</button>
+            </div>
+          </div>
+          {settings.rainSettles && (
+            <div className={styles.field} role="group" aria-label="Then settles into Monitors after">
+              <span>Then settles into Monitors after</span>
+              <div className={styles.choices}>
+                {SETTLE_AFTER.map(([seconds, label]) => (
+                  <button key={seconds} aria-pressed={settings.rainSettleAfter === seconds} onClick={() => save({ rainSettleAfter: seconds })}>{label}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className={styles.field} role="group" aria-label="Show sessions active in the last">
+            <span>Show sessions active in the last</span>
+            <div className={styles.choices}>
+              {HOURS.map(([hours, label]) => (
+                <button key={hours} aria-pressed={settings.rainHours === hours} onClick={() => save({ rainHours: hours })}>{label}</button>
               ))}
             </div>
           </div>
-        )}
-        <div className={styles.field} role="group" aria-label="Show sessions active in the last">
-          <span>Show sessions active in the last</span>
-          <div className={styles.choices}>
-            {HOURS.map(([hours, label]) => (
-              <button key={hours} aria-pressed={settings.rainHours === hours} onClick={() => save({ rainHours: hours })}>{label}</button>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="display">
-        <h2>Display</h2>
-        <div className={styles.field} role="group" aria-label="UI scale">
-          <span>UI scale</span>
-          <div className={styles.choices}>
-            <button aria-label="Smaller" disabled={settings.scale <= SCALE.min}
-              onClick={() => save({ scale: stepScale(settings.scale, -SCALE.step) })}>−</button>
-            <output>{Math.round(settings.scale * 100)}%</output>
-            <button aria-label="Larger" disabled={settings.scale >= SCALE.max}
-              onClick={() => save({ scale: stepScale(settings.scale, SCALE.step) })}>+</button>
+        <section id="display">
+          <h2>Display</h2>
+          <div className={styles.field} role="group" aria-label="UI scale">
+            <span>UI scale</span>
+            <div className={styles.choices}>
+              <button aria-label="Smaller" disabled={settings.scale <= SCALE.min}
+                onClick={() => save({ scale: stepScale(settings.scale, -SCALE.step) })}>−</button>
+              <output>{Math.round(settings.scale * 100)}%</output>
+              <button aria-label="Larger" disabled={settings.scale >= SCALE.max}
+                onClick={() => save({ scale: stepScale(settings.scale, SCALE.step) })}>+</button>
+            </div>
           </div>
-        </div>
 
-        <div className={styles.field} role="group" aria-label="Density">
-          <span>Density</span>
-          <div className={styles.choices}>
-            {DENSITIES.map((density) => (
-              <button key={density} aria-pressed={settings.density === density} onClick={() => save({ density })}>
-                {density}
-              </button>
-            ))}
+          <div className={styles.field} role="group" aria-label="Density">
+            <span>Density</span>
+            <div className={styles.choices}>
+              {DENSITIES.map((density) => (
+                <button key={density} aria-pressed={settings.density === density} onClick={() => save({ density })}>
+                  {density}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <label className={styles.field}>
-          Show what sessions cost
-          <input type="checkbox" checked={settings.showCost} onChange={(event) => save({ showCost: event.target.checked })} />
-        </label>
-      </section>
+          <label className={styles.field}>
+            Show what sessions cost
+            <input type="checkbox" checked={settings.showCost} onChange={(event) => save({ showCost: event.target.checked })} />
+          </label>
+        </section>
+      </fieldset>
+
+      <ConfigFile status={file} act={act} />
 
       <section id="about">
         <h2>About</h2>

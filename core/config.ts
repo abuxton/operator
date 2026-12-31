@@ -98,8 +98,9 @@ const platformsOf = (plugins: PluginManifest[]) =>
 
 type JsonSchema = Record<string, unknown>
 const jsonSchema = (schema: z.ZodType): JsonSchema => {
-  const { $schema: _, ...rest } = z.toJSONSchema(schema) as JsonSchema
-  return rest
+  const result = z.toJSONSchema(schema) as JsonSchema
+  delete result.$schema
+  return result
 }
 
 const orList = (words: string[]) => (words.length < 2 ? words.join() : `${words.slice(0, -1).join(', ')} or ${words.at(-1)}`)
