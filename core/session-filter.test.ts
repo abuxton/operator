@@ -10,7 +10,7 @@ const session = (key: string, over: Partial<Session> = {}): Session => ({
   status: 'ended', kind: 'coding', promptCount: 1, toolsUsed: [], agentTypes: [], models: [], ...over,
 })
 const all = [
-  session('a', { displayTitle: 'Fix login redirect', status: 'running', repository: 'zion/web', branch: 'main' }),
+  session('a', { displayTitle: 'Fix login redirect', status: 'running', repository: 'sample/web', branch: 'main' }),
   session('b', { agent: 'other', platforms: ['other/cli', 'other/desktop'], kind: 'review', cwd: '/home/dev/api', lastPrompt: 'What does f(x) * 2 do?' }),
   session('c', { meta: { ...EMPTY_META, tags: ['Urgent'] }, status: 'running', kind: 'review' }),
 ]
@@ -26,7 +26,7 @@ describe('filterSessions', () => {
     [{ kind: 'review', status: 'running' }, 'c'],
     [{ text: 'login FIX' }, 'a'],
     [{ text: 'login nothing' }, ''],
-    [{ text: 'ZION' }, 'a'],
+    [{ text: 'SAMPLE' }, 'a'],
     [{ text: 'dev/api' }, 'b'],
     [{ text: 'main' }, 'a'],
     [{ text: 'urgent' }, 'c'],
