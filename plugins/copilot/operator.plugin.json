@@ -1,0 +1,26 @@
+{
+  "id": "copilot",
+  "name": "GitHub Copilot",
+  "version": "1.0.0",
+  "contract": 1,
+  "main": "index.js",
+  "contributes": [
+    { "kind": "agent", "id": "copilot", "name": "GitHub Copilot", "sigil": "G", "glyphs": "COPILTｺﾊﾟｲﾛﾄ<>" },
+    {
+      "kind": "platform",
+      "id": "copilot/cli",
+      "agent": "copilot",
+      "surface": "cli",
+      "name": "Copilot CLI",
+      "settings": [
+        {
+          "key": "dataDir",
+          "label": "Copilot data folder",
+          "help": "Leave empty to use COPILOT_HOME, or .copilot in your home folder.",
+          "type": "folder"
+        }
+      ]
+    }
+  ],
+  "access": { "reads": ["~/.copilot/session-state", "~/.copilot/logs"], "writes": [], "network": [] }
+}

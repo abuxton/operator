@@ -31,3 +31,7 @@ tmp/
 # Playwright
 test-results
 playwright-report
+
+# Made-up logs that tests read
+!plugins/*/__fixtures__/**/logs/
+!plugins/*/__fixtures__/**/*.log

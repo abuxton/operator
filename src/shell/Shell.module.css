@@ -54,6 +54,25 @@
 .item:focus-visible { outline-offset: -2px; }
 .item[aria-current]:focus-visible { outline-color: var(--op-on-accent); outline-offset: -4px; }
 
+/* Small, because it is only for looking up. A newer version makes it stand out. */
+.version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  flex: none;
+  padding: 8px 16px;
+  border-top: 1px solid var(--op-border);
+  color: var(--op-text-dim);
+  font-size: calc(12px * var(--op-text-scale));
+  text-align: start;
+}
+.version b { font-weight: 400; }
+.version:hover { background: var(--op-panel-hover); color: var(--op-text); }
+.version:focus-visible { outline-offset: -2px; }
+.build { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+.newer { padding: 0 6px; background: var(--op-accent); color: var(--op-on-accent); font-weight: 700; }
+
 .content { grid-area: content; overflow: hidden; }
 
 .reload { margin-top: 16px; min-height: var(--op-row); padding: 0 16px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }
@@ -65,6 +84,9 @@
   .name { visibility: visible; }
   .brand { display: none; }
   .item { justify-content: center; padding: 0; }
+  .version { justify-content: center; padding: 8px 0; font-size: calc(11px * var(--op-text-scale)); text-align: center; }
+  .build { display: none; }
+  .newer { padding: 0 2px; }
   .label {
     position: absolute;
     left: calc(100% + 8px);
@@ -86,7 +108,8 @@
   .sidebar { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--op-border); }
   .item { flex: 1; min-height: var(--op-row); }
   .item[data-first='bottom'] { margin-top: 0; }
+  .version { width: 56px; border-top: 0; border-left: 1px solid var(--op-border); }
   .label { left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
   /* Keep the last tooltip inside the window. */
-  .item:last-child .label { left: auto; right: 0; transform: none; }
+  .item:nth-last-child(2) .label { left: auto; right: 0; transform: none; }
 }

@@ -4,9 +4,10 @@ A desktop app that shows what your coding agents are doing, drawn as falling cod
 
 Operator is a rebuild of [gridwatch](https://github.com/abuxton/gridwatch) with two changes: a falling-code look from the turn of the millennium, and a plugin architecture in which each agent, and each platform an agent runs on, is a plugin.
 
-**Status:** early. SESSIONS lists your Claude Code sessions as they happen, with search, filters and a detail panel. The look, the start-up, the colours, the settings and the plugin system work too. More agents and the live rain of sessions come next.
+**Status:** early. SESSIONS lists your Claude Code and GitHub Copilot sessions as they happen, with search, filters and a detail panel. The look, the start-up, the colours, the settings and the plugin system work too. More agents and the live rain of sessions come next.
 
 - [Design spec](docs/specs/2026-12-31-operator-design.md): what it is and how it fits together
+- [Configuration](docs/configuration.md): the config file, and every setting with its default
 - [Plans](docs/plans/README.md): one plan per ticket, broken into jobs, in build order
 
 ## Run it
@@ -22,7 +23,9 @@ npm run dev
 
 The first run downloads Electron, about 100 MB. Changes to the interface show at once, and changes to `electron/` restart the app. After pulling new commits, run `npm install` again before `npm run dev`.
 
-It reads Claude Code's own files in `~/.claude` and never changes them. If yours are elsewhere, set the folder under PLUGINS, Claude Code, Settings.
+The version is at the bottom of the sidebar, with the commit you are running. Once a day Operator asks GitHub whether there is a newer release, and says so there. UPDATE, under SETTINGS, About, gets the new commits on your branch and starts Operator again. It stops if you have changes that aren't committed. The check sends nothing about you or your sessions, and you can switch it off under SETTINGS, About.
+
+It reads the agents' own files, in `~/.claude` for Claude Code and `~/.copilot` for GitHub Copilot, and never changes them. If yours are elsewhere, set the folder under PLUGINS, in that agent's Settings.
 
 To try it with invented sessions as well, start it with the demo plugin: `OPERATOR_DEMO=1 npm run dev`.
 

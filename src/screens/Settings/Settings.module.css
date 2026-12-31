@@ -23,9 +23,9 @@
 .choices button:disabled { color: var(--op-text-dim); cursor: default; }
 .choices output { width: 5em; text-align: center; }
 
-.problem { margin: 12px 0; color: var(--op-error); }
+.problem { margin: 12px 0; color: var(--op-error); overflow-wrap: anywhere; }
 
-.field b { font-size: 18px; }
+.field b:not(.newer) { font-size: calc(18px * var(--op-text-scale)); }
 .field input[type='color'] { width: 64px; height: 44px; padding: 3px; border: 1px solid var(--op-text-dim); background: none; cursor: pointer; }
 .field input[type='color']:disabled { cursor: default; }
 .field input[type='range'] { width: min(240px, 45vw); height: 44px; accent-color: var(--op-accent); }
@@ -40,3 +40,14 @@
 .adjusted { color: var(--op-warning); }
 .action { min-height: var(--op-row); margin-top: 12px; padding: 0 16px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }
 .action:hover { background: var(--op-accent); color: var(--op-on-accent); }
+.action:disabled { background: none; color: var(--op-text-dim); cursor: default; }
+
+/* Switches off the controls in it without being a box itself. */
+.lock { display: contents; }
+.lock:disabled input, .lock:disabled .presets button { opacity: 0.5; cursor: default; }
+.path { overflow-wrap: anywhere; min-width: 0; }
+.build { color: var(--op-text-dim); overflow-wrap: anywhere; }
+.explain { flex: 1 1 280px; }
+.newer { color: var(--op-accent-text); }
+.problems { margin: 8px 0; padding-left: 20px; color: var(--op-warning); overflow-wrap: anywhere; }
+.toProblems { color: inherit; text-decoration: underline; }

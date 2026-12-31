@@ -11,6 +11,7 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 | `OPERATOR_EXTRA_SCREEN=1 npm run dev` | Pretends there is a second screen, so USE ALL SCREENS opens a wall as a small window. |
 | `npx electron-builder --dir` | Packages the built app into `release/`, unsigned, to check that it works packaged. |
 | `npm run lint` | ESLint, no warnings allowed, then `scripts/check-style.mjs`: no fixed colours outside `src/theme/`, and ASCII art within 80 by 16 |
+| `npm run docs:config` | Writes `docs/configuration.md` from the settings in `core/config.ts`. `lint` fails while it is out of date. |
 | `npm run typecheck` | TypeScript |
 | `npm test` | Unit tests |
 | `npm run build` | Type check, then build into `dist/` and `dist-electron/` |
@@ -41,7 +42,19 @@ Imports go one way: everything may import `core`, `core` imports none of the oth
 - No real transcripts, names or paths in fixtures. The repo is public.
 - No agent names outside `plugins/`. `core/boundary.test.ts` enforces this once there are plugins.
 - Colours come from `--op-*` variables only. `core/palette.ts` derives them all from the person's accent and background. Use `--op-accent-text` for accent-coloured text and `--op-accent` only as a fill, with `--op-on-accent` on top.
+- Text sizes are `calc(13px * var(--op-text-scale))`, so they follow the person's text size. ASCII art, the rain and icons keep plain sizes.
 - If a job can't be done as written, stop and ask. Don't widen the plugin contract or the scope to get past it.
+
+## Adding a setting
+
+1. Add one entry to `Config` and `CONFIG` in `core/config.ts`: its schema, its default and a sentence about it. The defaults file, the editor hints and the checks all follow. If its schema is of a new kind, teach `allowedBy` to say it in words.
+2. Run `npm run docs:config`, and give it a control in `src/screens/Settings/`.
+
+What the app remembers by itself goes in `State` in `core/settings.ts`, not here. A plugin's settings go in its manifest. `electron/config-store.ts` reads, watches and saves the person's `config.json`: every change, from the window or from the file, goes through its `onChange`. Window tests keep theirs in their own data folder; `OPERATOR_CONFIG_DIR` moves it for anything else.
+
+## Versions and updates
+
+`electron/updates.ts` asks GitHub for the latest release and `src/screens/Settings/About.tsx` shows the answer. Nothing is installed by itself. UPDATE, for a clone, is checked by `electron/clone-update.ts` and done by `scripts/update-clone.mjs` once the app has closed; it only fast-forwards the current branch. `OPERATOR_RELEASE_URL` replaces GitHub's address while the app isn't packaged: point it at a file like `{"tag_name": "v9.0.0", "html_url": "https://github.com/abuxton/operator/releases/tag/v9.0.0"}` to see the notice.
 
 ## Adding a screen
 
