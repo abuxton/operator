@@ -2,7 +2,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const root=document.documentElement,main=$('#main'),scr=$('#screen'),still=matchMedia('(prefers-reduced-motion: reduce)');
 const PRE={Phosphor:['#00ff41','#030a05'],Amber:['#ffb000','#0c0700'],Ice:['#5ce1ff','#02080c'],Ultraviolet:['#b48cff','#07040e'],Ember:['#ff5a4d','#0d0303'],Bone:['#e8e6df','#0a0a0a']};
-let L={preset:'Phosphor',accent:'#00ff41',bg:'#030a05',agent:{},glow:60,speed:100,density:100,scan:true,rain:true,layout:'downpour'};
+let L={preset:'Phosphor',accent:'#00ff41',bg:'#030a05',agent:{},glow:60,speed:100,density:100,scan:true,rain:true,sound:true,volume:60};
 try{const s=JSON.parse(localStorage.getItem('op-look')||'{}');for(const k in s)if(k in L&&typeof s[k]===typeof L[k])L[k]=s[k]}catch{}
 /* ---- palette: two colours in, everything else derived ---- */
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
@@ -33,7 +33,7 @@ const T=(id,label,html,c='accent')=>`<section id="${id}" data-t="${esc(label)}" 
 const today=()=>(DAYS[13].reduce((a,v,i)=>a+(PLUGINS[i].on?v:0),0)/1000).toFixed(1)+'M';
 const NAV=[['rain','RAIN','ﾒ'],['sessions','SESSIONS','ｾ'],['tokens','TOKENS','ﾄ'],['activity','ACTIVITY','ｱ'],['skills','SKILLS','ｽ'],['plugins','PLUGINS','ﾌ'],['look','SETTINGS','ﾗ']];
 $('#nav').innerHTML=NAV.map(([id,l,k])=>`<button data-go="${id}"><i aria-hidden="true">${k}</i>${l}</button>`).join('');
-$('#logo').textContent=innerWidth>760?banner('OPERATOR'):banner('OP');
+const wide=matchMedia('(min-width:761px) and (min-height:561px)'),logo=()=>$('#logo').textContent=banner(wide.matches?'OPERATOR':'OP');logo();
 let q='',flt='all',detail=null,installed=false,review=false;
 const rowS=s=>`<button class="row" data-open="${s.id}" data-t="${esc(s.title)}" data-c="${s.a}">${sig(s)}<b>${esc(s.title)}</b><span class="bar" style="--c:var(--a-${s.a})">${bar(s.ctx,8)} ${pct(s.ctx)}</span><small>${stat(s)}, ${ago(s.ago)}. ${plug(s.a).name} ${s.p}, ${s.repo}</small></button>`;
 const list=()=>{const r=live().filter(s=>(flt==='all'||s.st===flt)&&(s.title+s.repo).toLowerCase().includes(q.toLowerCase()));return r.map(rowS).join('')||`<div style="text-align:center;padding:24px">${shape('phone')}<p>No sessions match. Clear the search or pick another filter.</p></div>`};
@@ -58,7 +58,8 @@ const S={
   T('presets','Colours',`<h2>Colours</h2><div class="sw">${Object.entries(PRE).map(([n,[a,b]])=>`<button data-pre="${n}" aria-pressed="${L.preset===n}" style="--k:${a};--b:${b}"><i aria-hidden="true">ｦｱｳｴｵｶｷｹ</i>${n}</button>`).join('')}</div>`)+
   T('custom','Your own colours',`<h2>Your own</h2><label class="f">Accent<input type="color" id="c-accent" value="${L.accent}"></label><label class="f">Background<input type="color" id="c-bg" value="${L.bg}"></label><p id="adj" class="warn"></p>`)+
   T('agents','Agent colours','<h2>Agents</h2>'+PLUGINS.map((p,i)=>`<label class="f"><span><span class="sig" style="--c:var(--a-${p.id})">${p.sigil}</span> ${p.name}</span><input type="color" id="a-${p.id}" value="${agentColor(p,i)}"></label>`).join('')+'<button class="btn" id="agreset">Match agents to the accent</button>')+
-  T('fx','Effects',`<h2>Effects</h2>${[['glow','Glow',0,100],['speed','Rain speed',20,220],['density','Rain density',60,160]].map(([k,l,a,b])=>`<label class="f">${l}<input type="range" id="r-${k}" min="${a}" max="${b}" value="${L[k]}"></label>`).join('')}<label class="f">Scanlines<input type="checkbox" id="k-scan" ${L.scan?'checked':''}></label><label class="f">Falling rain<input type="checkbox" id="k-rain" ${L.rain?'checked':''}></label><button class="btn" id="reboot" style="margin-top:12px">Play the start-up again</button>`)}};
+  T('fx','Effects',`<h2>Effects</h2>${[['glow','Glow',0,100],['speed','Rain speed',20,220],['density','Rain density',60,160]].map(([k,l,a,b])=>`<label class="f">${l}<input type="range" id="r-${k}" min="${a}" max="${b}" value="${L[k]}"></label>`).join('')}<label class="f">Scanlines<input type="checkbox" id="k-scan" ${L.scan?'checked':''}></label><label class="f">Falling rain<input type="checkbox" id="k-rain" ${L.rain?'checked':''}></label><button class="btn" id="reboot" style="margin-top:12px">Play the start-up again</button>`)+
+  T('sound','Sound',`<h2>Load sounds</h2><p class="dim">Original sounds made for Operator, not recordings from the film.</p><label class="f">Sound<input type="checkbox" id="k-sound" ${L.sound?'checked':''}></label><label class="f">Volume<input type="range" id="r-volume" min="0" max="100" value="${L.volume}"></label><div class="btns" style="margin-top:12px"><button class="btn" data-snd="boot">Hear start-up</button><button class="btn" data-snd="load">Hear screen load</button><button class="btn" data-snd="settle">Hear settle</button></div>`)}};
 const PART={main:'Conversation',tools:'Tools',files:'Files',agent:'Subagents',skill:'Skills'};
 function one(s){const by=k=>s.t.filter(t=>t[0]===k),li=(k,none)=>by(k).map(t=>`<div class="row"><span class="sig" style="--c:var(--a-${s.a})">${t[3]?'▓':'░'}</span><b>${t[1]}</b><span>${t[2]}</span><small>${t[3]?'Working now':'Last used '+ago(t[4])}</small></div>`).join('')||`<p class="dim">${none}</p>`;
  return `<button class="btn" data-go="sessions" style="margin-bottom:16px">Back to sessions</button><h1 style="font-size:24px;line-height:1.2;margin:0">${sig(s)} ${esc(s.title)}</h1><div class="kv"><span>${stat(s)}</span><span>${plug(s.a).name} ${s.p}</span><span>${s.repo}, ${s.br}</span><span>${s.tok}k tokens</span><span>$${s.cost.toFixed(2)}</span></div>`+
@@ -68,10 +69,10 @@ function one(s){const by=k=>s.t.filter(t=>t[0]===k),li=(k,none)=>by(k).map(t=>`<
 let cur='',fall=null,strip=[],raf=0,last=0;
 function collect(){const seen=$$('[data-t]',scr);strip=seen.map(el=>({el,l:el.dataset.t,c:el.dataset.c||'accent'}));
  $('#stripkeys').innerHTML=strip.map((t,i)=>`<button tabindex="${i?-1:0}" data-s="${i}" aria-label="Go to ${esc(t.l)}" title="${esc(t.l)}"></button>`).join('')}
-function go(id,part){cur=id;sel=null;main.classList.toggle('live',id==='rain');$$('#nav button').forEach(b=>b.dataset.go===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+function go(id,part){if(id!=='rain'){intro=false;mode='monitors'}ro.disconnect();cur=id;sel=null;main.classList.toggle('live',id==='rain');$$('#nav button').forEach(b=>b.dataset.go===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  if(id==='rain')rainScreen();else{scr.innerHTML=S[id]();collect();scr.scrollTop=0}
  $$('.shape',scr).forEach(SH.draw.bind(SH));const h=id==='rain'?'#rain':'#'+id;if(location.hash!==h)history.replaceState(null,'',h);
- if(moving())fall={t:0,part,cols:null};else if(part)flash($('#'+part))}
+ if(moving()){fall={t:0,part,cols:null};SND.play('load',Math.max(0,NAV.findIndex(n=>n[0]===id)))}else if(part)flash($('#'+part))}
 function redraw(){if(cur!=='rain'){const y=scr.scrollTop;scr.innerHTML=S[cur]();collect();scr.scrollTop=y;$$('.shape',scr).forEach(SH.draw.bind(SH))}}
 function flash(el){if(!el)return;el.scrollIntoView({block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');el.addEventListener('animationend',()=>el.classList.remove('flash'),{once:true})}
 const fc=$('#fall');
@@ -89,51 +90,74 @@ $('#stripkeys').addEventListener('pointerover',e=>sHot=+(e.target.dataset.s??-1)
 $('#stripkeys').addEventListener('focusin',e=>sHot=+(e.target.dataset.s??-1));$('#stripkeys').addEventListener('focusout',()=>sHot=-1);
 /* ---- live rain ---- */
 let G=[],sel=null,dk=0,hovering=false;
-const LAY=[['downpour','Downpour'],['monitors','Monitors'],['depth','Depth']];
+const LAY=[['downpour','Downpour'],['monitors','Monitors']];
+// Start-up: Downpour for one cycle (SETTLE seconds), then every session glides into its own monitor.
+const SETTLE=6,GLIDE=1.3;let mode='monitors',intro=false,introT=0,glide=1,screens=1,hidden=0;
 function streamsOf(s){if(s.st==='ended')return[stream({k:'main',l:s.title,still:true,len:.12+s.ctx*.35})];
  const f=m=>Math.max(.3,1-m/70),stale=plug(s.a).state!=='ready';
  const main=stream({k:'main',l:s.title,len:s.ctx,on:s.st==='running',ago:s.ago,sg:plug(s.a).sigil});
  return[main,...s.t.map(t=>stream({k:t[0],l:t[1]+(t[0]==='tools'||t[0]==='files'?' '+t[2]:''),len:.2+Math.min(.35,t[2]/200),on:!!t[3],ago:t[4],ref:t}))].slice(0,8).map(x=>Object.assign(x,{b:f(x.ago),v:stale?0:x.on?15+rnd()*9:1.6+rnd(),stale}))}
 function rainScreen(){const run=live().filter(s=>s.st==='running').length;
- scr.innerHTML=`<div class="rhead"><div><b>${run} running</b> <span class="dim">of ${live().length}</span>, ${today()} tokens today</div><div class="btns" role="group" aria-label="Rain layout">${LAY.map(([k,l])=>`<button class="btn" data-lay="${k}" aria-pressed="${L.layout===k}">${l}</button>`).join('')}</div></div><div id="stage"><canvas aria-hidden="true"></canvas><div id="keys"></div></div><div id="read" aria-live="polite"></div>`;
- G=live().map(s=>({s,st:streamsOf(s)}));layout();readout()}
-function layout(){const st=$('#stage');if(!st)return;const W=st.clientWidth,Hh=st.clientHeight,k=100/L.density,m=L.layout;st.className=m==='monitors'?'mon':'';
- G.forEach(g=>g.a=1);
- if(m==='downpour'){// every session side by side; narrow screens stack into bands
-  let bands=1,cw;const tot=l=>l.reduce((a,g)=>a+g.st.length+1.3,0);const all=tot(G);const cap=W<560?17:24;while((cw=Math.min(cap*k,(W-16)*bands/(all+bands*3)))<10.5*k&&bands<4)bands++;
-  const want=all/bands;let B=[[]],acc=0;G.forEach(g=>{const n=g.st.length+1.3;if(acc+n/2>want&&B.length<bands){B.push([]);acc=0}B.at(-1).push(g);acc+=n});
-  B.forEach((b,i)=>{const w=Math.min(cap*k,(W-12)/tot(b)),gap=((W-12)-w*b.reduce((a,g)=>a+g.st.length,0))/b.length;let x=6+gap/2;const h=Hh/bands;b.forEach(g=>{Object.assign(g,{x,y:i*h+2,cw:w,w:w*g.st.length,h:h-4,foot:22,fx:gap*.8});x+=g.w+gap})})
- }else if(m==='monitors'){// a wall of screens, one per session; running ones are larger
-  const n=G.length,c=W<560?2:Math.min(4,Math.ceil(Math.sqrt(n*W/Hh/1.2))),big=G.filter(g=>g.s.st==='running'),sm=G.filter(g=>g.s.st!=='running');
-  const rowsOf=(l,c)=>{const r=[];for(let i=0;i<l.length;i+=c)r.push(l.slice(i,i+c));return r},R=[...rowsOf(big,c).map(r=>[r,1.7]),...rowsOf(sm,W<560?3:Math.max(c,sm.length)).map(r=>[r,1])],tot=R.reduce((a,r)=>a+r[1],0);let y=8;
-  R.forEach(([r,v])=>{const h=(Hh-8)*v/tot,w=(W-8)/r.length;r.forEach((g,i)=>{const cw=Math.min((W<560?13:26)*k,(w-24)/g.st.length);Object.assign(g,{bx:8+i*w,x:8+i*w+(w-8-cw*g.st.length)/2,y,cw,w:cw*g.st.length,bw:w-8,h:h-8,foot:23})});y+=h})
- }else{// near is busy, far is quiet
-  const tiers=[G.filter(g=>g.s.st==='ended'),G.filter(g=>g.s.st==='idle'),G.filter(g=>g.s.st==='running')];
-  tiers.forEach((t,i)=>{const sc=[.34,.56,1][i],n=t.reduce((a,g)=>a+g.st.length,0),span=[.5,.8,1][i]*W,cw=Math.min(27*k*sc,(span-10)/(n+t.length*[4,2,.9][i])),gap=(span-n*cw)/Math.max(1,t.length);let x=(W-span)/2+gap/2;t.forEach(g=>{const h=Hh*[.42,.68,1][i];Object.assign(g,{x,y:(Hh-h)*.42,cw,w:cw*g.st.length,h,foot:i===2?22:0,a:[.75,.8,1][i],z:i,fx:gap*.8});x+=g.w+gap})});}
- const order=m==='depth'?[...G].sort((a,b)=>a.z-b.z):G;
- $('#keys').innerHTML=order.map((g,i)=>{const mon=m==='monitors',p=mon?0:Math.min(8,g.fx/2||0),x=mon?g.bx:g.x-p,w=mon?g.bw:g.w+2*p;return`<button class="g" tabindex="${i?-1:0}" data-g="${g.s.id}" style="--c:var(--a-${g.s.a});left:${x}px;top:${g.y}px;width:${w}px;height:${g.h}px" aria-label="${esc(g.s.title)}, ${plug(g.s.a).name}, ${g.s.st}, ${pct(g.s.ctx)} of context">${g.foot?`<span aria-hidden="true">${plug(g.s.a).sigil} ${esc(g.s.title)}</span>`:''}</button>`}).join('');mark()}
+ scr.innerHTML=`<div class="rhead"><div><b>${run} running</b> <span class="dim">of ${live().length}</span>, ${today()} tokens today <button id="more" data-go="sessions" hidden></button></div><div class="ctl"><div class="btns" role="group" aria-label="Rain layout">${LAY.map(([k,l])=>`<button class="btn" data-lay="${k}">${l}</button>`).join('')}</div><div class="btns" role="group" aria-label="Preview more monitors">${[1,2,3].map(n=>`<button class="btn" data-scr="${n}" aria-label="${n} monitor${n>1?'s':''}">${n>1?n:'1 screen'}</button>`).join('')}</div></div></div><div class="rbody"><div id="stage"><div id="bezels" aria-hidden="true"></div><canvas aria-hidden="true"></canvas><div id="keys"></div></div><div id="read" aria-live="polite"></div></div>`;
+ G=live().map(s=>({s,st:streamsOf(s)}));layout();readout();ro.disconnect();ro.observe($('#stage'))}
+const ro=new ResizeObserver(()=>{if(cur==='rain')layout()});
+const heavy=g=>g.s.st==='running'?1.8:g.s.st==='idle'?1:.6;
+// The monitors this window stands for. One: the stage itself. More: a scaled preview of a desk.
+function desk(W,H){if(screens===1)return[{x:0,y:0,w:W,h:H}];const c=20,p=8;let S;
+ if(W<560){const top=(H-3*p-2*c)*.54,bot=(H-3*p-2*c)*.46,full=W-2*p;S=screens===2?[[p,p,full,top],[p,2*p+c+top,full,bot]]:[[p,p,full*.68,top],[p,2*p+c+top,full,bot],[2*p+full*.68,p,full*.32-p,top]]}
+ else{const sh=[[1.6,1],[2.3,.86],[.68,1.2]].slice(0,screens),tw=sh.reduce((a,s)=>a+s[0],0),u=Math.min((W-(screens+1)*16)/tw,(H-c-2*p)/Math.max(...sh.map(s=>s[1])));let x=(W-tw*u-(screens-1)*16)/2;S=sh.map(([w,h])=>{const o=[x,(H-c-h*u)/2,w*u,h*u];x+=w*u+16;return o})}
+ return S.map(([x,y,w,h],i)=>{const side=i?0:Math.min(74,w*.17);return{ox:x,oy:y,ow:w,oh:h,side,x:x+side,y,w:w-side,h,mini:true}})}
+// Best grid for a set of sessions in a box: tries every column count, keeps the one whose tiles have the best shape.
+function grid(l,B,mw,mh){if(!l.length)return{cost:0,t:[]};let best={cost:1e9};for(let c=1;c<=l.length;c++){const R=Math.ceil(l.length/c),h=B.h/R,t=[];let cost=0;
+  for(let r=0;r<R;r++){const row=l.slice(r*c,r*c+c),w=B.w/row.length;row.forEach((g,i)=>{t.push({g,x:B.x+i*w,y:B.y+r*h,w,h});cost+=Math.abs(Math.log(w/h/1.15))+(w<mw?4:0)+(h<mh?4:0)})}
+  if(cost<best.cost)best={cost,t}}return best}
+function wall(l,B){const mw=B.mini?46:96,mh=B.mini?40:78;l=[...l].sort((a,b)=>heavy(b)-heavy(a)||a.s.ago-b.s.ago);
+ for(;;){const big=l.filter(g=>heavy(g)>1),sm=l.filter(g=>heavy(g)<=1),nb=big.length,ns=sm.length;let best={cost:1e9};
+  for(const k of ns&&nb?[1.4,2,2.8,4]:[1]){const f=ns&&nb?nb*k/(nb*k+ns):nb?1:0;for(const v of[0,1]){const a=v?{...B,h:B.h*f}:{...B,w:B.w*f},b=v?{...B,y:B.y+B.h*f,h:B.h*(1-f)}:{...B,x:B.x+B.w*f,w:B.w*(1-f)};const p=grid(big,a,mw,mh),q=grid(sm,b,mw,mh),cost=p.cost*1.6+q.cost;if(cost<best.cost)best={cost,t:[...p.t,...q.t]}}}
+  if(l.length<2||!best.t.some(t=>t.w<mw||t.h<mh))return best.t;l.pop()}}
+function monitors(l,B){const m=B.mini?2:4,foot=B.mini?16:innerWidth>=2200?26:23;wall(l,{...B,x:B.x+m,y:B.y+m,w:B.w-2*m,h:B.h-2*m}).forEach(({g,x,y,w,h})=>{const n=g.st.length,cw=Math.min((w-2*m-12)/n,Math.max(B.mini?6:11,Math.min(46,h/11)))*Math.min(1,100/L.density+.15);
+ g.to={x:x+(w-cw*n)/2,y:y+m,cw,h:h-2*m,foot};g.box={x:x+m,y:y+m,w:w-2*m,h:h-2*m};g.show=true})}
+function downpour(l,B){const k=100/L.density,W=B.w,cap=(B.mini?12:W<560?17:Math.max(24,Math.min(46,W/52)))*k,min=(B.mini?6:10.5)*k,foot=B.mini?16:22,tot=l=>l.reduce((a,g)=>a+g.st.length+1.3,0),all=tot(l);let bands=1;
+ while(Math.min(cap,(W-16)*bands/(all+bands*3))<min&&bands<4)bands++;const b=[[]];let acc=0;l.forEach(g=>{const n=g.st.length+1.3;if(acc+n/2>all/bands&&b.length<bands){b.push([]);acc=0}b.at(-1).push(g);acc+=n});
+ b.forEach((r,i)=>{const w=Math.min(cap,(W-12)/tot(r)),gap=(W-12-w*r.reduce((a,g)=>a+g.st.length,0))/r.length,h=B.h/b.length;let x=B.x+6+gap/2;r.forEach(g=>{const gw=w*g.st.length,p=Math.min(8,gap*.4);g.to={x,y:B.y+i*h+2,cw:w,h:h-4,foot};g.box={x:x-p,y:B.y+i*h+2,w:gw+2*p,h:h-4};g.show=true;x+=gw+gap})})}
+function layout(move){const st=$('#stage');if(!st)return;const D=desk(st.clientWidth,st.clientHeight);G.forEach(g=>{g.from=g.cur;g.show=false});
+ const area=D.map(d=>d.w*d.h),load=D.map(()=>0),on=D.map(()=>[]);// share sessions out by monitor size; none shows twice
+ [...G].sort((a,b)=>heavy(b)-heavy(a)).forEach(g=>{let b=0;D.forEach((_,i)=>{if((load[i]+heavy(g))/area[i]<(load[b]+heavy(g))/area[b])b=i});load[b]+=heavy(g);on[b].push(g)});
+ D.forEach((d,i)=>{if(on[i].length)(mode==='monitors'?monitors:downpour)(G.filter(g=>on[i].includes(g)),d)});
+ hidden=G.filter(g=>!g.show).length;const mo=$('#more');mo.hidden=!hidden;mo.textContent=`+${hidden} more`;
+ glide=move&&moving()?0:1;st.className=(mode==='monitors'?'mon':'')+(D.length>1?' mini':'')+(glide<1?' gliding':'');
+ G.forEach(g=>{if(g.show&&(glide===1||!g.from))g.cur={...g.to}});
+ $('#bezels').innerHTML=D.length<2?'':D.map((d,i)=>`<div class="bz" style="left:${d.ox}px;top:${d.oy}px;width:${d.ow}px;height:${d.oh}px">${d.side?`<div style="width:${d.side}px">${NAV.map((n,i)=>`<i${i?'':' class="on"'}>${n[2]}</i>`).join('')}</div>`:''}<p>${i?`Monitor ${i+1}`:'Main window'}</p></div>`).join('');
+ $('#keys').innerHTML=G.filter(g=>g.show).map((g,i)=>`<button class="g" tabindex="${i?-1:0}" data-g="${g.s.id}" style="--c:var(--a-${g.s.a});left:${g.box.x}px;top:${g.box.y}px;width:${g.box.w}px;height:${g.box.h}px" aria-label="${esc(g.s.title)}, ${plug(g.s.a).name}, ${g.s.st}, ${pct(g.s.ctx)} of context"><span aria-hidden="true">${plug(g.s.a).sigil} ${esc(g.s.title)}</span></button>`).join('');
+ $$('[data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay===mode));$$('[data-scr]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.scr===screens));mark()}
+function setMode(m){intro=false;if(m===mode)return;mode=m;layout(true);readout();if(m==='monitors'&&moving())SND.play('settle',G.length)}
+function muteUI(){const b=$('#mute');b.textContent=L.sound?'Sound on':'Sound off';b.setAttribute('aria-pressed',L.sound);b.setAttribute('aria-label','Sound')}
 const mark=()=>$$('.g').forEach(b=>b.classList.toggle('on',b.dataset.g===sel?.id));
 function pick(id,i=0){if(sel?.id!==id)dk=moving()?0:1;sel=id?{id,i}:null;mark();readout()}
-function readout(){const r=$('#read');if(!r)return;if(!sel){r.innerHTML=`<p><b>Each group is one session, each stream one thing it is doing.</b></p><p class="dim">Fast means working now. A longer first stream means more context used. Touch or point at a group to decode it.</p>`;return}
+function readout(){const r=$('#read');if(!r)return;if(!sel){r.innerHTML=screens>1?`<p><b>A preview of ${screens} monitors.</b></p><p class="dim">The main window keeps the sidebar. Every other monitor is a full wall of sessions, shared out by monitor size. No session shows twice.</p>`:`<p><b>Each group is one session, each stream one thing it is doing.</b></p><p class="dim">Fast means working now. A longer first stream means more context used. Touch or point at a group to decode it.${intro?' <span class="soon">Settling into monitors shortly.</span>':''}</p>`;return}
  const g=G.find(g=>g.s.id===sel.id),s=g.s;r.innerHTML=`<div class="top">${sig(s)}<b style="flex:1">${esc(s.title)}</b><button class="btn" data-open="${s.id}">Open</button></div><p class="dim" style="font-size:14px">${stat(s)}, ${plug(s.a).name} ${s.p}, ${s.repo}. <span class="bar" style="--c:var(--a-${s.a})">${bar(s.ctx,8)} ${pct(s.ctx)}</span></p><div class="btns">${g.st.map((x,i)=>`<button class="btn" data-open="${s.id}" data-part="${x.k}" ${i===sel.i?'aria-pressed="true"':''}>${x.k==='main'?'conversation':esc(x.l)}</button>`).join('')}</div>`}
-function drawLive(dt){const cv=$('#stage canvas');if(!cv)return;const[c]=fit(cv),now=performance.now()/1e3;if(sel)dk=Math.min(1,dk+dt*2.2);
- const o=L.layout==='depth'?[...G].sort((a,b)=>a.z-b.z):G;
- for(const g of o){const me=sel?.id===g.s.id,ch=g.cw*1.16,rows=Math.max(3,Math.floor((g.h-g.foot-2)/ch)),dim=(sel&&!me?.4:1)*g.a;
-  const sway=L.layout==='depth'&&moving()&&!sel?Math.sin(now*.35)*[9,4,0][g.z]:0;
-  g.st.forEach((s,i)=>{const hot=me&&i===sel.i;column(c,s,g.x+i*g.cw+sway,g.y+2,Math.min(110,rows),g.cw,ch,g.s.a,moving()?dt*L.speed/100:0,dim,me?s.l:'',me?Math.max(.01,dk):0);
-   if(s.sg&&!me)put(c,ASC(s.sg),'head',g.x+i*g.cw+sway,g.y+2,g.cw,ch,dim)})}}
+function drawLive(dt){const cv=$('#stage canvas');if(!cv)return;const[c]=fit(cv);if(sel)dk=Math.min(1,dk+dt*2.2);
+ if(intro&&!fall&&!sel&&(introT+=dt)>SETTLE)setMode('monitors');
+ if(glide<1&&(glide=Math.min(1,glide+dt/GLIDE))===1)$('#stage').classList.remove('gliding');
+ G.forEach((g,n)=>{if(!g.show)return;if(g.from&&glide<1){const t=Math.max(0,Math.min(1,(glide*1.5-n/G.length*.5))),e=t<.5?4*t**3:1-(2-2*t)**3/2;g.cur={};for(const k in g.to)g.cur[k]=g.from[k]+(g.to[k]-g.from[k])*e}else g.cur={...g.to};
+  const p=g.cur,me=sel?.id===g.s.id,ch=p.cw*1.16,rows=Math.max(2,Math.min(150,Math.floor((p.h-p.foot-2)/ch))),dim=sel&&!me?.4:1;
+  g.st.forEach((s,i)=>{column(c,s,p.x+i*p.cw,p.y+2,rows,p.cw,ch,g.s.a,moving()?dt*L.speed/100:0,dim,me?s.l:'',me?Math.max(.01,dk):0);
+   if(s.sg&&!me)put(c,ASC(s.sg),'head',p.x+i*p.cw,p.y+2,p.cw,ch,dim)})})}
 // the sample sessions keep working: streams wake up and settle down
 setInterval(()=>{if(document.hidden||cur!=='rain'||sel)return;const run=G.filter(g=>g.s.st==='running'&&plug(g.s.a).state==='ready');if(!run.length)return;const g=run[Math.floor(rnd()*run.length)],s=g.st[1+Math.floor(rnd()*(g.st.length-1))];if(!s?.ref)return;s.on=!s.on;s.ref[3]=+s.on;s.v=s.on?15+rnd()*9:2;s.b=s.on?1:.7;if(s.on){s.ref[2]++;if(s.k==='tools'||s.k==='files')s.l=s.ref[1]+' '+s.ref[2]}},1600);
 /* ---- events ---- */
 let touch=false;addEventListener('pointerdown',e=>touch=e.pointerType!=='mouse',true);
 scr.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest('.g');if(b){const g=G.find(g=>g.s.id===b.dataset.g),i=at(g,e);if(sel?.id!==g.s.id||sel.i!==i){pick(g.s.id,i);hovering=true}}else if(hovering&&e.target.closest('#stage')){hovering=false;pick(null)}});
-const at=(g,e)=>Math.max(0,Math.min(g.st.length-1,Math.floor((e.clientX-$('#stage').getBoundingClientRect().left-g.x)/g.cw)));
+const at=(g,e)=>Math.max(0,Math.min(g.st.length-1,Math.floor((e.clientX-$('#stage').getBoundingClientRect().left-g.to.x)/g.to.cw)));
 scr.addEventListener('focusin',e=>{const b=e.target.closest('.g');if(b&&!touch&&b.matches(':focus-visible'))pick(b.dataset.g)});
 const open=(id,part='')=>{detail=id;go('sessions',part?'d-'+part:'')};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.closest('#stage'))pick(null);return}const d=b.dataset;
  if(d.go){detail=null;go(d.go)}else if(d.g){const g=G.find(g=>g.s.id===d.g),i=e.detail?at(g,e):0;if(touch&&e.detail&&!(sel?.id===d.g&&sel.i===i))pick(d.g,i);else open(d.g,g.st[i].k)}
  else if(d.open)open(d.open,d.part);else if(d.s)flash(strip[d.s].el);
- else if(d.lay){L.layout=d.lay;sel=null;applyLook();$$('[data-lay]').forEach(x=>x.setAttribute('aria-pressed',x===b));layout();readout()}
+ else if(d.lay){sel=null;setMode(d.lay);readout()}
+ else if(d.scr){sel=null;screens=+d.scr;layout(true);readout()}
+ else if(d.snd){L.sound=true;const k=$('#k-sound');if(k)k.checked=true;muteUI();SND.play(d.snd,d.snd==='load'?6:9)}
+ else if(b.id==='mute'){L.sound=!L.sound;if(!L.sound)SND.stop();muteUI();applyLook();const k=$('#k-sound');if(k)k.checked=L.sound}
  else if(d.flt){flt=d.flt;redraw()}
  else if(d.plug){const p=plug(d.plug);p.on=!p.on;redraw()}else if(d.retry){plug(d.retry).state='ready';plug(d.retry).note='Reads its session files';redraw()}
  else if(d.pre){L.preset=d.pre;[L.accent,L.bg]=PRE[d.pre];L.agent={};applyLook();redraw()}
@@ -144,10 +168,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){
 function ask(){const s=SESSIONS.find(s=>s.id===detail),run=s.st==='running';$('#dlg').innerHTML=`<h2>${run?'This session is still running':'Archive this session?'}</h2>${shape('pills',38,18)}<p>${run?'Archive it once it has ended.':'It leaves the list. Its files stay on disk.'}</p><div class="btns">${run?'<button class="btn" id="no">Close</button>':'<button class="btn" id="no">Cancel</button><button class="btn" id="yes">Archive</button>'}</div>`;$('#dlg').showModal();$$('.shape',$('#dlg')).forEach(SH.draw.bind(SH))}
 document.addEventListener('input',e=>{const t=e.target,i=t.id;if(i==='q'){q=t.value;$('#list').innerHTML=list();collect();return}
  if(i.startsWith('c-')){L[i.slice(2)]=t.value;L.preset='Custom';$$('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',false))}else if(i.startsWith('a-'))L.agent[i.slice(2)]=t.value;else if(i.startsWith('r-'))L[i.slice(2)]=+t.value;else if(i.startsWith('k-'))L[i.slice(2)]=t.checked;else return;
- applyLook();if($('#adj'))$('#adj').textContent=adjusted?'Text uses a lighter or darker shade of this accent so it stays readable.':''});
-document.addEventListener('keydown',e=>{if(!$('#boot').classList.contains('off')){endBoot();return}if(e.key==='Escape'){if(fall)fall.t=2000;else if(sel)pick(null)}
+ applyLook();SND.vol();if(!L.sound)SND.stop();muteUI();if($('#adj'))$('#adj').textContent=adjusted?'Text uses a lighter or darker shade of this accent so it stays readable.':''});
+document.addEventListener('keydown',e=>{if(!$('#boot').classList.contains('off')){if(e.target.id!=='quiet'&&!['Tab','Shift'].includes(e.key))bootTap();return}if(e.key==='Escape'){if(fall)fall.t=2000;else if(sel)pick(null);else if(intro)setMode('monitors')}
  const k={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key],b=document.activeElement;if(k&&b.matches?.('.g,#stripkeys button')){e.preventDefault();const l=[...b.parentNode.children],n=l[(l.indexOf(b)+k+l.length)%l.length];b.tabIndex=-1;n.tabIndex=0;n.focus()}});
-addEventListener('resize',()=>{$('#logo').textContent=innerWidth>760?banner('OPERATOR'):banner('OP');if(cur==='rain')layout()});
+wide.addEventListener('change',logo);
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h)&&h!==cur){detail=null;go(h)}});
 /* ---- one frame loop ---- */
 let ft=0,sh=0;
@@ -155,9 +179,11 @@ function frame(t){raf=requestAnimationFrame(frame);if(t-ft<31)return;const dt=Ma
  const b=!$('#boot').classList.contains('off');if(!b){if(cur==='rain')drawLive(dt);else drawStrip(dt);if(fall)drawFall(dt)}
  if(!still.matches&&t-sh>80&&(!fall||b)){sh=t;SH.t=t/1000;$$(b?'#boot .shape':'dialog[open] .shape,#screen .shape').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)SH.draw(e)})}}
 let bt=0;
-function endBoot(){clearInterval(bt);if($('#boot').classList.contains('off'))return;$('#boot').classList.add('off');const h=location.hash.slice(1);go(NAV.some(n=>n[0]===h)&&!cur?h:'rain')}
-function boot(){if(still.matches){endBoot();return}$('#boot').classList.remove('off');const l=['OPERATOR 0.1 prototype','',...PLUGINS.map(p=>`plugin ${p.name.padEnd(8,'.')} ${p.state==='ready'?'ok':'stale'}`),`sessions ....... ${live().length} found`,'opening the rain'];let i=0;$('#bootlog').textContent='';clearInterval(bt);bt=setInterval(()=>{$('#bootlog').textContent=l.slice(0,++i).join('\n')+' █';if(i>l.length+1)endBoot()},210)}
-$('#boot').addEventListener('click',endBoot);
+function endBoot(){clearInterval(bt);if($('#boot').classList.contains('off'))return;$('#boot').classList.add('off');const h=location.hash.slice(1),to=NAV.some(n=>n[0]===h)&&!cur?h:'rain';intro=to==='rain'&&moving();introT=0;mode=intro?'downpour':'monitors';go(to)}
+function boot(){if(still.matches){endBoot();return}$('#boot').classList.remove('off');$('#boot').classList.add('running');SND.play('boot');const l=['OPERATOR 0.1 prototype','',...PLUGINS.map(p=>`plugin ${p.name.padEnd(8,'.')} ${p.state==='ready'?'ok':'stale'}`),`sessions ....... ${live().length} found`,'opening the rain'];let i=0;$('#bootlog').textContent='';clearInterval(bt);bt=setInterval(()=>{$('#bootlog').textContent=l.slice(0,++i).join('\n')+' █';if(i>l.length+1)endBoot()},210)}
+// a browser only allows sound after a tap, so the prototype waits for one; the desktop app would not
+let gated=true;const bootTap=()=>{if(gated){gated=false;boot()}else endBoot()};
+$('#boot').addEventListener('click',e=>{if(e.target.id==='quiet'){L.sound=false;applyLook();muteUI()}bootTap()});
 $('#bootname').textContent=banner('OPERATOR');applyLook();
 document.fonts?.load('21px DotGothic16',KANA).then(()=>applyLook()).catch(()=>{});document.fonts?.load('700 19px "JetBrains Mono"').then(()=>applyLook()).catch(()=>{});
-boot();frame(0);
+muteUI();if(still.matches)boot();else $('#bootlog').textContent='OPERATOR 0.1 prototype\n\nTap or press a key to start.\nIt has sound.';frame(0);

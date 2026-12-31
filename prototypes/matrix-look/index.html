@@ -3,7 +3,7 @@
      streams be laid out? Three layouts of the RAIN screen (Downpour, Monitors, Depth). Sample data only. -->
 <html lang="en"><head><meta charset="utf-8">
 <title>Operator prototype</title>
-<meta name="claude:search" content="Interactive prototype of Operator, a desktop monitor for coding-agent workload with a falling-code look. Each agent session is a group of character streams; tap one to decode it. Includes sessions, tokens, activity, skills, plugins and adjustable colours, with ASCII renders and sample data.">
+<meta name="claude:search" content="Interactive prototype of Operator, a desktop monitor for coding-agent workload with a falling-code look. Each agent session is a group of character streams; tap one to decode it. Includes sessions, tokens, activity, skills, plugins and adjustable colours, with ASCII renders, load sounds and sample data.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -11,6 +11,7 @@
 <aside>
   <button class="brand" data-go="rain" aria-label="Operator, go to rain"><pre aria-hidden="true" id="logo"></pre></button>
   <nav aria-label="Screens" id="nav"></nav>
+  <button id="mute" aria-pressed="true"></button>
   <p class="proto">Prototype. Sample data.</p>
 </aside>
 <main id="main">
@@ -20,9 +21,10 @@
 </main>
 <div id="scan" aria-hidden="true"></div>
 <dialog id="dlg"></dialog>
-<div id="boot"><div><pre class="shape" data-shape="phone" data-c="46" data-r="20" aria-hidden="true"></pre><pre id="bootname" class="banner" aria-hidden="true"></pre><pre id="bootlog"></pre></div></div>
+<div id="boot"><div><pre class="shape" data-shape="phone" data-c="46" data-r="20" aria-hidden="true"></pre><pre id="bootname" class="banner" aria-hidden="true"></pre><pre id="bootlog"></pre><button class="btn" id="quiet">Start without sound</button></div></div>
 <script src="data.js"></script>
 <script src="ascii.js"></script>
 <script src="rain.js"></script>
+<script src="sound.js"></script>
 <script src="app.js"></script>
 </body></html>
