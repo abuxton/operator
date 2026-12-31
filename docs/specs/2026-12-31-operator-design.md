@@ -452,12 +452,12 @@ Each piece is a `.txt` file in `src/ascii/art/`, at most 80 columns by 16 rows, 
 
 ### 5.4 Colour
 
-The colours are adjustable, because not everyone loves electric green **[adam]**. Settings → Appearance has:
+The colours are adjustable, because not everyone loves electric green **[adam]**. adam likes how the prototype's colour settings work **[adam]**, so this section follows them. Settings → Appearance has:
 
-- **Presets:** Phosphor (green, the default), Amber, Ice (cyan), Ultraviolet, Ember (red), Bone (near-white).
-- **Custom:** pick any accent and any background. One function derives every other colour from those two.
-- **Per agent:** agents get shades either side of the chosen accent, so every preset hangs together. Red is skipped, because it means an error. Each can be overridden.
-- **Effects:** glow 0 to 100, scanlines on or off, rain speed and density, rain off.
+- **Presets:** Phosphor (green, the default), Amber, Ice (cyan), Ultraviolet, Ember (red), Bone (near-white). Picking one sets the accent and background and clears any agent colours you chose.
+- **Custom:** pick any accent and any background. The preset then shows as Custom, and agent colours you chose stay. One function derives every other colour from those two. A light background gives dark text and turns the glow off.
+- **Per agent:** the first agent takes the accent itself, and the others take shades either side of it, so they follow when the accent changes. Those shades skip red, because it means an error. Each agent can be given its own colour, and MATCH AGENTS TO THE ACCENT clears those choices.
+- **Effects:** glow, rain speed and rain density as sliders, scanlines on or off, falling rain on or off, and a button that plays the start-up again.
 
 Changes apply live, without a restart. Text always meets 4.5:1 contrast with its background: if the chosen accent would fail, text uses an adjusted shade and the settings page says so. Errors and warnings keep their own colours, chosen to differ from the accent, and always have a word or symbol as well.
 

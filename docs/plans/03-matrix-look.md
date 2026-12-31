@@ -20,10 +20,14 @@ The live workload screen (05). Shorthand (13). Sound (16).
 
 **Build**
 - `derivePalette(input: { accent: string; background: string }): { tokens: Record<Token, string>; adjusted: boolean }`. Tokens: `bg`, `panel`, `panel-hover`, `border`, `text`, `text-dim`, `accent`, `accent-text`, `rain-head`, `rain`, `rain-dim`, `error`, `warning`, `ok`. They are applied as `--op-<token>` on the root element.
-- `agentColor(accent: string, background: string, index: number): string`: shades either side of the accent, never within 20° of red, at least 3:1 against `bg`. An agent's `index` is the order it was first seen, kept in settings, so adding one doesn't recolour the others.
+- `agentColor(accent: string, background: string, index: number): string`: index 0 is the accent itself, even when that is red. Others are hue shifts either side of it (+42° and -48° for indexes 1 and 2, as in the prototype), never within 20° of red. A near-grey accent such as Bone has no useful hue, so the others get a blue-green and an amber instead. At least 3:1 against `bg` in the rain, and 4.5:1 where the colour is used for text. An agent's `index` is the order it was first seen, kept in settings, so adding one doesn't recolour the others.
 - `contrast(a: string, b: string): number`, the WCAG formula.
 - Presets (accent on background): Phosphor `#00ff41` on `#030a05`, Amber `#ffb000` on `#0c0700`, Ice `#5ce1ff` on `#02080c`, Ultraviolet `#b48cff` on `#07040e`, Ember `#ff5a4d` on `#0d0303`, Bone `#e8e6df` on `#0a0a0a`.
-- Settings from spec section 5.4: preset, custom accent and background, per-agent colour, glow, scanlines, rain speed and density, rain on or off. Changes preview live. A RESET button restores the preset.
+- Settings from spec section 5.4: preset, custom accent and background, per-agent colour, glow, scanlines, rain speed and density, rain on or off. Changes preview live.
+- Match the prototype (`prototypes/matrix-look/app.js` on branch `claude/project-thread-kgiv1c`): a preset sets accent and background and clears per-agent colours. Changing accent or background sets the preset to `Custom` and keeps per-agent colours. MATCH AGENTS TO THE ACCENT clears them. Agents without their own colour follow the accent.
+- Ranges and defaults: glow 0 to 100 (60), rain speed 20 to 220% (100), rain density 60 to 160% (100), scanlines on, falling rain on. A light background forces glow to 0 without changing the saved value.
+- When `adjusted` is true, show "Text uses a lighter or darker shade of this accent so it stays readable." under the pickers.
+- PLAY THE START-UP AGAIN replays the boot from job 3.4 once that exists.
 - A lint rule that refuses hex and `rgb()` colours in `src/**/*.{ts,tsx,css}` outside `src/theme/`.
 
 **Tests**
@@ -32,6 +36,8 @@ The live workload screen (05). Shorthand (13). Sound (16).
 - A white background gives dark text at 4.5:1 or better.
 - `error` and `accent` differ for Ember.
 - `agentColor` for indexes 0 to 5 gives six different colours in every preset, including Ember and Bone.
+- `agentColor(accent, bg, 0)` is the accent for every preset.
+- Picking a preset clears per-agent colours. Changing the accent keeps them and moves every other agent's colour.
 - An invalid saved colour falls back to Phosphor.
 
 **Done when:** all presets and one custom pair recolour the whole window without a restart.
