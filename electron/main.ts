@@ -30,11 +30,12 @@ async function start(): Promise<void> {
   handle('settings.set', z.tuple([settingsPatch]), async (patch) => {
     const next = await settings.set(patch)
     win?.webContents.setZoomFactor(next.scale)
+    win?.setBackgroundColor(next.background)
     return next
   })
 
   const open = () => {
-    win = createWindow(() => settings.get().scale)
+    win = createWindow(settings.get)
     win.on('closed', () => { win = null })
   }
   installMenu()

@@ -77,7 +77,7 @@ export const presetOf = ({ accent, background }: Pick<Settings, 'accent' | 'back
 export const pickPreset = (name: PresetName): SettingsPatch => ({ ...PRESETS[name], agentColors: {} })
 
 /** An agent's own colour if it was given one, otherwise its shade of the accent. */
-export function colorOfAgent(settings: Settings, id: string): string {
+export function colorOfAgent(settings: Pick<Settings, 'accent' | 'background' | 'agentColors' | 'agentOrder'>, id: string): string {
   const seen = settings.agentOrder.indexOf(id)
   return settings.agentColors[id]
     ?? agentColor(settings.accent, settings.background, seen < 0 ? settings.agentOrder.length : seen)
