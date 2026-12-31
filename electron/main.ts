@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { settingsPatch } from '../core/settings'
 import { handle } from './ipc'
 import { installMenu } from './menu'
+import { setUpPlugins } from './plugin-setup'
 import { isAllowedExternal } from './security'
 import { openSettings } from './settings-store'
 import { createWindow } from './window'
@@ -15,7 +16,17 @@ const none = z.tuple([])
 
 async function start(): Promise<void> {
   await app.whenReady()
-  const settings = await openSettings(path.join(app.getPath('userData'), 'settings.json'))
+  const userData = app.getPath('userData')
+  const settings = await openSettings(path.join(userData, 'settings.json'))
+  const plugins = await setUpPlugins(userData, () => win)
+
+  // The order decides each agent's shade, so a new agent goes last.
+  const { agentOrder } = settings.get()
+  const unseen = plugins.agents.filter((id) => !agentOrder.includes(id))
+  if (unseen.length) {
+    await settings.set({ agentOrder: [...agentOrder, ...unseen] })
+      .catch((error) => console.error('Could not remember the new agents:', error))
+  }
 
   handle('app.platform', none, () => process.platform)
   handle('app.version', none, () => app.getVersion())
@@ -40,6 +51,7 @@ async function start(): Promise<void> {
   }
   installMenu()
   open()
+  plugins.start()
   app.on('activate', () => { if (!win) open() })
 }
 

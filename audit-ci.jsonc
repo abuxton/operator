@@ -2,5 +2,10 @@
   "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
   // High and critical advisories fail the build. Allowlist one only with a reason.
   "high": true,
-  "allowlist": []
+  "allowlist": [
+    // tar only runs while electron-builder packages the app (`npm ls tar --omit=dev` is empty), and
+    // electron-builder 26 still pins 7.x. gridwatch allows it for the same reason. The advisories come
+    // without a dependency path, so only the module name works here. Remove once electron-builder moves on.
+    "tar"
+  ]
 }

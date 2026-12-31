@@ -6,13 +6,13 @@ import { _electron, test as base, type ElectronApplication, type Page } from '@p
 interface Launched { app: ElectronApplication; page: Page }
 
 /** `launch()` starts the built app and skips the start-up, unless asked to play it. Each test gets its own empty settings folder, kept between launches. */
-export const test = base.extend<{ launch: (options?: { boot?: boolean }) => Promise<Launched> }>({
+export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Record<string, string> }) => Promise<Launched> }>({
   // eslint-disable-next-line no-empty-pattern
   launch: async ({}, use) => {
     const userData = await mkdtemp(path.join(tmpdir(), 'operator-e2e-'))
     const apps: ElectronApplication[] = []
-    await use(async ({ boot = false } = {}) => {
-      const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`] })
+    await use(async ({ boot = false, env = {} } = {}) => {
+      const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...env } })
       apps.push(app)
       const page = await app.firstWindow()
       await page.getByRole('navigation').waitFor()

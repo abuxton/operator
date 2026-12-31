@@ -1,0 +1,35 @@
+.agent, .line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: var(--op-row); }
+.agent h2 { flex: 1; margin: 0; font-size: 18px; }
+.platform { padding: 8px 0 12px; border-top: 1px solid var(--op-border); }
+.platformName { flex: 1 1 10em; font-weight: 700; }
+
+.state { color: var(--op-text-dim); }
+.state[data-state='ready'] { color: var(--op-ok); }
+.state[data-state='stale'], .reason[data-state='stale'] { color: var(--op-warning); }
+.state[data-state='failed'], .reason[data-state='failed'], .problem { color: var(--op-error); }
+.facts { color: var(--op-text-dim); }
+.reason { overflow-wrap: anywhere; }
+.problem { margin: 12px 0; }
+
+.switch, .action {
+  min-width: 64px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--op-text-dim);
+  color: var(--op-accent-text);
+}
+.switch[aria-checked='true'] { border-color: var(--op-accent); background: var(--op-accent); color: var(--op-on-accent); font-weight: 700; }
+.switch[aria-checked='false']:hover, .action:hover:enabled { background: var(--op-panel-hover); }
+.action:disabled { color: var(--op-text-dim); cursor: default; }
+
+.platform details, .notes details { margin-top: 8px; }
+.platform summary, .notes summary { width: fit-content; min-height: 28px; color: var(--op-accent-text); cursor: pointer; }
+.notes { padding-top: 4px; border-top: 1px solid var(--op-border); }
+.notes ul, .refused { margin: 4px 0; padding-left: 20px; overflow-wrap: anywhere; }
+
+.setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 0 8px 18px; }
+.setting > div:first-child { flex: 1 1 14em; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.controls input { width: 220px; min-height: 36px; padding: 0 10px; border: 1px solid var(--op-text-dim); background: var(--op-panel); color: var(--op-text); }
+.path { overflow-wrap: anywhere; }
+.log { max-height: 240px; margin: 4px 0; padding: 10px; overflow: auto; background: var(--op-panel); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }

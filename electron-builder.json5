@@ -1,0 +1,10 @@
+// Enough for `npx electron-builder --dir`. Installers, icons and signing come with ticket 10.
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  "appId": "com.abuxton.operator",
+  "productName": "Operator",
+  "asar": true,
+  "directories": { "output": "release/${version}" },
+  // Vite bundles every dependency, so none need shipping.
+  "files": ["dist", "dist-electron", "!node_modules/**"]
+}
