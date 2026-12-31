@@ -1,0 +1,48 @@
+# 13: Stream shorthand
+
+**Needs:** 05. A nice-to-have. **Spec:** section 5.2 (shorthand).
+
+## Outcome
+
+Someone who knows the code can read what a stream is from its characters. To everyone else it is just rain.
+
+## Approach
+
+All characters already come from `glyphsFor(target, row)`, so this replaces one function. The code has to be learnable, so it is short, always in the same order, and written once in a table that also produces the in-app key.
+
+A starting proposal, for adam to change. Reading down from the head of a stream:
+
+| Position | Says | Example |
+|---|---|---|
+| 1 | Agent: its sigil | `C` |
+| 2 | Platform: `>` CLI, `□` desktop, `°` cloud, `¦` IDE | `>` |
+| 3 | Kind: `ﾂ` coding, `ﾘ` research, `ﾚ` review | `ﾂ` |
+| 4 | Context used, in tenths | `6` |
+| 5 to 7 | First three letters of the project, as katakana | `ｵﾍﾟ` |
+| 8 | Always `:`, the end of the code | `:` |
+
+Ordinary rain characters follow. The code repeats every 16 rows.
+
+## Out of scope
+
+Codes for anything except sessions. Custom codes.
+
+## Task 13.1: Agree the code (person)
+
+Change the table above until it feels right. The characters are the fun part.
+
+## Job 13.2: Write it into the rain
+
+**Files:** `core/shorthand.ts` and test, `src/rain/glyphs.ts`, `src/ascii/Key.tsx`
+
+**Build**
+- `encode(session: Session, agentSigil: string): string` and `decode(code: string): Partial<…> | null`, both from one table.
+- Letters to katakana by a fixed table of 26. Digits stay digits. Other scripts use a stable hash to three characters.
+- `?` on the RAIN screen shows the key. A setting turns shorthand off.
+
+**Tests**
+- `decode(encode(s))` gives back agent, surface, kind and tenth for every demo session.
+- 100% of the context shows `9`. Unknown shows `-`.
+- Every character is in the bundled font.
+
+**Done when:** a person using the key can name three streams correctly.

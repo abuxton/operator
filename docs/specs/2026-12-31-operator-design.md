@@ -1,0 +1,368 @@
+# Operator design spec
+
+Status: draft for adam's review, 2026-12-31. Reference: the `develop` branch of `abuxton/gridwatch` at `f13fded` (v0.42.0).
+
+Statements marked **[adam]** were asked for. Statements marked **[call]** are design choices made while writing this, open to change at review.
+
+## 1. Intent
+
+Operator is a fun desktop app for monitoring agent workload **[adam]**. It shows which coding agents are running, what they are working on, and what they cost, across every agent and platform a person uses.
+
+It keeps what worked in gridwatch and changes two things **[adam]**:
+
+1. **Theme.** The look is The Matrix, leaning hard into its 2000-era aesthetic. Each screen loads as tumbling characters, and there are ASCII renders throughout.
+2. **Plugins.** Each agent is a plugin. Each platform an agent runs on (CLI, desktop, cloud) can be a plugin.
+
+### Why plugins
+
+gridwatch's `develop` branch is 6,589 added lines across 76 files ahead of `main` in `src/` and `electron/`, much of it to support Claude. `electron/main.ts` is 3,693 lines and holds all IPC and most Copilot logic. The session type hard-codes `source: 'copilot' | 'claude'`, and the source filter, the settings, the preload bridge and most pages know both names. A third agent would touch all of it again.
+
+**The test of success:** adding an agent means adding one folder under `plugins/`. No file in the core, the main process or the UI changes, and none of them contains an agent's name. An automated test enforces this (section 4.7).
+
+### Goals
+
+- See all agent work, across agents and platforms, in one live view.
+- Add an agent or platform without touching the core.
+- One broken plugin never takes down the app or hides other plugins' data.
+- A look people want to leave open on a second monitor, in a colour they like **[adam]**.
+
+### What comes over from gridwatch
+
+adam: "We also don't need everything gridwatch does." This split is a proposal **[call]**. The rule used: v1 keeps what shows or tidies agent work, and leaves out what configures agents.
+
+| Keep in v1 | Later | Drop |
+|---|---|---|
+| Sessions list, detail, search and filters | Skills, MCP servers and agent definitions, as one read-only screen | Light-cycle race |
+| Live status, tokens, context use, compactions, cost | Insights (AI feedback on prompts) | Skill editing, import and export |
+| Subagents and files changed | Transfer between sessions | Skills graph and orchestrator builder |
+| Activity heatmap | Auto-tag rules by folder | LSP servers |
+| Tags, notes, pins, rename | Recorded desktop messages and the `gridwatch-claude` command | Switching MCP servers and skills on or off |
+| Archive, delete, show in folder | Importing gridwatch's tags and notes | Starting MCP servers to list their tools |
+| UI scale, density, update check | | Trusted-folder management, rewind snapshots |
+
+### Non-goals
+
+- Starting, stopping or steering agents. Operator observes. The only changes it makes to an agent's files are archive and delete.
+- Sync between machines, accounts, or an Operator server.
+
+### Anti-goals
+
+- The theme gets in the way: data waits for an animation, or text is hard to read.
+- Plugins become the only way to do simple things, or the contract grows options nobody uses.
+
+## 2. Approaches considered
+
+**Where plugin code runs**
+
+| Approach | For | Against |
+|---|---|---|
+| In the main process | Simplest | A bad parse freezes or kills the app. gridwatch v0.39.5 fixed exactly this: a session scan exhausted the main process's memory. |
+| **One utility process per plugin package (chosen) [call]** | A crash or hang affects one package, and the contract is forced to be plain data | A message layer to write; roughly one extra Node process per agent |
+| One shared process for all plugins | Fewer processes | One plugin's crash stops them all, and the culprit is hard to name |
+
+**How to start**
+
+| Approach | For | Against |
+|---|---|---|
+| Fork gridwatch and refactor | Working app from day one | Every file is shaped around two known sources, so it means refactoring all of it with the theme changing too |
+| **New app, port the tested parts (chosen)** | The boundary is clean from the first commit | Features arrive in order rather than all at once |
+
+The parts worth porting are the ones with no Electron imports and with tests: `claude-sessions.ts`, `claude-desktop.ts`, `claude-session-files.ts`, `claude-settings.ts`, `reveal-policy.ts` and their fixtures.
+
+## 3. Stack
+
+The same libraries as gridwatch **[adam]**, at the versions in its `develop` `package.json`: Electron 45, TypeScript 5, React 18, Vite 6 with `vite-plugin-electron`, Vitest 5, CSS Modules, Recharts, js-yaml, electron-builder, ESLint 10, JetBrains Mono, Node 22 in CI.
+
+Three additions **[call]**:
+
+- `zod`, because data from plugins has to be checked at runtime, and the TypeScript types can be derived from the same schemas.
+- `@playwright/test` (development only), to smoke-test the real Electron window.
+- An OFL-licensed font covering half-width katakana (U+FF66 to U+FF9F), bundled locally, because JetBrains Mono has none.
+
+### Licence
+
+gridwatch is MIT, © 2026 Faesel Saeed. Ported code must keep that notice, so the repo carries `THIRD_PARTY_NOTICES.md` with the full MIT text, and each ported file starts with `// Ported from gridwatch (MIT, © 2026 Faesel Saeed).` Operator itself is assumed to be MIT **[call]**.
+
+All artwork and copy is original. The repo contains no film stills, logos, quotes, sound or fonts from the film.
+
+## 4. Architecture
+
+```
+renderer (sandboxed)          main process                 utility processes
+┌────────────────────┐   IPC  ┌──────────────────────┐ RPC ┌───────────────────┐
+│ shell, screens     │◄──────►│ session store        │◄───►│ package: claude   │
+│ rain, ascii, theme │        │ metadata, settings   │     │  claude (agent)   │
+│ knows no agent     │        │ plugin host manager  │     │  claude/cli       │
+└────────────────────┘        │ knows no agent       │     │  claude/desktop   │
+                              └──────────────────────┘     ├───────────────────┤
+                                                       ◄──►│ package: copilot  │
+                                                           └───────────────────┘
+```
+
+### 4.1 Folders
+
+```
+core/            shared types, schemas and pure logic; no Electron, no React
+  contract/      the plugin contract
+electron/        main process and preload
+plugin-host/     entry point of each utility process
+plugins/<id>/    bundled plugin packages: claude, copilot, demo
+src/             renderer: shell/ screens/ rain/ ascii/ theme/
+```
+
+Imports go one way: `src`, `electron`, `plugin-host` and `plugins` may import `core`. `core` imports none of them. Nothing imports from `plugins/`; packages are found by scanning for manifests.
+
+### 4.2 Words
+
+- **Package:** a folder with an `operator.plugin.json` manifest and one entry file. It runs in one process.
+- **Agent plugin:** says who the agent is (name, sigil, colour, glyphs). It is all manifest and no code in v1.
+- **Platform plugin:** finds one agent's sessions on one surface. It names its agent.
+- A package contributes one or more plugins. Each can be switched on or off by itself. A platform may belong to an agent from another package, so someone can add `claude/cloud` without touching the Claude package.
+
+### 4.3 Manifest
+
+```ts
+interface PluginManifest {
+  id: string                      // package id, /^[a-z][a-z0-9-]{1,30}$/
+  name: string
+  version: string                 // semver
+  contract: 1
+  main?: string                   // relative path inside the package; required if it contributes a platform
+  contributes: (AgentContribution | PlatformContribution)[]   // at least one
+  access: { reads: string[]; writes: string[]; network: string[] }  // shown to the person
+}
+interface AgentContribution {
+  kind: 'agent'
+  id: string                      // same pattern as package id, e.g. 'claude'
+  name: string
+  sigil: string                   // one printable character, unique among enabled agents
+  accent: string                  // '#rrggbb' default; the person can override it
+  glyphs?: string                 // 4 to 16 characters this agent's streams favour
+}
+interface PlatformContribution {
+  kind: 'platform'
+  id: string                      // '<agent id>/<slug>', e.g. 'claude/cli'
+  agent: string
+  surface: 'cli' | 'desktop' | 'cloud' | 'ide' | 'other'
+  name: string
+  os?: ('darwin' | 'win32' | 'linux')[]   // absent means all
+  settings?: SettingField[]
+}
+interface SettingField {
+  key: string
+  label: string
+  help?: string
+  type: 'text' | 'folder' | 'toggle'
+  default?: string | boolean
+}
+```
+
+`access` is a declaration, not a sandbox. Utility processes have the person's full file and network access. The UI says so for external packages.
+
+### 4.4 Runtime
+
+The entry file's default export is a `PluginModule`. All arguments and results are plain JSON data.
+
+```ts
+interface PluginModule { activate(ctx: PluginContext): Promise<PluginRuntime> }
+interface PluginContext {
+  dataDir: string                 // private, writable, one per package
+  settings(platformId: string): Record<string, string | boolean>
+  log(level: 'info' | 'warn' | 'error', message: string): void
+}
+interface PluginRuntime {
+  platforms: Record<string, PlatformRuntime>
+  dispose?(): Promise<void>
+}
+interface PlatformRuntime {
+  detect(): Promise<{ available: boolean; reason?: string }>
+  scan?(): Promise<SessionRecord[]>
+  annotate?(nativeIds: string[]): Promise<Record<string, SessionAnnotation>>
+  detail?(nativeId: string): Promise<SessionDetail | null>
+  revealRoots?(nativeId: string): Promise<string[]>
+  archive?(nativeId: string): Promise<ActionResult>
+  remove?(nativeId: string): Promise<ActionResult>
+}
+type ActionResult = { ok: true } | { ok: false; error: string }
+```
+
+**Capabilities are the methods present.** The host reports which optional methods exist and the UI shows a control only when its method does. There is no separate list to keep in step, and no `if (agent === …)`.
+
+`settings()` returns the values at start-up. Saving a platform's settings restarts its package.
+
+A platform must have `scan` or `annotate`. `scan` is for a platform that owns sessions. `annotate` is for one that knows more about sessions another platform found: Claude desktop starts sessions whose transcripts live in the CLI's folder.
+
+The later features fit as optional additions without breaking version 1: `listSkills`, `listMcpServers` and `listAgentDefs` on the agent, `transferContext` and `receiveTransfer` on the platform.
+
+### 4.5 Sessions
+
+```ts
+interface SessionRecord {
+  nativeId: string                // /^[A-Za-z0-9._-]{1,200}$/, and not '.' or '..'
+  title?: string
+  cwd?: string
+  repository?: string
+  branch?: string
+  createdAt: string               // ISO 8601
+  updatedAt: string
+  status: 'running' | 'idle' | 'ended' | 'unknown'
+  kind: 'coding' | 'research' | 'review'
+  lastPrompt?: string
+  promptCount: number
+  toolsUsed: string[]
+  agentTypes: string[]
+  models: string[]
+  agentVersion?: string
+  context?: { peak: number; initial?: number; window?: number; estimated: boolean }
+  contextMissing?: 'pruned' | 'not-recorded'
+  usage?: SessionUsage            // gridwatch's SessionCost shape; cumulative for the session
+  daily?: { date: string; inputTokens: number; outputTokens: number }[]  // local days, 'YYYY-MM-DD'
+  badges?: string[]               // short, upper case, at most 12 characters each
+}
+interface SessionAnnotation { title?: string; badges?: string[] }
+```
+
+`SessionDetail` keeps gridwatch's shape (`src/types/session.ts`), without `rewindSnapshots` and `researchReports`.
+
+The core turns records into sessions:
+
+- **Key:** `<agent id>:<native id>`.
+- **Merge:** when two platforms of one agent report the same native id, the record with the later `updatedAt` is the base (ties: the platform id that sorts first). Fields it lacks are filled from the other. `badges` and `platforms` are unions.
+- **Annotations** fill a missing title, add badges and add the platform. They never overwrite.
+- **Title shown:** the person's rename, then the record's title, then the annotation's title, then the first line of `lastPrompt`, then `UNTITLED`.
+
+The core owns tags, notes, pins and renames for every agent, in `<userData>/meta/<agent>/<nativeId>.json`. Agents' own files are never edited to store them. This removes gridwatch's two metadata paths.
+
+`status` is `running` only when there is evidence, such as a live process id. A platform that can't tell says `unknown`; the UI doesn't guess.
+
+### 4.6 Host manager
+
+- One utility process per package that has at least one enabled platform. It starts after `app.whenReady()`.
+- Messages: `{ id, method, args }` one way and `{ id, ok: true, value } | { id, ok: false, error }` back. Every value from a plugin is parsed with its schema. One invalid session is dropped and logged; the rest are kept.
+- Time limits: 60 s for `scan` and `annotate`, 10 s for the rest. A timeout stops and restarts the process.
+- On a crash it restarts after 1 s, 5 s, then 30 s. A fourth crash within 10 minutes sets `failed`, with a RETRY button. Ten minutes without a crash resets the count.
+- While a plugin is down, its last good sessions stay on screen, marked stale.
+- Plugin status: `disabled`, `starting`, `ready`, `unavailable` (nothing on this machine, with the reason), `stale`, `failed`.
+- Scans run every 10 s while the window is visible and stop while it is hidden. A new scan never starts while one is running. Plugins cache by file size and modified time, as gridwatch does.
+
+### 4.7 Boundary test
+
+`core/boundary.test.ts` reads every manifest in `plugins/` except `demo`, collects the agent ids, and fails if any appears as a word (ignoring case, and splitting names like `isClaude`) in a `.ts`, `.tsx` or `.css` file under `src/`, `core/`, `electron/` or `plugin-host/`. ESLint `no-restricted-imports` enforces the import direction in 4.1.
+
+### 4.8 Security
+
+Carried over from gridwatch: sandboxed renderer, context isolation, strict production CSP, navigation guards, `openExternal` limited to `https:`, atomic writes, size caps on input.
+
+New: the renderer refers to things only by session key. It never sends a path. "Show in folder" takes a session key and an index into that session's file list, and the main process checks the result against `revealRoots` with gridwatch's `isRevealAllowed`.
+
+Operator makes no network requests except the update check and whatever a plugin declares in `access.network`.
+
+## 5. Look and feel
+
+### 5.1 Layout
+
+A constant sidebar, as normal **[adam]**. Labels are plain words, so the app is usable without knowing the film.
+
+```
+┌──────────────┬────────────────────────────────────────────────┐
+│ OPERATOR     │ ﾊ  ｦ   7    ﾘ  ﾂ     ﾅ   ｷ  0    ﾓ   ﾆ    ｻ    │ rain strip
+│              │ 9  ﾗ   ﾎ    ｱ  3     ﾃ   ﾏ  ｹ    ﾒ   1    ｴ    │
+│ ▌RAIN        ├────────────────────────────────────────────────┤
+│  SESSIONS    │  SESSIONS                 4 running · 212 all  │
+│  TOKENS      │ ┌────────────────────────────────────────────┐ │
+│  ACTIVITY    │ │ ▓ C  Fix login redirect      ▮▮▮▮▮▯▯▯ 61%  │ │
+│              │ │ ░ G  Bump dependencies       ▮▮▯▯▯▯▯▯ 22%  │ │
+│              │ └────────────────────────────────────────────┘ │
+│              │                                                │
+│  PLUGINS     │                                                │
+│  SETTINGS    │                                                │
+└──────────────┴────────────────────────────────────────────────┘
+```
+
+### 5.2 Rain
+
+**Each stream is a link to a UI element [adam].** There are no decorative streams. A screen registers its elements as targets:
+
+```ts
+interface StreamTarget {
+  id: string
+  label: string                   // shown on hover and read by screen readers
+  weight: number                  // 0 to 1: brightness and length
+  speed: number                   // 0 to 1
+  accent?: string                 // default: the palette's rain colour
+  glyphs?: string                 // default: katakana and digits
+  activate(): void                // open it, or scroll to it and focus it
+}
+```
+
+If there are more columns than targets, targets repeat. If there are fewer, the heaviest targets win.
+
+**On every screen load [adam]:**
+
+1. *Falling*, 900 ms: streams fall over the content area. The sidebar never rains and always works.
+2. *Resolving*, 500 ms: characters settle and the screen appears underneath.
+3. *Settled*: the rain shrinks to a strip four rows high at the top, slow and dim, where every stream stays clickable **[call]**. Without the strip, links would exist for only 1.4 seconds.
+
+Data loads in parallel. If it takes longer than the fall, the fall continues until it arrives. A refresh never replays the rain. Clicking a falling stream activates its target; clicking between streams, or pressing Escape, skips to settled.
+
+**The RAIN screen [call]** is the home screen and the workload monitor: a full-window live rain with one stream per session active in the last 24 hours.
+
+| What you see | What it means |
+|---|---|
+| Speed | Running falls fast, idle slowly, ended doesn't move |
+| Length | Share of the context window in use |
+| Brightness | How recently it did something |
+| Colour | The agent, also shown by its sigil at the stream's head |
+
+Hovering or focusing a stream freezes it and decodes it into its title, agent, platform and context use. Clicking opens the session. A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
+
+**Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target, row)`, so this needs no engine change (ticket 13).
+
+### 5.3 ASCII
+
+ASCII renders appear throughout **[adam]**: a boot sequence (at most 2 s, once per launch, any key skips), a header for each screen, empty states, errors, loading, and the two-capsule confirmation for destructive actions. Bars, sparklines and the activity heatmap are block characters. Recharts is used only for the token chart over time.
+
+Each piece is a `.txt` file in `src/ascii/art/`, at most 80 columns by 16 rows, shown through one component that hides it from screen readers and supplies a text alternative.
+
+### 5.4 Colour
+
+The colours are adjustable, because not everyone loves electric green **[adam]**. Settings → Appearance has:
+
+- **Presets:** Phosphor (green, the default), Amber, Ice (cyan), Ultraviolet, Ember (red), Bone (near-white).
+- **Custom:** pick any accent and any background. One function derives every other colour from those two.
+- **Per agent:** override each agent's stream colour.
+- **Effects:** glow 0 to 100, scanlines on or off, rain speed and density, rain off.
+
+Changes apply live, without a restart. Text always meets 4.5:1 contrast with its background: if the chosen accent would fail, text uses an adjusted shade and the settings page says so. Errors and warnings keep their own colours, chosen to differ from the accent, and always have a word or symbol as well.
+
+Components use only `--op-*` CSS variables. A hex colour in a component file is a lint error.
+
+### 5.5 Accessibility and performance
+
+- With "reduce motion" set in the system, or rain off, screens appear at once and the strip and RAIN screen are still.
+- Canvases are hidden from screen readers. Each strip and RAIN stream has a real button, reachable with one Tab and then the arrow keys.
+- Colour is never the only signal.
+- Rain draws at 30 frames per second at most, stops when the window is hidden, and has a median frame cost under 4 ms at 1440×900 on a 2× display, on an Apple silicon Mac.
+
+## 6. Failure behaviour
+
+| Situation | What the person sees |
+|---|---|
+| No agent data on this machine | An ASCII empty state listing what each plugin looked for |
+| One plugin crashes | Its sessions stay, marked STALE. Others are unaffected. PLUGINS shows the error. |
+| A corrupt transcript | That session is skipped and counted in PLUGINS as "1 unreadable" |
+| A very large history | The window stays responsive. Sessions appear when the scan ends. |
+| Archiving or deleting a running session | Refused: "This session is still running." |
+| Two enabled agents share a sigil | The later package is refused, with the reason in PLUGINS |
+
+## 7. Testing
+
+- Pure logic (`core`, parsers, rain engine, palette) has Vitest unit tests.
+- Every platform plugin runs the shared contract test kit (`core/contract/testkit.ts`) against its fixtures.
+- Playwright runs the built app with the `demo` package, which supplies fake sessions. CI never needs real agent data.
+- Fixtures are invented or anonymised. No real transcripts are committed: the repo is public.
+
+## 8. Open questions
+
+1. **Claude cloud sessions.** Anthropic's docs describe `claude --teleport`, an interactive picker, and a Compliance API for organisations. No documented way for one person to list their own cloud sessions from a program was found on 2026-12-31. Ticket 12 starts with a short investigation, and adam decides from its result.
+2. **Signing.** macOS builds start ad-hoc signed, as gridwatch PR #48 does. Notarising needs a paid Apple Developer account, which is adam's choice (ticket 10).
