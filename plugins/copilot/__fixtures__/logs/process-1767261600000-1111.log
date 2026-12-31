@@ -1,0 +1,10 @@
+2026-01-01T10:00:00.000Z [INFO] CompactionProcessor: Utilization 1.0% (1280/128000 tokens) below threshold 80%
+2026-01-01T10:01:00.000Z [INFO] Registering foreground session: old-logs
+2026-01-01T10:02:00.000Z [INFO] CompactionProcessor: Utilization 24.4% (31211/128000 tokens) below threshold 80%
+2026-01-01T10:03:00.000Z [INFO] CompactionProcessor: Utilization 81.0% (103680/128000 tokens) above threshold 80%
+2026-01-01T10:03:00.000Z [INFO] CompactionProcessor: Context at 81.0% utilization - starting background compaction
+2026-01-01T10:04:00.000Z [INFO] Persisted checkpoint #1: Halfway there
+2026-01-01T10:05:00.000Z [INFO] CompactionProcessor: Compaction complete - replaced 40 messages with summary + 2 new messages, saved ~70000 tokens
+2026-01-01T10:06:00.000Z [INFO] CompactionProcessor: Utilization 26.0% (33280/128000 tokens) below threshold 80%
+2026-01-01T10:07:00.000Z [INFO] Unregistering foreground session: old-logs
+2026-01-01T10:08:00.000Z [INFO] CompactionProcessor: Utilization 99.0% (126720/128000 tokens) above threshold 80%
