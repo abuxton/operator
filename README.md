@@ -2,7 +2,7 @@
 
 A desktop app that shows what your coding agents are doing, drawn as falling code. Every stream is a link to something real: a session, a chart, a skill.
 
-Operator is a rebuild of [gridwatch](https://github.com/abuxton/gridwatch) with two changes: a turn-of-the-millennium Matrix look, and a plugin architecture in which each agent, and each platform an agent runs on, is a plugin.
+Operator is a rebuild of [gridwatch](https://github.com/abuxton/gridwatch) with two changes: a falling-code look from the turn of the millennium, and a plugin architecture in which each agent, and each platform an agent runs on, is a plugin.
 
 **Status:** early. The look, the start-up, the colours, the settings and the plugin system work. No real agents are connected yet, but a demo plugin shows how one behaves on the PLUGINS screen.
 

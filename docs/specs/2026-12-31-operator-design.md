@@ -10,7 +10,7 @@ Operator is a fun desktop app for monitoring agent workload **[adam]**. It shows
 
 It keeps what worked in gridwatch and changes two things **[adam]**:
 
-1. **Theme.** The look is The Matrix, leaning hard into its 2000-era aesthetic. Each screen loads as tumbling characters, and there are ASCII renders throughout.
+1. **Theme.** adam asked for a Matrix theme that leans hard into the 2000-era aesthetic. Operator does that with its own designs: falling code on an old terminal, with art from telephone switchboards. Each screen loads as tumbling characters, and there are ASCII renders throughout.
 2. **Plugins.** Each agent is a plugin. Each platform an agent runs on (CLI, desktop, cloud) can be a plugin.
 
 ### Why plugins
@@ -79,13 +79,13 @@ Three additions **[call]**:
 
 - `zod`, because data from plugins has to be checked at runtime, and the TypeScript types can be derived from the same schemas.
 - `@playwright/test` (development only), to smoke-test the real Electron window.
-- An OFL-licensed font covering half-width katakana (U+FF66 to U+FF9F), bundled locally, because JetBrains Mono has none.
+- Our own set of rain characters, drawn in the app: patch-bay marks such as jacks, cords and switches, with digits and code punctuation from JetBrains Mono (ticket 05).
 
 ### Licence
 
 gridwatch is MIT, © 2026 Faesel Saeed. Ported code must keep that notice, so the repo carries `THIRD_PARTY_NOTICES.md` with the full MIT text, and each ported file starts with `// Ported from gridwatch (MIT, © 2026 Faesel Saeed).` Operator itself is assumed to be MIT **[call]**.
 
-All artwork and copy is original. The repo contains no film stills, logos, quotes, sound or fonts from the film.
+All artwork and copy is original. The repo contains no film stills, logos, quotes, sound or fonts from the film, and doesn't redraw its code, props, characters or scenes.
 
 ## 4. Architecture
 
@@ -358,8 +358,8 @@ A constant sidebar, as normal **[adam]**. Labels are plain words, so the app is 
 
 ```
 ┌──────────────┬────────────────────────────────────────────────┐
-│ OPERATOR     │ ﾊ  ｦ   7    ﾘ  ﾂ     ﾅ   ｷ  0    ﾓ   ﾆ    ｻ    │ rain strip
-│              │ 9  ﾗ   ﾎ    ｱ  3     ﾃ   ﾏ  ｹ    ﾒ   1    ｴ    │
+│ OPERATOR     │ o  +   7    =  /     :   x  0    #   -    %    │ rain strip
+│              │ 9  <   >    *  3     ;   |  {    }   1    ~    │
 │ ▌RAIN        ├────────────────────────────────────────────────┤
 │  SESSIONS    │  SESSIONS                 4 running · 212 all  │
 │  TOKENS      │ ┌────────────────────────────────────────────┐ │
@@ -383,7 +383,7 @@ interface StreamTarget {
   weight: number                  // 0 to 1: brightness and length
   speed: number                   // 0 to 1
   accent?: string                 // default: the palette's rain colour
-  glyphs?: string                 // default: katakana and digits
+  glyphs?: string                 // default: patch-bay marks, digits and code punctuation
   activate(): void                // open it, or scroll to it and focus it
 }
 ```
@@ -410,13 +410,15 @@ Which streams a session has is a proposal **[call]**:
 | Subagent | Each subagent running or finished in the last 10 minutes | That subagent, in the session's detail | It is running | Its tool calls |
 | Skill | Each skill used, most recent first | That skill in SKILLS; in v1, the session's detail | It was used in the last minute | Times used |
 
+The marks here stand in for the drawn ones.
+
 ```
   one session, busy          another, ended
  ┌───────────────┐          ┌─────┐
-  ﾊ  7  ﾂ  ﾘ  ｦ               ｷ
-  ﾗ  ｱ  3  ﾅ  ﾎ               ﾓ
-  ｹ  ﾒ  ﾆ     ｻ               1
-  ﾏ     ｴ
+  o  7  /  =  +               x
+  <  *  3  :  >               #
+  {  }  -     %               1
+  |     ~
   C  ⚒  ≡  ◊  ✦               G
  main │  │  │  └ skill        main
     tools │  └ subagent
@@ -434,7 +436,7 @@ Hovering or focusing any stream freezes that session's group and decodes it: eac
 
 **Two layouts, chosen from the [prototype](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) [adam]:**
 
-- **Downpour:** all sessions side by side, floor to ceiling, like the film.
+- **Downpour:** all sessions side by side, floor to ceiling.
 - **Monitors:** a wall of framed screens, one per session, with its title below. Running sessions get larger screens.
 
 **Start-up [adam]:** the app boots into Downpour and, after one cycle, settles into Monitors.
@@ -477,9 +479,9 @@ A header line shows sessions running and tokens today. It doesn't show cost toda
 
 ### 5.3 ASCII
 
-ASCII renders appear throughout **[adam]**: a boot sequence (at most 2 s, once per launch, any key skips), a header for each screen, empty states, errors, loading, and the two-capsule confirmation for destructive actions. Bars, sparklines and the activity heatmap are block characters. Recharts is used only for the token chart over time.
+ASCII renders appear throughout **[adam]**: a boot sequence (at most 2 s, once per launch, any key skips), a header for each screen, empty states, errors, loading, and a breaker-switch confirmation for destructive actions. Bars, sparklines and the activity heatmap are block characters. Recharts is used only for the token chart over time.
 
-There are two kinds. Headers, the start-up, empty states and confirmations are small solid models that turn slowly, drawn as characters (`src/ascii/solids.ts`). Errors, loading and stale data are still art in `src/ascii/art/*.txt`, at most 80 columns by 16 rows. Both go through components that hide the art from screen readers and supply a text alternative.
+There are two kinds. Headers, the start-up, empty states and confirmations are small solid models that turn slowly, drawn as characters (`src/ascii/solids.ts`). Errors, loading and stale data are still art in `src/ascii/art/*.txt`, at most 80 columns by 16 rows. The subjects come from telephone switchboards (ticket 21). Both go through components that hide the art from screen readers and supply a text alternative.
 
 ### 5.4 Colour
 

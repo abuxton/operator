@@ -80,7 +80,8 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 - A stream that starts, stops or appears does so smoothly over about a second. A resize slides groups over 250 ms, starting from wherever they are.
 - `+12 MORE` links to SESSIONS.
 - RAIN is the screen the app opens on.
-- No sessions: the turning handset and the plugins' reasons.
+- No sessions: our own drawing for RAIN, and the plugins' reasons.
+- The rain's characters everywhere become our own patch-bay marks, with digits and code punctuation. The demo plugin's projects get plain invented names.
 
 **Tests**
 - Playwright with `demo`: the busiest demo session shows as many stream buttons as `toGroups` gives it. Its files stream opens its detail at the files section.

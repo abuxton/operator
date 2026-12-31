@@ -42,7 +42,7 @@ Bulk actions. Restoring from the archive inside the app. Auto-tag rules. Importi
 - `sessions.archive(key)`, `sessions.remove(key)`, `sessions.reveal(key, fileIndex?: number)`.
 - Claude: gridwatch's `archiveClaudeSession` and `deleteClaudeSession`, to and from `projects-archived/`. Copilot: move to `session-state-archived/`, or remove the folder. Both keep gridwatch's rule: refused when running or written to in the last 60 seconds.
 - `status: 'unknown'` relies on the 60-second rule alone, and the confirmation says "Operator can't tell whether this session is running."
-- Confirm with the capsules art (03). For delete: "This deletes the transcript from disk. It can't be undone." CANCEL has the focus.
+- Confirm with the confirmation dialog (03, redrawn in 21). For delete: "This deletes the transcript from disk. It can't be undone." CANCEL has the focus.
 - Metadata is kept on archive and removed on delete.
 - `reveal` uses gridwatch's `isRevealAllowed` with the plugin's `revealRoots`.
 

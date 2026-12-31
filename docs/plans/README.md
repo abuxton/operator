@@ -24,6 +24,7 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 20 | [What Operator can and can't watch](20-support-list.md) | 02, 04 | v1 |
 | 18 | [Ollama plugin](18-ollama.md) | 04, 20 | v1 |
 | 19 | [Apple's model, through apfel](19-apple-apfel.md) | 04, 20 | v1 |
+| 21 | [Our own start-up, error and confirmation art](21-own-art.md) | 04, 05 | v1 |
 | 08 | [Organise and tidy sessions](08-session-actions.md) | 04, 06 | v1 |
 | 09 | [Tokens and Activity screens](09-tokens-activity.md) | 04, 06 | v1 |
 | 10 | [Installers and updates](10-release.md) | 04 | v1 |

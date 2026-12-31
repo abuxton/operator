@@ -50,10 +50,10 @@ The live workload screen (05). Shorthand (13). Sound (16).
 **Build**
 - `createRain(opts: { columns: number; rows: number; targets: StreamTarget[]; seed: number; mode: 'load' | 'strip' | 'live' }): RainState`, `stepRain(state: RainState, dtMs: number): RainState`, `targetAtColumn(state, column): StreamTarget | null`, `phase(state): 'falling' | 'resolving' | 'settled'`, `settle(state): RainState`, `markReady(state): RainState`.
 - Phase times and the "keep falling until data arrives" rule as spec section 5.2.
-- `glyphsFor(target: StreamTarget): string` is the only source of characters. Default: half-width katakana and digits, mirrored when drawn.
+- `glyphsFor(target: StreamTarget): string` is the only source of characters. Default: patch-bay marks we draw, digits and code punctuation. This job first shipped with half-width katakana, which ticket 05 replaces.
 - `drawRain(ctx, state, palette, glow)`: characters pre-drawn once per colour into an off-screen atlas, then copied. The head is `rain-head` and the tail fades to `rain-dim`.
 - Each stream repeats its trail over a faint resting column, as spec section 5.2.
-- The katakana font, DotGothic16 (OFL, `@fontsource/dotgothic16`), is already bundled by 01. Check it covers every character the rain uses, and that its licence is in `THIRD_PARTY_NOTICES.md`.
+- DotGothic16 is bundled by 01. Once nothing uses it, remove it and its notice.
 
 **Tests**
 - 3 targets and 30 columns: every column has a target, and each target has at least 9.
@@ -90,7 +90,7 @@ The live workload screen (05). Shorthand (13). Sound (16).
 **Build**
 - Every piece is a `<pre aria-hidden>` with a text alternative.
 - `bar(value: number, width: number): string` and `spark(values: number[]): string` from block characters.
-- Turning solids, as in the prototype: the start-up, one header per screen, empty states, and `capsules` for confirming a destructive action. Still `.txt` art: `error`, `loading`, `stale`. The confirmation's two buttons are always labelled in words, e.g. DELETE and CANCEL, with CANCEL focused.
+- Turning solids, as in the prototype: the start-up, one header per screen, empty states, and `capsules` for confirming a destructive action. Still `.txt` art: `error`, `loading`, `stale`. Ticket 21 replaces the start-up and confirmation solids. The confirmation's two buttons are always labelled in words, e.g. DELETE and CANCEL, with CANCEL focused.
 - Boot runs once per launch, for at most 2 s. Any key or click skips it. It is off with reduced motion.
 - `check-style.mjs` also checks the art: at most 80×16, no tabs, no trailing spaces, printable characters only.
 - All art is original (spec section 3).
