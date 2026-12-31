@@ -12,7 +12,7 @@ The rain is a pure simulation with a thin canvas drawing on top. The simulation 
 
 ## Out of scope
 
-The live workload screen (05). Shorthand (13). Sound.
+The live workload screen (05). Shorthand (13). Sound (16).
 
 ## Job 3.1: Palette and Appearance settings
 
@@ -20,6 +20,7 @@ The live workload screen (05). Shorthand (13). Sound.
 
 **Build**
 - `derivePalette(input: { accent: string; background: string }): { tokens: Record<Token, string>; adjusted: boolean }`. Tokens: `bg`, `panel`, `panel-hover`, `border`, `text`, `text-dim`, `accent`, `accent-text`, `rain-head`, `rain`, `rain-dim`, `error`, `warning`, `ok`. They are applied as `--op-<token>` on the root element.
+- `agentColor(accent: string, background: string, index: number): string`: shades either side of the accent, never within 20° of red, at least 3:1 against `bg`. An agent's `index` is the order it was first seen, kept in settings, so adding one doesn't recolour the others.
 - `contrast(a: string, b: string): number`, the WCAG formula.
 - Presets (accent on background): Phosphor `#00ff41` on `#030a05`, Amber `#ffb000` on `#0c0700`, Ice `#5ce1ff` on `#02080c`, Ultraviolet `#b48cff` on `#07040e`, Ember `#ff5a4d` on `#0d0303`, Bone `#e8e6df` on `#0a0a0a`.
 - Settings from spec section 5.4: preset, custom accent and background, per-agent colour, glow, scanlines, rain speed and density, rain on or off. Changes preview live. A RESET button restores the preset.
@@ -30,6 +31,7 @@ The live workload screen (05). Shorthand (13). Sound.
 - `derivePalette({ accent: '#001a00', background: '#000000' }).adjusted` is true.
 - A white background gives dark text at 4.5:1 or better.
 - `error` and `accent` differ for Ember.
+- `agentColor` for indexes 0 to 5 gives six different colours in every preset, including Ember and Bone.
 - An invalid saved colour falls back to Phosphor.
 
 **Done when:** all presets and one custom pair recolour the whole window without a restart.
@@ -43,7 +45,8 @@ The live workload screen (05). Shorthand (13). Sound.
 - Phase times and the "keep falling until data arrives" rule as spec section 5.2.
 - `glyphsFor(target: StreamTarget, row: number): string` is the only source of characters. Default: half-width katakana and digits, mirrored when drawn.
 - `drawRain(ctx, state, palette, glow)`: characters pre-drawn once per colour into an off-screen atlas, then copied. The head is `rain-head` and the tail fades to `rain-dim`.
-- Bundle the katakana font (OFL, licence file alongside), cut down to the characters used.
+- Each stream repeats its trail over a faint resting column, as spec section 5.2.
+- Bundle the katakana font (OFL; the prototype uses DotGothic16, licence file alongside), cut down to the characters used.
 
 **Tests**
 - 3 targets and 30 columns: every column has a target, and each target has at least 9.
@@ -53,7 +56,7 @@ The live workload screen (05). Shorthand (13). Sound.
 - The same seed and steps give the same state. One 1000 ms step ends in the same phase as ten of 100 ms.
 - `targetAtColumn` outside the grid is `null`.
 
-**Done when:** the tests pass, and a development page at `/?rain-lab` shows the three modes with sliders and a frame-cost readout under 4 ms median (spec section 5.5).
+**Done when:** the tests pass, and a development page at `/?rain-lab` shows the three modes with sliders and a frame-cost readout under 4 ms median (spec section 5.6).
 
 ## Job 3.3: Screen loading and the rain strip
 
@@ -61,7 +64,7 @@ The live workload screen (05). Shorthand (13). Sound.
 
 **Build**
 - `<RainLayer screen={id} ready={boolean}>` wraps each screen's content. `useStreamTargets(targets: StreamTarget[])` registers them from inside a screen.
-- Clicks during the fall, Escape, reduced motion, hidden window and refresh behave as spec sections 5.2 and 5.5.
+- Clicks during the fall, Escape, reduced motion, hidden window and refresh behave as spec sections 5.2 and 5.6.
 - The strip has one real button per target, one Tab stop, arrow keys to move, the label as its accessible name and tooltip.
 - Until 04, Settings and Plugins register their sections as targets.
 

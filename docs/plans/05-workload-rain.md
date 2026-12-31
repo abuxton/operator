@@ -1,18 +1,20 @@
 # 05: Live workload rain
 
-**Needs:** 04. **Spec:** section 5.2 (the RAIN screen), 5.5.
+**Needs:** 04. **Spec:** section 5.2 (the RAIN screen), 5.6.
 
 ## Outcome
 
-The home screen is a full window of falling code in which each agent session is a group of streams: the conversation, its tools, its files, its subagents and its skills. At a glance the person sees who is busy and with what.
+The home screen is a full window of falling code in which each agent session is a group of streams: the conversation, its tools, its files, its subagents and its skills. At a glance the person sees who is busy and with what. The app boots into the full downpour, settles into a wall of monitors, and fits any window and any number of screens.
 
 ## Approach
 
-The rain engine from 03 already has a `live` mode. This ticket adds two pure functions in front of it: one turns sessions into groups of streams, and one fits those groups into the columns there are. Both are tested without a browser. Over the canvas goes a layer of real buttons for pointer, keyboard and screen reader.
+The rain engine from 03 already has a `live` mode. This ticket adds pure functions in front of it: one turns sessions into groups of streams, two lay those groups out, and one shares them between screens. All are tested without a browser. Because a layout is only a set of positions, moving from Downpour to Monitors, resizing, and gaining a screen are the same thing: slide each group from where it was to where it should be. Over the canvas goes a layer of real buttons for pointer, keyboard and screen reader.
+
+The [prototype](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) shows the look to match. Its code is a throwaway: take proportions from it, not structure.
 
 ## Out of scope
 
-Shorthand in the characters (13). Notifications. A menu-bar or screensaver version. The SKILLS screen: until 14, a skill stream opens its session.
+Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or screensaver version. The prototype's Depth layout. Choosing which sessions go on which screen. The SKILLS screen: until 14, a skill stream opens its session.
 
 ## Job 5.1: Sessions to groups of streams
 
@@ -39,47 +41,101 @@ Shorthand in the characters (13). Notifications. A menu-bar or screensaver versi
 
 **Done when:** tests pass.
 
-## Job 5.2: Fit groups into columns
+## Job 5.2: Layouts
 
 **Needs:** 5.1. **Files:** `core/rain-layout.ts` and test
 
 **Build**
-- `layoutGroups(groups: StreamGroup[], columns: number, previous?: Layout): Layout`, where `interface Layout { placed: { streamId: string; key: string; column: number }[]; hiddenSessions: number }`.
-- One empty column between groups. When space is short, streams go in the order the spec gives, across all groups, before any session is left out. Then the least recent sessions go.
-- Groups keep their place while they are on screen. A group that grows pushes its neighbours by as little as possible. Gaps left by departed groups are reused.
+- `interface Area { width: number; height: number }`
+- `interface Placed { key: string; x: number; y: number; width: number; height: number; cell: number; frame: boolean; form: 'streams' | 'title'; streamIds: string[] }`
+- `interface Layout { groups: Placed[]; hiddenSessions: number }`
+- `layoutDownpour(groups: StreamGroup[], area: Area, density: number): Layout` and `layoutMonitors(groups: StreamGroup[], area: Area, density: number): Layout`.
+- `blend(from: Layout, to: Layout, t: number): Layout` for every move. A group in only one of them fades in or out where it stands.
+- Rules, widths and minimum sizes: spec section 5.2. Character cells are 10 to 26 px wide. In Downpour, streams are dropped in the spec's order before any session is.
+- Order is by when a session first appeared, not by activity, so groups don't jump about. In Monitors, a session changes row only when it starts or stops running.
 
 **Tests**
-- Groups of 6 and 1 in 20 columns: all placed, and the groups never touch.
-- 10 groups of 4 in 24 columns: every session has its main stream, and `hiddenSessions` is 0.
-- 30 sessions in 20 columns: 10 main streams, and `hiddenSessions` is 20.
-- A new group doesn't move existing ones when there is room.
-- 0 columns, and 0 groups, give an empty layout.
+- For both layouts, at 320×480, 700×500, 1200×750, 2560×1440 and 5120×1440, with 1, 9 and 60 groups: nothing overlaps, nothing is outside the area, and every session is placed or counted in `hiddenSessions`.
+- 9 sessions, 4 running, at 1200×750 in Monitors: all have streams, and the running ones are larger.
+- With too little room, ended sessions become `title` before idle ones, and running ones never do.
+- 9 sessions at 400 px wide in Downpour stack into two or more bands.
+- A session that only gets busier doesn't move.
+- `blend(a, b, 0)` equals `a` and `blend(a, b, 1)` equals `b`.
+- 0×0, and 0 groups, give an empty layout.
 
-**Done when:** tests pass.
+**Done when:** tests pass, and 60 groups lay out in under 2 ms.
 
 ## Job 5.3: RAIN screen
 
 **Needs:** 5.2. **Files:** `src/screens/Rain/*.tsx`, `src/rain/engine.ts`, `e2e/workload.spec.ts`
 
 **Build**
-- Full content area. Header: `4 RUNNING · 1.2M TOKENS TODAY`, naming the agents covered when not every agent on screen reports tokens. Agent names come from manifests.
-- The engine's `live` mode takes its columns from `layoutGroups` instead of repeating targets.
+- Full content area. Header: `4 RUNNING · 1.2M TOKENS TODAY`, naming the agents covered when not every agent on screen reports tokens. Agent names come from manifests. A switch between DOWNPOUR and MONITORS.
+- The engine's `live` mode takes its positions from a `Layout` instead of repeating targets.
 - The head of a main stream is the agent's sigil. Other heads are the kind marks in the spec's sketch, added to the bundled font or drawn by us if it lacks them.
-- Hover or focus freezes the group, brightens it, dims the rest and decodes it, as the spec says. Click or Enter follows the stream's link.
+- Hover, focus, click, touch and the decode panel: spec section 5.2. The rest of the screen dims while a group is decoded.
 - Keyboard: one Tab stop. Left and right move between sessions, up and down between a session's streams.
-- A stream that starts, stops or appears does so smoothly over about a second.
-- When sessions are left out, the header says `+12 MORE`, linking to SESSIONS.
+- A stream that starts, stops or appears does so smoothly over about a second. A resize slides groups over 250 ms, starting from wherever they are.
+- `+12 MORE` links to SESSIONS.
 - RAIN is the screen the app opens on.
 - No sessions: the empty art and the plugins' reasons.
 
 **Tests**
 - Playwright with `demo`: the busiest demo session shows as many stream buttons as `toGroups` gives it. Its files stream opens its detail at the files section.
 - The keyboard alone can reach a subagent stream and open it.
+- Resizing from 1400 to 480 px and back keeps the decoded session decoded, and every button lies over its group.
+- A touch tap decodes, and a second one opens.
 - With reduced motion, nothing moves and every stream can still be opened.
 - Hiding the window stops the frame loop.
 
 **Done when:** it stays under the frame budget with 20 sessions of 6 streams for 10 minutes, and memory doesn't keep growing.
 
-## Task 5.4: Leave it running (person)
+## Job 5.4: Start in Downpour, settle into Monitors
 
-Put it on a second monitor for a working day. Is it clear at a glance who is busy? Do the streams of one session read as one thing? Say what to tune.
+**Needs:** 5.3. **Files:** `core/rain-startup.ts` and test, `src/screens/Rain/`, `core/settings.ts`
+
+**Build**
+- `createStartup(opts: { cycleMs: number; settleMs: number; keepDownpour: boolean; reducedMotion: boolean })`, a small state machine: `downpour`, `settling`, `done`. Inputs: `tick(dtMs)`, `dataReady()`, `hold(on: boolean)`, `skip(layout?: 'downpour' | 'monitors')`. Output: the current layout, or a blend and its progress.
+- `CYCLE_MS = 6000` and `SETTLE_MS = 1200` are named constants in one place, because taste may change them.
+- Sequence, skipping, holding and the once-per-launch rule: spec section 5.2. The state lives in the main process, so a reload or a second window doesn't start it again.
+- Settings: "After start-up: settle into Monitors / stay in Downpour", and the layout last in use.
+
+**Tests**
+- Data at 1 s: settling begins at 6 s and is done at 7.2 s. Data at 9 s: settling begins at 9 s.
+- Held from 5 s to 8 s: settling begins at 8 s.
+- Escape at 2 s goes to Monitors at once. Choosing DOWNPOUR at 2 s stays there.
+- Reduced motion starts at `done` in Monitors.
+- Time while the window is hidden doesn't count.
+- Playwright: start, wait for Monitors, go to SESSIONS and back: Monitors, with no Downpour.
+
+**Done when:** the streams visibly keep falling through the move, with no blank or jumped frame.
+
+## Job 5.5: Use every screen
+
+**Needs:** 5.4. **Files:** `core/rain-walls.ts` and test, `electron/walls.ts` and test, `src/wall/`, `core/api.ts`, `e2e/walls.spec.ts`
+
+**Build**
+- `shareSessions(groups: StreamGroup[], walls: { id: string; area: Area }[], previous: Map<string, string>): Map<string, string>`, session key to wall id, by the rules in spec section 5.2.
+- `createWallManager(deps: { displays(): Display[]; openWindow; onDisplaysChanged; … })`: one frameless window per other display, covering its work area. Don't use macOS full-screen mode, which would move each wall to its own space.
+- Walls use the same preload and the same security rules as the main window. They render only the RAIN canvas and its buttons.
+- `walls.setEnabled(on)`, `walls.close(id)`, `walls.openSession(key, anchor?)`, which shows and focuses the main window.
+- The choice is saved, with the screens it applied to. A known screen is matched by its id, then by size and position, because ids can change.
+- `display-added`, `display-removed` and `display-metrics-changed` are gathered for 500 ms before acting: docking a laptop sends several.
+- If the main window moves to a screen with a wall, that wall moves to the screen it left.
+- Closing the main window closes the walls.
+- USE ALL SCREENS is hidden when there is one screen.
+
+**Tests** (fake displays)
+- 12 sessions, 4 running, two equal walls: 2 running on each, and 6 sessions on each.
+- A wall with twice the area gets about twice the sessions.
+- Removing a wall moves only its sessions. Adding one back moves as few as possible.
+- One wall gets every session. No walls gives an empty map and no error.
+- Removing and adding a display within 500 ms opens and closes nothing.
+- A saved wall whose screen isn't there at launch opens nothing, and opens when it is plugged in.
+- Playwright: with a wall forced open on the only screen by a test flag, clicking one of its streams opens that session in the main window.
+
+**Done when:** tests pass, and Task 5.6 has been done on real screens. CI has only one, so this can't be proved there.
+
+## Task 5.6: Leave it running (person)
+
+Use it for a working day with your other screens connected. Unplug and reconnect one. Is it clear at a glance who is busy? Do the streams of one session read as one thing? Is 6 seconds of Downpour right? Is sharing sessions between walls what you want, or should each show everything?

@@ -38,7 +38,7 @@ Copilot skills (14). MCP, LSP, trusted folders and custom agents. Research repor
 **Needs:** 6.1. **Files:** `plugins/copilot/{operator.plugin.json,index.ts,cli.ts}` and tests
 
 **Build**
-- Manifest: package and agent `copilot`, name `GitHub Copilot`, sigil `G`, accent `#6cb6ff`, platform `copilot/cli`.
+- Manifest: package and agent `copilot`, name `GitHub Copilot`, sigil `G`, platform `copilot/cli`.
 - `kind`: `research` when the first prompt starts `Researching: `, `review` when the code-review agent ran, else `coding`.
 - `status`: look for evidence that a session is running, such as a process log whose pid is alive and which has registered the session. With no reliable evidence, report `unknown`, and record what was tried in a comment.
 - `threads` for tools and files, from the events and the rewind index. Add subagents and skills only if the events record them reliably.

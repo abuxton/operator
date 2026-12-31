@@ -38,7 +38,7 @@ Claude desktop (07). Tags, notes, rename, archive and delete (08). Charts beyond
 **Needs:** 4.1. **Files:** `plugins/claude/{operator.plugin.json,index.ts,cli.ts}` and tests
 
 **Build**
-- Manifest: package and agent `claude`, name `Claude`, sigil `C`, accent `#d97757`, platform `claude/cli` with surface `cli` and one `folder` setting, `dataDir`, labelled "Claude data folder".
+- Manifest: package and agent `claude`, name `Claude`, sigil `C`, platform `claude/cli` with surface `cli` and one `folder` setting, `dataDir`, labelled "Claude data folder".
 - `scan` lists transcripts, parses changed files with at most 8 at once, and maps to `SessionRecord`. `status` is `running` when `liveClaudeSessionIds` has the id, `idle` when it isn't running but changed in the last 10 minutes, and otherwise `ended`. If the live-sessions folder doesn't exist, `status` is `unknown`.
 - `kind` is `review` if any subagent type contains "review", else `coding`.
 - Subagent threads come from file names and modified times in `<session>/subagents/`, without parsing them in `scan`. One is running when its session is and its file changed in the last 60 seconds. The label is `agentType` from its `.meta.json`.

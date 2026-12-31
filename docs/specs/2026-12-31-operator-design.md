@@ -138,7 +138,6 @@ interface AgentContribution {
   id: string                      // same pattern as package id, e.g. 'claude'
   name: string
   sigil: string                   // one printable character, unique among enabled agents
-  accent: string                  // '#rrggbb' default; the person can override it
   glyphs?: string                 // 4 to 16 characters this agent's streams favour
 }
 interface PlatformContribution {
@@ -403,7 +402,45 @@ Which streams a session has is a proposal **[call]**:
 - At most 8 streams per session: main, tools, files, then up to 5 subagents and skills, most recent first. When the window is short of columns, skills go first, then subagents, files and tools. Sessions are left out only when each has just its main stream.
 - A plugin that reports no `threads` still gets a main stream.
 
-Hovering or focusing any stream freezes that session's group and decodes it: the session's title, agent, platform and context use, and what this stream is. Clicking follows the stream's link. A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
+- Each stream repeats its trail, with a gap of about a quarter of its length, over a faint resting column. One drop per stream looked empty in the prototype.
+
+Hovering or focusing any stream freezes that session's group and decodes it: each stream spells its own label downwards, and a panel of fixed height below gives the session's title, agent, platform and context use, with a button for each stream. Clicking follows the stream's link. On touch, the first tap decodes and the second opens.
+
+**Two layouts, chosen from the [prototype](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) [adam]:**
+
+- **Downpour:** all sessions side by side, floor to ceiling, like the film.
+- **Monitors:** a wall of framed screens, one per session, with its title below. Running sessions get larger screens.
+
+**Start-up [adam]:** the app boots into Downpour and, after one cycle, settles into Monitors.
+
+1. The boot sequence (section 5.3) ends in Downpour.
+2. One cycle passes: 6 seconds, about one full fall of the slowest running stream **[call]**. If no data has arrived by then, Downpour continues until it has.
+3. Over 1.2 seconds each group moves to its place, and its frame and title draw in around it. The streams never stop falling.
+4. It stays in Monitors.
+
+This happens once per launch. Coming back to RAIN later goes straight to the layout last in use. The person can switch layouts at any time, and choosing one, or pressing Escape, ends the start-up at once. Decoding a group during Downpour holds the move until they let go. A setting keeps Downpour instead. With reduced motion, the app opens in Monitors.
+
+**Screen size [adam]:** both layouts are worked out from the space there is, and again whenever it changes. No sizes are fixed for particular devices.
+
+| Content area | What changes |
+|---|---|
+| Under 560 px wide | Downpour stacks into bands. Monitors has two columns. The sidebar becomes a row of icons. |
+| 560 to 900 px | The sidebar shows icons only. |
+| Over 900 px | Full sidebar. |
+| Very large | Characters grow up to 26 px wide, then more columns appear. They never stretch. |
+
+A monitor is at least 200×140 px. When they don't all fit, ended sessions become title-only bars, then idle ones do, and only then are the least recent left out, as `+12 MORE`. While a window is being resized the rain keeps falling and groups slide to their new places.
+
+**Several monitors.** adam asked for this without saying how, so this is a proposal **[call]**:
+
+- The main window works as usual on one screen and always shows every session.
+- USE ALL SCREENS, on RAIN, opens a wall on every other screen: rain only, edge to edge, with no sidebar. It is off until asked for, because covering someone's screens unasked is rude. Then it is remembered.
+- The walls share the sessions between them, so each session is on one wall. Running sessions are spread evenly, and bigger screens take more. A session stays on its wall while both exist.
+- All walls run the start-up together.
+- Clicking a stream on a wall opens it in the main window. Escape closes that wall.
+- Unplugging a screen moves its sessions to the others. Plugging it back in brings its wall back.
+
+A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
 
 **Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target, row)`, so this needs no engine change (ticket 13).
 
@@ -419,19 +456,37 @@ The colours are adjustable, because not everyone loves electric green **[adam]**
 
 - **Presets:** Phosphor (green, the default), Amber, Ice (cyan), Ultraviolet, Ember (red), Bone (near-white).
 - **Custom:** pick any accent and any background. One function derives every other colour from those two.
-- **Per agent:** override each agent's stream colour.
+- **Per agent:** agents get shades either side of the chosen accent, so every preset hangs together. Red is skipped, because it means an error. Each can be overridden.
 - **Effects:** glow 0 to 100, scanlines on or off, rain speed and density, rain off.
 
 Changes apply live, without a restart. Text always meets 4.5:1 contrast with its background: if the chosen accent would fail, text uses an adjusted shade and the settings page says so. Errors and warnings keep their own colours, chosen to differ from the accent, and always have a word or symbol as well.
 
 Components use only `--op-*` CSS variables. A hex colour in a component file is a lint error.
 
-### 5.5 Accessibility and performance
+### 5.5 Load sounds
+
+Sounds play as the app boots and as screens load **[adam]**. They come after v1 **[call]**, in ticket 16.
+
+adam asked for sounds from the film. Its audio is copyrighted and this repo is public, so Operator makes its own in that style: they are generated by the app, with no audio files and no samples.
+
+| Moment | Sound | Length |
+|---|---|---|
+| Boot | A dial-up style handshake that resolves into a low hum | Up to 2 s; fades out if boot is skipped |
+| A screen loads | A soft patter of ticks that thins out as the rain settles | The load, 1.4 s |
+| Downpour settles into Monitors | A run of relay clunks, one per screen, at most 8 | 1.2 s |
+
+- On by default at a low volume, with a mute button in the title bar and a volume in Settings.
+- Nothing sounds for refreshes, for agents starting or stopping, or while the window is hidden. This is decoration, not an alert.
+- Moving quickly between screens cuts the last sound short. Sounds never pile up.
+- Only the main window makes sound, not the walls.
+- Reduced motion doesn't mute, but a load with no animation has no sound.
+
+### 5.6 Accessibility and performance
 
 - With "reduce motion" set in the system, or rain off, screens appear at once and the strip and RAIN screen are still.
 - Canvases are hidden from screen readers. Each strip and RAIN stream has a real button, reachable with one Tab and then the arrow keys.
 - Colour is never the only signal.
-- Rain draws at 30 frames per second at most, stops when the window is hidden, and has a median frame cost under 4 ms at 1440×900 on a 2× display, on an Apple silicon Mac.
+- Rain draws at 30 frames per second at most, stops when the window is hidden, and has a median frame cost under 4 ms at 1440×900 on a 2× display, on an Apple silicon Mac. Each wall is its own window with the same budget.
 
 ## 6. Failure behaviour
 
@@ -439,6 +494,7 @@ Components use only `--op-*` CSS variables. A hex colour in a component file is 
 |---|---|
 | Installing a skill fails part-way | Nothing is left behind in the agent's folder. The error says which target failed. |
 | No agent data on this machine | An ASCII empty state listing what each plugin looked for |
+| A screen is unplugged | Its wall closes and its sessions move to the other walls. |
 | One plugin crashes | Its sessions stay, marked STALE. Others are unaffected. PLUGINS shows the error. |
 | A corrupt transcript | That session is skipped and counted in PLUGINS as "1 unreadable" |
 | A very large history | The window stays responsive. Sessions appear when the scan ends. |

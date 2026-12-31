@@ -47,7 +47,7 @@ Rain, ASCII and palettes (03). Plugins (02). Installers (10).
 - `core/api.ts` declares `interface OperatorApi`, exposed as `window.operator`, and a channel map. `electron/ipc.ts` exports `handle(channel, schema, fn)`, which parses arguments with a zod schema and rejects anything invalid before `fn` runs.
 - First channels: `app.platform`, `app.version`, `app.openExternal`, `window.minimize`, `window.maximize`, `window.close`.
 - `security.ts`: the CSP string for development and production, `isAllowedNavigation(url: string, devServerUrl?: string): boolean`, `isAllowedExternal(url: string): boolean`. Port the behaviour from gridwatch's `createWindow`. Production `connect-src` is `'self'`: update checks run in the main process.
-- Window: frameless, 1200×750, minimum 900×600, sandboxed, context-isolated.
+- Window: frameless, 1200×750, minimum 480×400, sandboxed, context-isolated.
 
 **Tests**
 - `isAllowedExternal`: true for `https://github.com`, false for `http://a.b`, `file:///etc/passwd`, `javascript:alert(1)` and `not a url`.
@@ -63,6 +63,7 @@ Rain, ASCII and palettes (03). Plugins (02). Installers (10).
 
 **Build**
 - `screens.ts` exports `SCREENS: { id: ScreenId; label: string; group: 'main' | 'bottom'; component: LazyExoticComponent }[]`, with the ids `rain`, `sessions`, `tokens`, `activity`, `plugins`, `settings`. Unbuilt screens show their label.
+- The sidebar follows the widths in spec section 5.2: full, icons only, then a row of icons. Icons keep their accessible name and show a tooltip.
 - Sidebar items are real `<button>` elements with `aria-current="page"`. Cmd/Ctrl+1 to 6 select screens in order.
 - Settings live in `<userData>/settings.json`, not `localStorage`, so the main process can read them. `core/settings.ts` has the zod schema and `parseSettings(raw: unknown): Settings`. An invalid field falls back to its own default and the rest are kept.
 - First settings: UI scale (0.8 to 1.35, default 1) and density (`compact`, `default`, `comfortable`).
@@ -73,6 +74,7 @@ Rain, ASCII and palettes (03). Plugins (02). Installers (10).
 - `parseSettings({ scale: 99, density: 'compact' })` gives `scale: 1, density: 'compact'`.
 - `parseSettings('{bad')` gives all defaults.
 - Two overlapping `atomicWriteJson` calls leave valid JSON from one of them and no temporary files.
+- Playwright at 480, 700 and 1200 px wide: every screen can be reached and nothing scrolls sideways.
 - Playwright: change density, restart the app, and it is still set. Make a screen throw: the sidebar still changes screen.
 
 **Done when:** all six screens open from the sidebar and by keyboard.

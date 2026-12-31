@@ -38,6 +38,7 @@ Until's public docs, read on 2026-12-31, describe no import from GitHub issues o
 | 15 | [Install and remove skills](15-install-skills.md) | 14 | first after v1 |
 | 11 | [Plugins from outside the app](11-external-plugins.md) | 06 | next |
 | 12 | [Cloud sessions](12-cloud.md) | 06 | next |
+| 16 | [Load sounds](16-load-sounds.md) | 05 | next |
 | 13 | [Stream shorthand](13-stream-shorthand.md) | 05 | nice to have |
 
 02 and 03 can run side by side. So can 05, 06 and 07. 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
