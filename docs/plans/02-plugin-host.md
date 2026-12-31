@@ -12,7 +12,7 @@ The contract is zod schemas in `core/contract`, with the TypeScript types derive
 
 ## Out of scope
 
-Real agents (04, 06, 07). Packages from outside the app (11).
+Real agents (04, 06, 07). Skill methods (14, 15), which are added to the contract then. Packages from outside the app (11).
 
 ## Job 2.1: Contract schemas
 
@@ -27,6 +27,7 @@ Real agents (04, 06, 07). Packages from outside the app (11).
 - A manifest is refused when: `contract` is 2; `contributes` is empty; a platform id is `claude/cli` but its agent is `copilot`; it has a platform and no `main`; `main` is `../x.js` or absolute; `sigil` has two characters.
 - The error names the field, e.g. `contributes.0.sigil: …`.
 - Native ids `a/b`, `..`, an empty string and 201 characters are rejected. A UUID is accepted.
+- A session with two threads of the same id is rejected.
 - `parseRecords([valid, { nativeId: 'x' }])` returns one record and `rejected: 1`.
 - `parseSessionKey('demo:abc')` round-trips. `parseSessionKey('abc')` is `null`.
 
@@ -39,9 +40,9 @@ Real agents (04, 06, 07). Packages from outside the app (11).
 **Build**
 - `discover(roots: string[]): Promise<{ manifest: PluginManifest; dir: string }[]>` with a list of refused packages and reasons alongside. Duplicate package, agent or platform ids and duplicate sigils refuse the later package, in path order.
 - The Vite build compiles each `plugins/*/index.ts` to `dist-electron/plugins/<id>/index.js` and copies its manifest. It finds packages by folder. No list to maintain.
-- `serve(module, port)` handles the messages in spec section 4.6 and answers a `describe` call with `{ platforms: Record<string, string[]> }`, the optional methods each platform has.
+- `serve(module, port)` handles the messages in spec section 4.6 and answers a `describe` call with `{ agents: Record<string, string[]>; platforms: Record<string, string[]> }`, the optional methods each one has.
 - `createRpcClient(port, { timeoutMs }): { call<T>(method, args, schema): Promise<T>; close(): void }`.
-- `plugins/demo`: agent `demo` with two platforms, `demo/cli` (`scan`, `detail`, `archive`, `remove`) and `demo/desktop` (`annotate`). It makes 24 sessions from a fixed seed, covering every status, kind and missing-data case. It loads only when `OPERATOR_DEMO=1`.
+- `plugins/demo`: agent `demo`, whose skill methods come in 14, with two platforms, `demo/cli` (`scan`, `detail`, `archive`, `remove`) and `demo/desktop` (`annotate`). It makes 24 sessions from a fixed seed, covering every status, kind, thread kind and missing-data case. It loads only when `OPERATOR_DEMO=1`.
 
 **Tests**
 - A reply that fails its schema rejects with an error naming the method. A plugin that throws rejects with its message and the client stays usable.
@@ -49,7 +50,7 @@ Real agents (04, 06, 07). Packages from outside the app (11).
 - `describe` lists `annotate` and not `scan` for `demo/desktop`.
 - Two packages that share a sigil: the first loads, the second is refused with a reason naming both.
 
-**Done when:** as well as the tests, a packaged build (`electron-builder --dir`) with `OPERATOR_DEMO=1` logs 24 sessions received from the utility process. Paste that log into the pull request. If packaged loading fails, stop and report: it changes the design.
+**Done when:** as well as the tests, a packaged build (`electron-builder --dir`; add electron-builder and a minimal config in this job, app id `com.abuxton.operator`) with `OPERATOR_DEMO=1` logs 24 sessions received from the utility process. Paste that log into the pull request. If packaged loading fails, stop and report: it changes the design.
 
 ## Job 2.3: Host manager
 

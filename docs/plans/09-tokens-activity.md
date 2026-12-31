@@ -12,7 +12,7 @@ All the sums live in one tested module. The screens draw them with the ASCII kit
 
 ## Out of scope
 
-Budgets and alerts. Export. Converting tokens to money for agents that don't report cost.
+Skill usage totals (14). Budgets and alerts. Export. Converting tokens to money for agents that don't report cost.
 
 ## Job 9.1: Usage sums
 
