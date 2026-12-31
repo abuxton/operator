@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react'
-import { DENSITIES, SCALE, type SettingsPatch } from '../../../core/settings'
+import { DENSITIES, FONT_SIZE, SCALE, type SettingsPatch } from '../../../core/settings'
 import { ScreenHeader } from '../../ascii/Ascii'
 import { goToSection, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { ReplayContext } from '../../shell/navigation-context'
@@ -98,6 +98,17 @@ export default function Settings() {
               <output>{Math.round(settings.scale * 100)}%</output>
               <button aria-label="Larger" disabled={settings.scale >= SCALE.max}
                 onClick={() => save({ scale: stepScale(settings.scale, SCALE.step) })}>+</button>
+            </div>
+          </div>
+
+          <div className={styles.field} role="group" aria-label="Text size">
+            <span>Text size</span>
+            <div className={styles.choices}>
+              <button aria-label="Decrease text size" disabled={settings.fontSize <= FONT_SIZE.min}
+                onClick={() => save({ fontSize: Math.max(FONT_SIZE.min, settings.fontSize - 1) })}>−</button>
+              <output>{settings.fontSize} px</output>
+              <button aria-label="Increase text size" disabled={settings.fontSize >= FONT_SIZE.max}
+                onClick={() => save({ fontSize: Math.min(FONT_SIZE.max, settings.fontSize + 1) })}>+</button>
             </div>
           </div>
 

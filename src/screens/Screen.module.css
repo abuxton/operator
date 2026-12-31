@@ -1,5 +1,5 @@
 .screen { padding: var(--op-gap); max-width: 1280px; }
-.screen h1 { font-size: 22px; line-height: 1.3; margin-bottom: 8px; color: var(--op-accent-text); }
+.screen h1 { font-size: calc(22px * var(--op-text-scale)); line-height: 1.3; margin-bottom: 8px; color: var(--op-accent-text); }
 .dim { color: var(--op-text-dim); }
 .screen section { margin-bottom: 32px; scroll-margin-top: 12px; }
-.screen h2 { margin-bottom: 10px; font-size: 15px; color: var(--op-accent-text); }
+.screen h2 { margin-bottom: 10px; font-size: calc(15px * var(--op-text-scale)); color: var(--op-accent-text); }

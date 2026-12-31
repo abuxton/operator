@@ -45,7 +45,8 @@ Don't put passwords or keys in this file.
 | `rainSettles` | `false` | true or false | Whether the home screen settles into Monitors by itself, instead of falling forever. |
 | `rainSettleAfter` | `6` | a number from 1 to 3600 | After how many seconds it settles, when rainSettles is true. |
 | `rainHours` | `24` | a number from 1 to 168 | The home screen shows sessions that were active in this many hours. |
-| `scale` | `1` | a number from 0.8 to 1.35 | The size of everything in the window. 1 is normal. |
+| `scale` | `1` | a number from 0.8 to 1.35 | The size of everything in the window, text included. 1 is normal. |
+| `fontSize` | `15` | a number from 12 to 20 | The size of text alone, in pixels. Headings and small print keep their proportion to it. |
 | `density` | `"default"` | "compact", "default" or "comfortable" | How much room each row takes. |
 | `showCost` | `true` | true or false | Whether to show what sessions cost. |
 | `plugins.off` | `[]` | a list in [ ], each one text in quotes | Ids of the agents and platforms that are switched off. |

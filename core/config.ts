@@ -4,6 +4,8 @@ import { PRESETS } from './palette'
 
 export const DENSITIES = ['compact', 'default', 'comfortable'] as const
 export const SCALE = { min: 0.8, max: 1.35, step: 0.05 } as const
+/** The size of ordinary text, in pixels before the UI scale. */
+export const FONT_SIZE = { min: 12, max: 20, default: 15 } as const
 /** Slider ranges, in percent. */
 export const EFFECTS = {
   glow: { min: 0, max: 100 },
@@ -33,6 +35,7 @@ export interface Config {
   rainSettleAfter: number
   rainHours: number
   scale: number
+  fontSize: number
   density: (typeof DENSITIES)[number]
   showCost: boolean
 }
@@ -54,7 +57,8 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   rainSettles: { schema: z.boolean(), default: false, about: 'Whether the home screen settles into Monitors by itself, instead of falling forever.' },
   rainSettleAfter: { schema: between({ min: 1, max: 3600 }), default: 6, about: 'After how many seconds it settles, when rainSettles is true.' },
   rainHours: { schema: between({ min: 1, max: 24 * 7 }), default: 24, about: 'The home screen shows sessions that were active in this many hours.' },
-  scale: { schema: between(SCALE), default: 1, about: 'The size of everything in the window. 1 is normal.' },
+  scale: { schema: between(SCALE), default: 1, about: 'The size of everything in the window, text included. 1 is normal.' },
+  fontSize: { schema: between(FONT_SIZE), default: FONT_SIZE.default, about: 'The size of text alone, in pixels. Headings and small print keep their proportion to it.' },
   density: { schema: z.enum(DENSITIES), default: 'default', about: 'How much room each row takes.' },
   showCost: { schema: z.boolean(), default: true, about: 'Whether to show what sessions cost.' },
 }

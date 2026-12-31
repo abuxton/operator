@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { SessionLink } from '../../core/api'
 import type { RainLayout } from '../../core/rain-layout'
-import type { Settings, SettingsPatch } from '../../core/settings'
+import { textScale, type Settings, type SettingsPatch } from '../../core/settings'
 import { RainLayer } from '../rain/RainLayer'
 import { LookProvider } from '../theme/LookProvider'
 import { useReducedMotion } from '../theme/look'
@@ -79,7 +79,8 @@ export function App({ initialSettings, platform, version }: {
   useLayoutEffect(() => {
     document.documentElement.dataset.density = settings.density
     document.documentElement.style.setProperty('--op-scale', String(settings.scale))
-  }, [settings.density, settings.scale])
+    document.documentElement.style.setProperty('--op-text-scale', String(textScale(settings)))
+  }, [settings])
 
   // Two frames on, what was rendered is on screen.
   useEffect(() => {
