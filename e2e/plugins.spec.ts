@@ -36,9 +36,9 @@ test('remembers a switch and a setting after a restart', async ({ launch }) => {
   await first.page.getByRole('navigation').getByRole('button', { name: 'PLUGINS' }).click()
   await first.page.getByRole('switch', { name: 'Demo desktop' }).click()
   await first.page.getByText('Settings', { exact: true }).click()
-  await first.page.getByLabel('Title prefix').fill('NEO')
+  await first.page.getByLabel('Title prefix').fill('DEMO')
   await first.page.keyboard.press('Enter')
-  const titled = (page: Page) => () => sessions(page).then((list) => list.filter(({ displayTitle }) => displayTitle.startsWith('NEO ')).length)
+  const titled = (page: Page) => () => sessions(page).then((list) => list.filter(({ displayTitle }) => displayTitle.startsWith('DEMO ')).length)
   await expect.poll(titled(first.page)).toBe(22)
   await first.app.close()
 

@@ -16,14 +16,19 @@ const cylinder = (across: number, along: number, radius: number, half: number) =
 type Solid = (x: number, y: number, z: number, time: number) => number
 
 export const SOLIDS = {
-  /** A phone's handset. */
-  phone: (x, y, z) => {
-    const handle = hypot(max(abs(x) - 0.75, 0), y - 0.42 + 0.5 * x * x, z) - 0.17
-    const ends = cylinder(hypot(abs(x) - 0.8, z), y + 0.12, 0.3, 0.16)
-    const blend = max(0.12 - abs(handle - ends), 0) / 0.12
-    return min(handle, ends) - blend * blend * 0.03
+  /** A switchboard jack with nothing plugged in, under its lamp. */
+  jack: (x, y, z) => {
+    const across = hypot(x, y + 0.15)
+    const plate = min(box(x, y, z - 0.2, 0.72, 0.9, 0.1), cylinder(across, z, 0.46, 0.16))
+    return min(max(plate, -cylinder(across, z, 0.2, 0.6)), hypot(x, y - 0.6, z - 0.1) - 0.13)
   },
-  capsules: (x, y, z) => hypot(abs(x) - 0.45, max(abs(y) - 0.42, 0), z) - 0.3 + (abs(y) < 0.03 ? 0.05 : 0),
+  /** A large breaker switch, off: its lever hangs out of the bottom of the slot. */
+  breaker: (x, y, z) => {
+    const plate = max(box(x, y, z - 0.3, 0.7, 0.95, 0.1), -box(x, y, z, 0.2, 0.7, 1))
+    const t = max(0, min(1, (-y * 0.55 - (z - 0.3) * 0.75) / 0.865))
+    const lever = hypot(x, y + 0.55 * t, z - 0.3 + 0.75 * t) - 0.1
+    return min(plate, lever, hypot(max(abs(x) - 0.3, 0), y + 0.55, z + 0.45) - 0.17)
+  },
   /** An old monitor. */
   screen: (x, y, z) => {
     const tube = max(box(x, y - 0.1, z, 0.85, 0.65, 0.45, 0.12), -box(x, y - 0.1, z + 0.5, 0.68, 0.48, 0.16, 0.08))
