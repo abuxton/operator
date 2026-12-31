@@ -133,9 +133,9 @@ function NoSessions({ plugins }: { plugins: Plugins }) {
   const goTo = useContext(NavigationContext)
   return (
     <section id="none" className={styles.empty}>
-      <Solid name="phone" />
-      <h2>Nobody on the line</h2>
-      <p>No sessions were found on this computer. Here is what each plugin said:</p>
+      <Solid name="screen" />
+      <h2>No sessions yet</h2>
+      <p>Here is what each plugin said:</p>
       <PluginReasons plugins={plugins} />
       <button className={styles.button} onClick={() => goTo('plugins')}>OPEN PLUGINS</button>
     </section>

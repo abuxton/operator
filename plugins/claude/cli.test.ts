@@ -123,6 +123,8 @@ describe('claude/cli', () => {
     }
     fs.writeFileSync(path.join(folder, 'agent-a1.meta.json'), '{"agentType":"Explore"}')
     const agents = async () => (await scanOne()).threads!.filter(({ kind }) => kind === 'subagent').map(({ label, running }) => [label, running])
+    // The detail's own ids, so that a stream leads to its subagent.
+    expect((await scanOne()).threads!.filter(({ kind }) => kind === 'subagent').map((thread) => thread.id)).toEqual(['a1', 'a2'])
     expect(await agents()).toEqual([['Explore', false], ['Subagent', false]])
     open(1, process.pid)
     expect(await agents()).toEqual([['Explore', true], ['Subagent', false]])
