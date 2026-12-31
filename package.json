@@ -27,6 +27,7 @@
     "test:e2e": "playwright test"
   },
   "allowScripts": {
+    "electron-winstaller": false,
     "esbuild": false,
     "fsevents": false
   },
