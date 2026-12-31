@@ -27,8 +27,6 @@ export function createWindow(scale: () => number): BrowserWindow {
       nodeIntegration: false,
       sandbox: true,
       zoomFactor: scale(),
-      // Chromium's spell checker downloads dictionaries. Operator only uses the network when asked.
-      spellcheck: false,
     },
   })
   const { webContents } = win
@@ -45,6 +43,9 @@ export function createWindow(scale: () => number): BrowserWindow {
       },
     })
   })
+  // Chromium's spell checker downloads dictionaries. Operator only uses the network when asked.
+  webContents.session.setSpellCheckerLanguages([])
+  webContents.session.setSpellCheckerEnabled(false)
   // Nothing in Operator needs the camera, location, notifications or similar.
   webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
 
