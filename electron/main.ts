@@ -18,7 +18,15 @@ async function start(): Promise<void> {
   await app.whenReady()
   const userData = app.getPath('userData')
   const settings = await openSettings(path.join(userData, 'settings.json'))
-  const startPlugins = await setUpPlugins(userData, () => win)
+  const plugins = await setUpPlugins(userData, () => win)
+
+  // The order decides each agent's shade, so a new agent goes last.
+  const { agentOrder } = settings.get()
+  const unseen = plugins.agents.filter((id) => !agentOrder.includes(id))
+  if (unseen.length) {
+    await settings.set({ agentOrder: [...agentOrder, ...unseen] })
+      .catch((error) => console.error('Could not remember the new agents:', error))
+  }
 
   handle('app.platform', none, () => process.platform)
   handle('app.version', none, () => app.getVersion())
@@ -43,7 +51,7 @@ async function start(): Promise<void> {
   }
   installMenu()
   open()
-  startPlugins()
+  plugins.start()
   app.on('activate', () => { if (!win) open() })
 }
 

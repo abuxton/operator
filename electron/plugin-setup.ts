@@ -12,8 +12,8 @@ import { pluginList } from './plugins/list'
 import { spawnPlugin } from './plugins/spawn'
 import { createSessionStore } from './session-store'
 
-/** Finds the plugins, answers the window's questions about them, and returns what starts them. */
-export async function setUpPlugins(userData: string, window: () => BrowserWindow | null): Promise<() => void> {
+/** Finds the plugins, answers the window's questions about them, and returns the agents and what starts them. */
+export async function setUpPlugins(userData: string, window: () => BrowserWindow | null): Promise<{ agents: string[]; start(): void }> {
   const send = (event: OperatorEvent) => window()?.webContents.send(event)
   const settings = await openPluginSettings(path.join(userData, 'plugins.json'))
   const meta = await openMetaStore(path.join(userData, 'meta'))
@@ -82,15 +82,19 @@ export async function setUpPlugins(userData: string, window: () => BrowserWindow
     sessions.stop()
     void host.stop().finally(() => {
       stopped = true
-      app.quit()
+      // Electron ignores a quit asked for while it is still handling this one.
+      setImmediate(() => app.quit())
     })
   })
   app.on('browser-window-created', (_event, created) => {
     created.on('restore', () => void sessions.refresh())
     created.on('show', () => void sessions.refresh())
   })
-  return () => {
-    host.start()
-    sessions.start()
+  return {
+    agents: packages.flatMap(({ manifest }) => manifest.contributes.flatMap((item) => (item.kind === 'agent' ? [item.id] : []))),
+    start() {
+      host.start()
+      sessions.start()
+    },
   }
 }
