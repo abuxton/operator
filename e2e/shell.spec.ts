@@ -12,7 +12,7 @@ for (const width of [480, 700, 1200]) {
       const item = page.getByRole('navigation').getByRole('button', { name: label, exact: true })
       await item.click()
       await expect(item).toHaveAttribute('aria-current', 'page')
-      await expect(page.getByRole('heading', { name: label })).toBeVisible()
+      await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible()
       const overflow = await page.evaluate(() =>
         [document.documentElement, document.querySelector('main')!, document.querySelector('[data-scroll]')!].map((el) => el.scrollWidth - el.clientWidth))
       expect(overflow, label).toEqual([0, 0, 0])
@@ -30,7 +30,7 @@ test('reaches every screen by keyboard', async ({ launch }) => {
   const { page } = await launch()
   for (const [index, label] of [...LABELS.entries()].reverse()) {
     await page.keyboard.press(`${modifier}+Digit${index + 1}`)
-    await expect(page.getByRole('heading', { name: label })).toBeVisible()
+    await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible()
   }
 })
 
