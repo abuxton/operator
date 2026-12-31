@@ -1,10 +1,11 @@
+import { Banner } from '../ascii/Ascii'
 import { SCREENS, type ScreenId } from './screens'
 import styles from './Shell.module.css'
 
 export function Sidebar({ current, onSelect }: { current: ScreenId; onSelect(id: ScreenId): void }) {
   return (
     <nav className={styles.sidebar} aria-label="Screens">
-      <span className={styles.brand}>OPERATOR</span>
+      <div className={styles.brand} role="img" aria-label="Operator"><Banner text="OPERATOR" /></div>
       {SCREENS.map(({ id, label, glyph, group }, index) => (
         <button
           key={id}

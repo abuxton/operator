@@ -2,14 +2,15 @@
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, shell } from 'electron'
+import type { Settings } from '../core/settings'
 import { contentSecurityPolicy, isAllowedExternal, isAllowedNavigation } from './security'
 
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
 const page = path.join(import.meta.dirname, '../dist/index.html')
 const appUrl = devServerUrl ?? pathToFileURL(page).href
 
-/** Opens the one Operator window. `scale` is read at each load, so a reload keeps the current one. */
-export function createWindow(scale: () => number): BrowserWindow {
+/** Opens the one Operator window. Settings are read at each load, so a reload keeps the current ones. */
+export function createWindow(settings: () => Settings): BrowserWindow {
   const win = new BrowserWindow({
     title: 'Operator',
     width: 1200,
@@ -20,20 +21,20 @@ export function createWindow(scale: () => number): BrowserWindow {
     frame: false,
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 14, y: 11 },
-    backgroundColor: '#030a05',
+    backgroundColor: settings().background,
     webPreferences: {
       preload: path.join(import.meta.dirname, 'preload.mjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      zoomFactor: scale(),
+      zoomFactor: settings().scale,
     },
   })
   const { webContents } = win
 
   win.once('ready-to-show', () => win.show())
   // Chromium remembers zoom by page, so set it again in case it remembered an older one.
-  webContents.on('did-finish-load', () => webContents.setZoomFactor(scale()))
+  webContents.on('did-finish-load', () => webContents.setZoomFactor(settings().scale))
 
   webContents.session.webRequest.onHeadersReceived((details, callback) => {
     callback({
