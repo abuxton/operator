@@ -19,11 +19,11 @@ The rain's characters, RAIN's empty state and the demo plugin's names (05). The 
 **Files:** `src/ascii/{solids.ts,Boot.tsx,Capsules.tsx,Ascii.module.css}`, `src/ascii/art/error.txt`, `src/shell/ScreenBoundary.tsx`, `src/screens/Sessions/`, `src/lab/RainLab.tsx`, tests
 
 **Build**
-- Start-up: a switchboard panel turns towards you and its lamps come on, one for each agent found. It replaces the handset. Same rules: at most 2 s, once per launch, any key skips.
+- Start-up: an old-school operator's cord switchboard **[adam]**, drawn as line art from the front, with plugs rising on their cords (`src/ascii/{cord-board.ts,Switchboard.tsx}`). It replaces the handset. Same rules: at most 2 s, once per launch, any key skips.
 - Errors: a cord pulled out of its jack, with "This screen stopped working" and what to do next.
-- SESSIONS with nothing in it: an empty jack, with each plugin's reason.
+- SESSIONS with nothing in it: an empty jack, with each plugin's reason. This part waits until ticket 04 has merged.
 - Confirming something destructive: a large breaker switch, off. `Capsules` becomes `Confirm`. The two buttons keep their words, and CANCEL keeps the focus.
-- Remove the `phone` and `capsules` solids.
+- New solids: `jack` and `breaker`. Remove `phone` and `capsules`.
 - Test data uses plain invented names, not names from the film.
 
 **Tests**

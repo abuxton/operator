@@ -481,7 +481,7 @@ A header line shows sessions running and tokens today. It doesn't show cost toda
 
 ASCII renders appear throughout **[adam]**: a boot sequence (at most 2 s, once per launch, any key skips), a header for each screen, empty states, errors, loading, and a breaker-switch confirmation for destructive actions. Bars, sparklines and the activity heatmap are block characters. Recharts is used only for the token chart over time.
 
-There are two kinds. Headers, the start-up, empty states and confirmations are small solid models that turn slowly, drawn as characters (`src/ascii/solids.ts`). Errors, loading and stale data are still art in `src/ascii/art/*.txt`, at most 80 columns by 16 rows. The subjects come from telephone switchboards (ticket 21). Both go through components that hide the art from screen readers and supply a text alternative.
+There are three kinds. The start-up is an old-school operator's cord switchboard **[adam]**, line art seen from the front, with plugs rising on their cords (`src/ascii/cord-board.ts`). Headers, empty states and confirmations are small solid models that turn slowly, drawn as characters (`src/ascii/solids.ts`). Errors, loading and stale data are still art in `src/ascii/art/*.txt`, at most 80 columns by 16 rows. The subjects come from telephone switchboards (ticket 21). All of it goes through components that hide the art from screen readers and supply a text alternative.
 
 ### 5.4 Colour
 
