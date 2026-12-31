@@ -21,7 +21,7 @@ export function SupportList({ others, plugins, act }: Props) {
   return (
     <section id="others" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>Other agents</h2>
-      <p className={screen.dim}>These have no plugin. Operator checks only whether their folder is there, and reads nothing in it.</p>
+      <p className={screen.dim}>These have no plugin. Operator checks only whether their folder or program is there, and never opens it.</p>
       <div className={styles.search}>
         <label htmlFor={id}>Find an agent</label>
         <input id={id} type="search" value={text} maxLength={60} onChange={(event) => setText(event.target.value)} />

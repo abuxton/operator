@@ -92,7 +92,7 @@ export function supportPage(entries: SupportEntry[], manifests: PluginManifest[]
     '',
     'PLANNED is on the way. NOT YET means that it may be possible, but nobody has looked. CAN\'T means that someone has, and it leaves nothing to read.',
     '',
-    'For these agents Operator checks only whether their folder exists. It reads nothing in it.',
+    'For these agents Operator checks only whether their folder or program is there. It never opens it.',
     '',
     `If yours isn't here, [ask for it](${issueLink('Agent support: ')}).`,
     '',
