@@ -18,7 +18,8 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
   launch: async ({}, use) => {
     const userData = await mkdtemp(path.join(tmpdir(), 'operator-e2e-'))
     // Never this computer's own sessions, or its own config file.
-    const noAgents = { CLAUDE_CONFIG_DIR: path.join(userData, 'no-sessions'), OPERATOR_CONFIG_DIR: '' }
+    const noSessions = path.join(userData, 'no-sessions')
+    const noAgents = { CLAUDE_CONFIG_DIR: noSessions, COPILOT_HOME: noSessions, OPERATOR_CONFIG_DIR: '' }
     const apps: ElectronApplication[] = []
     await use(async ({ boot = false, env = {} } = {}) => {
       const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...noAgents, ...env } })
