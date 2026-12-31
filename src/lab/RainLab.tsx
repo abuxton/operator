@@ -4,7 +4,7 @@ import { colorOfAgent, DEFAULT_SETTINGS, type Settings } from '../../core/settin
 import type { StreamGroup } from '../../core/workload'
 import { Ascii, ScreenHeader, Solid } from '../ascii/Ascii'
 import { Boot } from '../ascii/Boot'
-import { Capsules } from '../ascii/Capsules'
+import { Confirm } from '../ascii/Confirm'
 import { SOLIDS, type SolidName } from '../ascii/solids'
 import { bar, spark } from '../ascii/text'
 import { drawRain } from '../rain/draw'
@@ -26,7 +26,7 @@ export function RainLab() {
   const [mode, setMode] = useState<RainMode | RainLayout>('monitors')
   const [count, setCount] = useState(12)
   const [run, setRun] = useState(0)
-  const [open, setOpen] = useState<'boot' | 'capsules' | null>(null)
+  const [open, setOpen] = useState<'boot' | 'confirm' | null>(null)
   const close = () => setOpen(null)
 
   return (
@@ -57,11 +57,11 @@ export function RainLab() {
             {(Object.keys(SOLIDS) as SolidName[]).map((name) => <Solid key={name} name={name} />)}
           </div>
           {(['error', 'loading', 'stale'] as const).map((art) => <Ascii key={art} art={art} label={art} />)}
-          <button className={settingsStyles.action} onClick={() => setOpen('capsules')}>SHOW THE CAPSULES</button>
+          <button className={settingsStyles.action} onClick={() => setOpen('confirm')}>SHOW THE CONFIRMATION</button>
         </section>
       </div>
-      {open === 'boot' && <Boot onDone={close} lines={['OPERATOR lab', '', 'sample .......... ok']} />}
-      {open === 'capsules' && <Capsules title="Delete this session?" action="DELETE" onConfirm={close} onCancel={close}>Its files are removed from disk.</Capsules>}
+      {open === 'boot' && <Boot onDone={close} agents={AGENTS.map(({ name }) => name)} lines={['OPERATOR lab', '', 'sample .......... ok']} />}
+      {open === 'confirm' && <Confirm title="Delete this session?" action="DELETE" onConfirm={close} onCancel={close}>Its files are removed from disk.</Confirm>}
     </LookProvider>
   )
 }

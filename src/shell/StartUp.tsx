@@ -7,7 +7,7 @@ import { usePlugins } from './usePlugins'
 export function StartUp({ settings, version, onDone }: { settings: Settings; version: string; onDone(): void }) {
   const agents = usePlugins()?.plugins.filter(({ kind, enabled }) => kind === 'agent' && enabled).map(({ name }) => name) ?? []
   return (
-    <Boot onDone={onDone} lines={[
+    <Boot onDone={onDone} agents={agents} lines={[
       `OPERATOR ${version}`,
       '',
       `colours ........ ${presetOf(settings) ?? 'your own'}`,

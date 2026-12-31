@@ -21,11 +21,21 @@
   background: var(--op-bg);
   cursor: pointer;
 }
-.boot .solid { margin-bottom: 16px; font-size: 10px; }
+.switchboard {
+  position: relative;
+  width: max-content;
+  margin: 0 auto 20px;
+  /* As large as fits, beside the banner and the lines under it. */
+  font-size: clamp(5px, min((100vh - 250px) / 26, (100vw - 24px) / 57), 22px);
+}
+.switchboard pre { margin: 0; font: 700 1em/1.05 var(--op-font); user-select: none; }
+.switchboard pre + pre { position: absolute; inset: 0; }
+.panel { color: var(--op-text-dim); opacity: 0.8; }
+.cords { color: var(--op-accent-text); }
+.lamps { color: var(--op-rain-head); text-shadow: 0 0 calc(var(--op-glow) * 12px) var(--op-accent), 0 0 calc(var(--op-glow) * 4px) var(--op-accent); }
 .log { height: 8em; margin: 18px 0 0; font: 13px/1.5 var(--op-font); color: var(--op-text-dim); }
-@media (max-height: 560px) { .boot .solid { display: none; } }
 
-.capsules {
+.confirm {
   width: min(480px, calc(100vw - 32px));
   padding: 24px;
   border: 1px solid var(--op-accent);
@@ -33,9 +43,9 @@
   color: var(--op-text);
   text-align: center;
 }
-.capsules::backdrop { background: var(--op-bg); opacity: 0.8; }
-.capsules h2 { font-size: 18px; }
-.capsules .solid { display: inline-block; margin: 12px auto; text-align: start; }
+.confirm::backdrop { background: var(--op-bg); opacity: 0.8; }
+.confirm h2 { font-size: 18px; }
+.confirm .solid { display: inline-block; margin: 12px auto; text-align: start; }
 .choices { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
 .choices button { min-height: 44px; padding: 0 16px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }
 .choices button:hover { background: var(--op-accent); color: var(--op-on-accent); }
