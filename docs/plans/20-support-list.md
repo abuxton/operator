@@ -21,18 +21,20 @@ Writing plugins for more agents. Looking for new entries online. Reading anythin
 **Files:** `core/contract/{manifest,runtime,session,testkit}.ts` and tests, `docs/specs/2026-12-31-operator-design.md`
 
 **Build**
-- `detect()` may add `problem: 'not-installed' | 'no-data' | 'needs-setup' | 'unreadable'` next to `reason`. The host itself reports `wrong-os` from the manifest's `os`, and doesn't start that platform.
-- A platform contribution may have `limits: string[]`: short sentences on what is missing, such as "Ollama doesn't record tokens." A platform with limits is shown as LIMITED.
-- `SessionRecord.kind` gains `chat`, for work with a model that isn't coding.
-- A `daily` entry has either `inputTokens` and `outputTokens`, or `totalTokens` with `estimated: true`, for agents that record only a rough total.
+- `detect()` may add `problem: 'not-installed' | 'no-data' | 'needs-setup' | 'unreadable'` next to `reason`. The host adds `wrong-os` in `platformState()`, where it already skips a platform made for another system. `problem` stays optional: the host gives two reasons of its own that fit none of these.
+- `detect()` isn't asked again once a platform is ready, so later trouble comes from `scan` throwing. Let that error carry `problem` too. A platform that turns `unreadable` after working keeps its last sessions, marked STALE.
+- A platform contribution may have `limits: string[]`: short sentences on what is missing, such as "Ollama doesn't record tokens." LIMITED is a label beside the state, passed through `PluginStatus`, not a state of its own: a limited platform can also be stale.
+- `SessionRecord.kind` gains `chat`, for work with a model that isn't coding. Add one to the demo, whose test expects every kind.
+- A `daily` entry has either `inputTokens` and `outputTokens`, or `totalTokens` with `estimated: true`, for agents that record only a rough total. It is a union of two shapes.
 - All of these are optional or widen a choice, so the contract stays at version 1.
 
 **Tests**
 - Every existing manifest and record is still valid.
+- A platform whose `scan` starts to report `unreadable` keeps its sessions, marked stale.
 - `available: false` with no `problem` is accepted and shown with its reason, as now.
 - A `daily` entry with both forms, or neither, is refused.
 
-**Done when:** tests pass and the demo plugin is unchanged.
+**Done when:** tests pass.
 
 ## Job 20.2: The list
 
