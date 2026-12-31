@@ -9,7 +9,12 @@ export default defineConfig({
   plugins: [
     react(),
     electron({
-      main: { entry: 'electron/main.ts' },
+      main: {
+        entry: 'electron/main.ts',
+        // The plugin turns Chromium's sandbox off by default. Keep it on, except on Linux,
+        // where many distributions don't let an unpackaged app use it.
+        onstart: ({ startup }) => startup(process.platform === 'linux' ? ['.', '--no-sandbox'] : ['.']),
+      },
       preload: { input: 'electron/preload.ts' },
     }),
   ],
