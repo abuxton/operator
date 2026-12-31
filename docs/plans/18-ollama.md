@@ -34,6 +34,7 @@ Reading the prompt history file: its lines can't be tied to a session. Tokens, u
 - Find the database's exact file name in Ollama's source (`AppDatabasePath`) or on a real machine before writing the path.
 - `scan` reads the tables `chats`, `messages` and `tool_calls`: title, `folder` as `cwd`, times, prompt count, last prompt, models and tool names. Never read `attachments`. Leave out archived chats.
 - `status`: `running` if a message changed in the last 30 seconds. `idle` if its model is loaded, from `/api/ps`. Otherwise `ended`. If the server doesn't answer, `unknown` in place of the last two.
+- A setting in the manifest, `port`, of type `text`: the port Ollama's server uses, 11434 by default. adam chose this from gridwatch's settings (2026-12-31). Only the port: the address is always `127.0.0.1`. Anything but a whole number from 1 to 65535 is never used, and counts as no answer. Its help text says which numbers work, and that `OLLAMA_HOST` is where Ollama's own port is set.
 - `kind` is `coding` for a chat with a folder and `chat` without. One `tools` thread, when there are tool calls.
 - `detail` gives prompts and tools. `contextMissing` is `not-recorded`.
 - The database has a `schema_version`; it was 20 when this was written. Check the columns the plugin needs, not the number. If one is missing, `detect` says `unreadable`.
@@ -45,6 +46,7 @@ Reading the prompt history file: its lines can't be tied to a session. Tokens, u
 - A scan while another connection is writing neither fails nor blocks the writer, and leaves the database unchanged.
 - No database: `not-installed`. A database with no chats: `no-data`.
 - Something else answering on the port is treated as no answer.
+- With `port` set to 11500, only 11500 is asked. With `0`, `70000`, `abc` or `example.com:80`, nothing is asked, and chats still show.
 
 **Done when:** tests pass, and only `plugins/ollama/` has changed.
 
