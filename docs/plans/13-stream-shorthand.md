@@ -8,7 +8,7 @@ Someone who knows the code can read what a stream is from its characters. To eve
 
 ## Approach
 
-All characters already come from `glyphsFor(target, row)`, so this replaces one function. The code has to be learnable, so it is short, always in the same order, and written once in a table that also produces the in-app key.
+All characters already come from `glyphsFor(target)`. This gives it the row as well, and changes what it returns. The code has to be learnable, so it is short, always in the same order, and written once in a table that also produces the in-app key.
 
 The main stream of each session carries the full code. Its other streams start with one character for their kind, then the first letters of their label.
 
@@ -37,7 +37,7 @@ Change the table above until it feels right. The characters are the fun part.
 
 ## Job 13.2: Write it into the rain
 
-**Files:** `core/shorthand.ts` and test, `src/rain/glyphs.ts`, `src/ascii/Key.tsx`
+**Files:** `core/shorthand.ts` and test, `src/rain/{glyphs,draw}.ts`, `src/ascii/Key.tsx`
 
 **Build**
 - `encode(session: Session, agentSigil: string): string`, `encodeThread(thread: ThreadRecord): string` and `decode(code: string): Partial<…> | null`, all from one table.

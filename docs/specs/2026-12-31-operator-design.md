@@ -449,13 +449,13 @@ A monitor is at least 96×78 px. When they don't all fit, ended sessions become 
 
 A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
 
-**Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target, row)`, so this needs no engine change (ticket 13).
+**Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target)`. Ticket 13 adds the row to it.
 
 ### 5.3 ASCII
 
 ASCII renders appear throughout **[adam]**: a boot sequence (at most 2 s, once per launch, any key skips), a header for each screen, empty states, errors, loading, and the two-capsule confirmation for destructive actions. Bars, sparklines and the activity heatmap are block characters. Recharts is used only for the token chart over time.
 
-Each piece is a `.txt` file in `src/ascii/art/`, at most 80 columns by 16 rows, shown through one component that hides it from screen readers and supplies a text alternative.
+There are two kinds. Headers, the start-up, empty states and confirmations are small solid models that turn slowly, drawn as characters (`src/ascii/solids.ts`). Errors, loading and stale data are still art in `src/ascii/art/*.txt`, at most 80 columns by 16 rows. Both go through components that hide the art from screen readers and supply a text alternative.
 
 ### 5.4 Colour
 
@@ -502,6 +502,16 @@ Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket ye
 - Canvases are hidden from screen readers. Each strip and RAIN stream has a real button, reachable with one Tab and then the arrow keys.
 - Colour is never the only signal.
 - Rain draws at 30 frames per second at most, stops when the window is hidden, and has a median frame cost under 4 ms at 1440×900 on a 2× display, on an Apple silicon Mac. Each wall is its own window with the same budget.
+
+### 5.8 Easter eggs
+
+adam asked for three **[adam]**: something when you type or say that you need guns, lots of them; something with a red pill and a blue pill; and a white rabbit. They come after the live rain and don't hold up v1 **[call]**. Ticket 17 has the detail.
+
+They are nods to the film, not copies: our own drawings, movement and words, and no restaged scenes, for the same reason as the load sounds. adam agreed what each one does **[adam]**. The details are **[call]**:
+
+- **The phrase:** the rain lets go of its characters and they pile up as ASCII equipment, from foam-dart blasters to rubber ducks, until the window is full. Saying it aloud waits for voice control.
+- **Two fuses, for the red and blue pills:** our own design, amber and violet, because the pills are a prop from the film. Amber shows every label and detail at once. Violet swaps the rain for a calm one made of sample data, marked as such, but never hides an error.
+- **White rabbit:** now and then it hops through the rain to a session worth a look. Follow it to open that session.
 
 ## 6. Failure behaviour
 

@@ -29,17 +29,34 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 11 | [Plugins from outside the app](11-external-plugins.md) | 06 | next |
 | 12 | [Cloud sessions](12-cloud.md) | 06 | next |
 | 16 | [Load sounds](16-load-sounds.md) | 05 | next |
+| 17 | [Easter eggs](17-easter-eggs.md) | 05 | next |
 | 13 | [Stream shorthand](13-stream-shorthand.md) | 05 | nice to have |
 
 Voice control ("hey operator", spec section 5.6) comes later and has no ticket yet.
 
 02 and 03 can run side by side. So can 05, 06 and 07. 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
 
+## Branches
+
+Gitflow (adam, 2026-12-31), so every branch up for review has a name that says what it is.
+
+| Branch | Starts from | Merges into | For |
+|---|---|---|---|
+| `main` | | | Released versions only. Each release is tagged here. |
+| `develop` | `main` | | Finished work, waiting for a release |
+| `feature/<ticket>-<name>`, e.g. `feature/02-plugin-host` | `develop` | `develop` | A ticket or one of its jobs |
+| `bugfix/<what-it-fixes>` | `develop` | `develop` | A fix to unreleased work |
+| `release/<version>` | `develop` | `main`, then back into `develop` | Version number and last fixes |
+| `hotfix/<what-it-fixes>` | `main` | `main`, then back into `develop` | An urgent fix to a release |
+
+`Closes #12` only works for pull requests into the default branch. While that is `main`, close the issue by hand when its last job merges into `develop`.
+
 ## Rules for every job
 
 `CLAUDE.md` carries these too, once 01 is merged. Change both together.
 
-- A pull request into `main` holds one job, or a whole ticket when its jobs are small. Its title starts with the number, e.g. `2.3: restart crashed plugins`.
+- Branches follow gitflow, below.
+- A pull request holds one job, or a whole ticket when its jobs are small. Its title starts with the number, e.g. `2.3: restart crashed plugins`.
 - Write the listed tests first and see them fail.
 - Before opening the pull request, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` all pass. Lint allows no warnings.
 - Library versions match gridwatch's `develop` `package.json` unless the plan says otherwise. New dependencies beyond spec section 3 need adam's agreement.
