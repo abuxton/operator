@@ -23,6 +23,6 @@ export const SCREENS: Screen[] = [
   { id: 'sessions', label: 'SESSIONS', glyph: 'ｾ', group: 'main', component: unbuilt('SESSIONS', 'screen', 'Every session, from every agent, will be listed here.') },
   { id: 'tokens', label: 'TOKENS', glyph: 'ﾄ', group: 'main', component: unbuilt('TOKENS', 'coin', 'Token use and cost will be charted here.') },
   { id: 'activity', label: 'ACTIVITY', glyph: 'ｱ', group: 'main', component: unbuilt('ACTIVITY', 'pulse', 'Your busiest days will show here.') },
-  { id: 'plugins', label: 'PLUGINS', glyph: 'ﾌ', group: 'bottom', component: unbuilt('PLUGINS', 'plug', 'You will switch agents and platforms on and off here.') },
+  { id: 'plugins', label: 'PLUGINS', glyph: 'ﾌ', group: 'bottom', component: lazy(() => import('../screens/Plugins/Plugins')) },
   { id: 'settings', label: 'SETTINGS', glyph: 'ﾗ', group: 'bottom', component: lazy(() => import('../screens/Settings/Settings')) },
 ]

@@ -1,6 +1,5 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { presetOf, type Settings, type SettingsPatch } from '../../core/settings'
-import { Boot } from '../ascii/Boot'
+import type { Settings, SettingsPatch } from '../../core/settings'
 import { RainLayer } from '../rain/RainLayer'
 import { LookProvider } from '../theme/LookProvider'
 import { useReducedMotion } from '../theme/look'
@@ -11,6 +10,7 @@ import { SCREENS, type ScreenId } from './screens'
 import { SettingsContext } from './settings-context'
 import styles from './Shell.module.css'
 import { Sidebar } from './Sidebar'
+import { StartUp } from './StartUp'
 import { TitleBar } from './TitleBar'
 
 const BOOTED = 'operator-booted'
@@ -85,14 +85,7 @@ export function App({ initialSettings, platform, version }: { initialSettings: S
             </NavigationContext.Provider>
           </main>
         </div>
-        {booting && !still && <Boot onDone={endBoot} lines={[
-          `OPERATOR ${version}`,
-          '',
-          `colours ........ ${presetOf(settings) ?? 'your own'}`,
-          `screens ........ ${SCREENS.length}`,
-          'agents ......... none yet',
-          'opening the rain',
-        ]} />}
+        {booting && !still && <StartUp settings={settings} version={version} onDone={endBoot} />}
       </LookProvider>
     </SettingsContext.Provider>
   )

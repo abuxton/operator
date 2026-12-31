@@ -1,0 +1,39 @@
+import { readFile } from 'node:fs/promises'
+import { expect, it } from 'vitest'
+import { parseManifest, type PluginManifest } from '../../core/contract'
+import { describePlatformContract } from '../../core/contract/testkit'
+import demo from '.'
+import { COUNT, makeSessions } from './sessions'
+
+const NOW = Date.parse('2026-06-15T12:00:00Z')
+const ctx = (settings = {}) => ({ dataDir: '', settings: () => settings, log: () => undefined })
+
+describePlatformContract('demo', async () => {
+  const parsed = parseManifest(JSON.parse(await readFile(new URL('operator.plugin.json', import.meta.url), 'utf8')))
+  return {
+    manifest: (parsed as { manifest: PluginManifest }).manifest,
+    module: demo,
+    ctx: ctx(),
+    expectedIds: Array.from({ length: COUNT }, (_, n) => `demo-${String(n + 1).padStart(2, '0')}`),
+  }
+})
+
+it('covers every status, kind, thread kind and way for data to be missing', () => {
+  const sessions = makeSessions(NOW)
+  expect(makeSessions(NOW)).toEqual(sessions)
+  const all = <T>(pick: (session: (typeof sessions)[number]) => T | T[]) => new Set(sessions.flatMap(pick))
+  expect(all(({ status }) => status)).toEqual(new Set(['running', 'idle', 'ended', 'unknown']))
+  expect(all(({ kind }) => kind)).toEqual(new Set(['coding', 'research', 'review']))
+  expect(all(({ threads = [] }) => threads.map(({ kind }) => kind))).toEqual(new Set(['tools', 'files', 'subagent', 'skill']))
+  expect(all(({ contextMissing }) => contextMissing)).toEqual(new Set([undefined, 'pruned', 'not-recorded']))
+  for (const field of ['title', 'lastPrompt', 'cwd', 'usage', 'threads'] as const) {
+    expect(sessions.some((session) => session[field] === undefined), field).toBe(true)
+  }
+})
+
+it('removes a session, but not one that is running', async () => {
+  const { 'demo/cli': cli } = (await demo.activate(ctx())).platforms
+  expect(await cli.remove!('demo-01')).toMatchObject({ ok: false })
+  expect(await cli.remove!('demo-03')).toEqual({ ok: true })
+  expect(await cli.scan!()).toHaveLength(COUNT - 1)
+})

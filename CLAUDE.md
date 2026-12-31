@@ -7,6 +7,8 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 | Command | What it does |
 |---|---|
 | `npm run dev` | Runs the app with live reload. `OPERATOR_DEVTOOLS=1` opens the developer tools. |
+| `OPERATOR_DEMO=1 npm run dev` | The same with the demo plugin's 24 invented sessions. |
+| `npx electron-builder --dir` | Packages the built app into `release/`, unsigned, to check that it works packaged. |
 | `npm run lint` | ESLint, no warnings allowed, then `scripts/check-style.mjs`: no fixed colours outside `src/theme/`, and ASCII art within 80 by 16 |
 | `npm run typecheck` | TypeScript |
 | `npm test` | Unit tests |
@@ -17,9 +19,10 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 
 ```
 core/            shared types, schemas and pure logic; no Electron, no React
+  contract/      what a plugin must provide, and the test kit for plugins
 electron/        main process and preload
-plugin-host/     entry point of each plugin process (not built yet)
-plugins/<id>/    bundled plugins (not built yet)
+plugin-host/     entry point of each plugin process
+plugins/<id>/    bundled plugins: a folder with operator.plugin.json and index.ts
 src/             renderer: shell/ screens/ theme/ rain/ ascii/, and lab/ for development only
 e2e/             tests that drive the real window
 ```
@@ -47,7 +50,15 @@ Imports go one way: everything may import `core`, `core` imports none of the oth
 
 To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in a browser. It has every rain mode with its frame cost, and every ASCII piece.
 
+## Adding a plugin
+
+1. Add a folder under `plugins/` with `operator.plugin.json` and an `index.ts` whose default export is a `PluginModule`. The build finds it; there is no list. `"main"` is `index.js`, the built file.
+2. Run `describePlatformContract` from `core/contract/testkit.ts` against its fixtures.
+3. Change nothing outside that folder. If that isn't enough, the contract is wrong: stop and ask.
+
+The host (`electron/plugins/host-manager.ts`) decides whether a plugin runs. The session store (`electron/session-store.ts`) scans, merges and marks sessions stale.
+
 ## Adding an IPC call
 
 1. Add the method to `OperatorApi` in `core/api.ts`. The type checker then asks for its name in `CHANNELS`.
-2. Answer it in `electron/main.ts` with `handle(channel, schema, fn)`. The schema checks the arguments before `fn` runs.
+2. Answer it in `electron/main.ts`, or `electron/plugin-setup.ts` for sessions and plugins, with `handle(channel, schema, fn)`. The schema checks the arguments before `fn` runs.

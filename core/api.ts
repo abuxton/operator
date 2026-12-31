@@ -1,7 +1,9 @@
+import type { SessionDetail, SettingValues } from './contract'
+import type { Session } from './merge'
+import type { PluginList } from './plugins'
 import type { Settings, SettingsPatch } from './settings'
 
-/** Everything the renderer can ask of the main process, as `window.operator`. */
-export interface OperatorApi {
+interface Calls {
   app: {
     platform(): Promise<string>
     version(): Promise<string>
@@ -18,14 +20,43 @@ export interface OperatorApi {
     /** Saves a change and returns the settings as they are now. */
     set(patch: SettingsPatch): Promise<Settings>
   }
+  sessions: {
+    /** Every agent's sessions, latest activity first. */
+    list(): Promise<Session[]>
+    /** Null when the session is no longer there. */
+    detail(key: string): Promise<SessionDetail | null>
+    /** Scans now, and settles when every platform has answered. */
+    refresh(): Promise<void>
+  }
+  plugins: {
+    list(): Promise<PluginList>
+    /** Switches one agent or platform. */
+    setEnabled(id: string, on: boolean): Promise<void>
+    /** Restarts a package. */
+    retry(packageId: string): Promise<void>
+    /** Saves some of a platform's settings and restarts its package. A folder can only be cleared, with ''. */
+    saveSettings(platformId: string, values: SettingValues): Promise<void>
+    /** Asks for a folder in the system's own window and saves it. */
+    chooseFolder(platformId: string, key: string): Promise<void>
+  }
+}
+
+/** Sent when there is something new to fetch. */
+export const EVENTS = ['sessions.changed', 'plugins.changed'] as const
+export type OperatorEvent = (typeof EVENTS)[number]
+
+/** Everything the renderer can ask of the main process, as `window.operator`. */
+export interface OperatorApi extends Calls {
+  /** Listens until the returned function is called. */
+  on(event: OperatorEvent, listener: () => void): () => void
 }
 
 type Method = (...args: never[]) => Promise<unknown>
 type Methods = {
-  [N in keyof OperatorApi & string]: {
-    [M in keyof OperatorApi[N] & string as `${N}.${M}`]: OperatorApi[N][M] extends Method ? OperatorApi[N][M] : never
+  [N in keyof Calls & string]: {
+    [M in keyof Calls[N] & string as `${N}.${M}`]: Calls[N][M] extends Method ? Calls[N][M] : never
   }
-}[keyof OperatorApi & string]
+}[keyof Calls & string]
 type Merge<U> = (U extends unknown ? (value: U) => void : never) extends (value: infer All) => void ? All : never
 
 /** Channel name to method, e.g. `'app.version'`. Derived, so the interface above is the only declaration. */
@@ -42,14 +73,31 @@ const CHANNELS: Record<Channel, true> = {
   'window.close': true,
   'settings.get': true,
   'settings.set': true,
+  'sessions.list': true,
+  'sessions.detail': true,
+  'sessions.refresh': true,
+  'plugins.list': true,
+  'plugins.setEnabled': true,
+  'plugins.retry': true,
+  'plugins.saveSettings': true,
+  'plugins.chooseFolder': true,
 }
 
-export function buildApi(invoke: (channel: string, ...args: unknown[]) => Promise<unknown>): OperatorApi {
+export function buildApi(
+  invoke: (channel: string, ...args: unknown[]) => Promise<unknown>,
+  subscribe: OperatorApi['on'],
+): OperatorApi {
   const api: Record<string, Record<string, unknown>> = {}
   for (const channel of Object.keys(CHANNELS)) {
     const [namespace, method] = channel.split('.')
     api[namespace] ??= {}
     api[namespace][method] = (...args: unknown[]) => invoke(channel, ...args)
   }
-  return api as unknown as OperatorApi
+  return {
+    ...api as unknown as Calls,
+    on(event, listener) {
+      if (!EVENTS.includes(event)) throw new Error(`There is no event ${event}`)
+      return subscribe(event, listener)
+    },
+  }
 }

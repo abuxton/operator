@@ -4,14 +4,12 @@ import { ScreenHeader } from '../../ascii/Ascii'
 import { sectionTargets, useStreamTargets } from '../../rain/targets'
 import { ReplayContext } from '../../shell/navigation-context'
 import { useSettings } from '../../shell/settings-context'
+import { usePlugins } from '../../shell/usePlugins'
 import screen from '../Screen.module.css'
-import { Appearance, type Agent } from './Appearance'
+import { Appearance } from './Appearance'
 import styles from './Settings.module.css'
 
 const REPOSITORY = 'https://github.com/abuxton/operator'
-
-// Until plugins bring them.
-const AGENTS: Agent[] = []
 
 const TARGETS = sectionTargets({
   colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', display: 'Display', about: 'About',
@@ -23,6 +21,7 @@ const stepScale = (scale: number, by: number) =>
 
 export default function Settings() {
   const { settings, update } = useSettings()
+  const agents = (usePlugins()?.plugins ?? []).flatMap(({ kind, id, name, sigil = '' }) => (kind === 'agent' ? [{ id, name, sigil }] : []))
   const replay = useContext(ReplayContext)
   useStreamTargets(TARGETS)
   const [version, setVersion] = useState('')
@@ -41,7 +40,7 @@ export default function Settings() {
       <ScreenHeader label="SETTINGS" solid="dial">Any colour, not only green. Changes show at once.</ScreenHeader>
       {problem && <p role="alert" className={styles.problem}>ERROR: {problem}</p>}
 
-      <Appearance settings={settings} agents={AGENTS} onChange={save} onReplay={replay} />
+      <Appearance settings={settings} agents={agents} onChange={save} onReplay={replay} />
 
       <section id="display">
         <h2>Display</h2>
