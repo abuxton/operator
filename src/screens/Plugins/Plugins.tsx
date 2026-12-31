@@ -3,6 +3,7 @@ import type { PluginList } from '../../../core/plugins'
 import { colorOfAgent } from '../../../core/settings'
 import { ScreenHeader } from '../../ascii/Ascii'
 import { sectionTargets, useStreamTargets } from '../../rain/targets'
+import { reasonOf } from '../../shell/reason'
 import { useSettings } from '../../shell/settings-context'
 import { usePlugins } from '../../shell/usePlugins'
 import screen from '../Screen.module.css'
@@ -34,7 +35,7 @@ export default function Plugins() {
 
   const act: Act = (action) => void action.then(
     () => setProblem(''),
-    (error: Error) => setProblem(error.message.replace(/^Error invoking remote method '[^']*': (Error: )?/, '')),
+    (error) => setProblem(reasonOf(error)),
   )
 
   return (

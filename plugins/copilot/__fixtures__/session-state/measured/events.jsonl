@@ -1,0 +1,17 @@
+{"type":"session.start","data":{"sessionId":"x","copilotVersion":"1.0.129","selectedModel":"claude-haiku-4.5"},"id":"e","timestamp":"2026-01-01T10:00:00.000Z","parentId":null}
+{"type":"user.message","data":{"content":"","source":"memory"},"id":"e","timestamp":"2026-01-01T10:01:00.000Z","parentId":null}
+{"type":"user.message","data":{"content":"make a box"},"id":"e","timestamp":"2026-01-01T10:01:00.000Z","parentId":null}
+{"type":"session.usage_record","data":{"usage":{"model":"claude-haiku-4.5","inputTokens":30000,"outputTokens":10,"initiator":"user"}},"id":"e","timestamp":"2026-01-01T10:02:00.000Z","parentId":null}
+{"type":"assistant.message","data":{"model":"claude-haiku-4.5","content":"","outputTokens":10},"id":"e","timestamp":"2026-01-01T10:02:00.000Z","parentId":null}
+{"type":"tool.execution_start","data":{"toolCallId":"t","toolName":"create","arguments":{"path":"/home/dev/project/box.py","file_text":""}},"id":"e","timestamp":"2026-01-01T10:03:00.000Z","parentId":null}
+{"type":"tool.execution_complete","data":{"toolCallId":"t","success":true,"model":"claude-haiku-4.5","toolTelemetry":{"metrics":{"context_token_limit":128000.0,"context_current_tokens":30100.4}},"fileEdits":[{"path":"/home/dev/project/box.py","kind":"create"}]},"id":"e","timestamp":"2026-01-01T10:04:00.000Z","parentId":null}
+{"type":"skill.invoked","data":{"name":"tidy","path":"","content":"text"},"id":"e","timestamp":"2026-01-01T10:05:00.000Z","parentId":null}
+{"type":"tool.execution_start","data":{"toolCallId":"sub","toolName":"task","arguments":{"agent_type":"explore","description":"Look around"}},"id":"e","timestamp":"2026-01-01T10:06:00.000Z","parentId":null}
+{"type":"subagent.started","data":{"toolCallId":"sub","agentName":"explore","agentDisplayName":"Explore","agentDescription":"Finds things","model":"gpt-5-mini"},"id":"e","timestamp":"2026-01-01T10:06:00.000Z","parentId":null,"agentId":"agent-1"}
+{"type":"session.usage_record","data":{"usage":{"model":"claude-haiku-4.5","inputTokens":90000,"outputTokens":10,"initiator":"sub-agent"}},"id":"e","timestamp":"2026-01-01T10:07:00.000Z","parentId":null,"agentId":"agent-1"}
+{"type":"user.message","data":{"content":"do the looking","source":"agent-main"},"id":"e","timestamp":"2026-01-01T10:07:00.000Z","parentId":null,"agentId":"agent-1"}
+{"type":"assistant.message","data":{"model":"gpt-5-mini","content":"","outputTokens":25},"id":"e","timestamp":"2026-01-01T10:07:00.000Z","parentId":null,"agentId":"agent-1"}
+{"type":"tool.execution_start","data":{"toolCallId":"v","toolName":"view","arguments":{"path":"/home/dev/project/a"}},"id":"e","timestamp":"2026-01-01T10:07:00.000Z","parentId":null,"agentId":"agent-1"}
+{"type":"subagent.completed","data":{"toolCallId":"sub","agentName":"explore","agentDisplayName":"Explore","model":"gpt-5-mini","totalToolCalls":1},"id":"e","timestamp":"2026-01-01T10:08:00.000Z","parentId":null,"agentId":"agent-1"}
+{"type":"session.usage_record","data":{"usage":{"model":"claude-haiku-4.5","inputTokens":48000,"outputTokens":10,"initiator":"agent"}},"id":"e","timestamp":"2026-01-01T10:09:00.000Z","parentId":null}
+{"type":"session.shutdown","data":{"shutdownType":"routine","currentTokens":102750,"systemTokens":10000,"toolDefinitionsTokens":50000,"currentModel":"claude-haiku-4.5","modelMetrics":{"claude-haiku-4.5":{}},"codeChanges":{"filesModified":["/home/dev/project/box.py","/home/dev/project/b.json"]}},"id":"e","timestamp":"2026-01-01T10:10:00.000Z","parentId":null}

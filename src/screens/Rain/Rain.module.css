@@ -2,7 +2,7 @@
 .rain:focus { outline: none; }
 
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 16px; border-bottom: 1px solid var(--op-border); }
-.top h1 { font-size: 15px; color: var(--op-accent-text); }
+.top h1 { font-size: calc(15px * var(--op-text-scale)); color: var(--op-accent-text); }
 .top p { flex: 1; min-width: 200px; color: var(--op-text-dim); }
 .top b { color: var(--op-text); }
 .more { color: var(--op-accent-text); text-decoration: underline; text-underline-offset: 3px; }
@@ -16,7 +16,7 @@
 
 .body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .stage { flex: 1; min-height: 0; }
-.decoded { flex: none; height: 126px; padding: 12px 16px; border-top: 1px solid var(--op-border); overflow: hidden; }
+.decoded { flex: none; height: calc(58px + 68px * var(--op-text-scale)); padding: 12px 16px; border-top: 1px solid var(--op-border); overflow: hidden; }
 .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dim { color: var(--op-text-dim); }
 .what + .dim { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -32,9 +32,9 @@
   .links { flex-direction: column; }
 }
 @media (max-width: 560px) {
-  .decoded p:not(.what) { font-size: 13px; line-height: 1.4; }
+  .decoded p:not(.what) { font-size: calc(13px * var(--op-text-scale)); line-height: 1.4; }
 }
 
 .quiet { padding: var(--op-gap); overflow: auto; }
-.quiet h2 { margin: 12px 0 6px; font-size: 18px; color: var(--op-accent-text); }
+.quiet h2 { margin: 12px 0 6px; font-size: calc(18px * var(--op-text-scale)); color: var(--op-accent-text); }
 .quiet .button { margin-top: 16px; }

@@ -1,30 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { PRESETS } from './palette'
-import { colorOfAgent, DEFAULT_SETTINGS, parseSettings, pickPreset, presetOf, settingsPatch } from './settings'
+import { colorOfAgent, DEFAULT_SETTINGS, parseState, pickPreset, presetOf } from './settings'
 
-describe('parseSettings', () => {
+describe('parseState', () => {
   it('replaces only the invalid field', () => {
-    expect(parseSettings({ scale: 99, density: 'compact' })).toEqual({ ...DEFAULT_SETTINGS, density: 'compact' })
-    expect(parseSettings({ scale: 1.2, density: 'huge' })).toEqual({ ...DEFAULT_SETTINGS, scale: 1.2 })
-  })
-
-  it('goes back to Phosphor when either colour is invalid', () => {
-    for (const bad of [{ accent: 'red', background: '#ffffff' }, { accent: '#ffffff', background: '#fff' }, { accent: '#ffffff' }]) {
-      expect(parseSettings({ ...bad, glow: 10 })).toEqual({ ...DEFAULT_SETTINGS, glow: 10 })
-    }
-  })
-
-  it('gives all defaults for anything that is not an object', () => {
-    for (const raw of ['{bad', undefined, null, 7, []]) expect(parseSettings(raw)).toEqual(DEFAULT_SETTINGS)
-  })
-})
-
-describe('settingsPatch', () => {
-  it('accepts some fields and refuses bad or unknown ones', () => {
-    expect(settingsPatch.safeParse({ density: 'compact' }).success).toBe(true)
-    expect(settingsPatch.safeParse({ scale: 2 }).success).toBe(false)
-    expect(settingsPatch.safeParse({ accent: 'red' }).success).toBe(false)
-    expect(settingsPatch.safeParse({ colour: '#ff0000' }).success).toBe(false)
+    expect(parseState({ agentOrder: ['a'], walls: 'x' })).toEqual({ agentOrder: ['a'], walls: [] })
+    for (const raw of ['{bad', undefined, null, 7, []]) expect(parseState(raw)).toEqual({ agentOrder: [], walls: [] })
   })
 })
 

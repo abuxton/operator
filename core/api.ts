@@ -18,6 +18,35 @@ export interface Walls {
   shares: Record<string, string>
 }
 
+/** The person's config.json, and what is wrong with it. */
+export interface ConfigFileStatus {
+  file: string
+  /** Why nothing can be saved, in words. */
+  locked?: string
+  /** Single settings that are wrong or unknown, in words. */
+  problems: string[]
+}
+
+export interface Release { version: string; url: string }
+
+/** How an update of a clone went. Commits are short hashes. */
+export interface UpdateRun { from: string; to: string; problem?: string }
+
+/** This copy of Operator, and whether there is a newer one. */
+export interface UpdateStatus {
+  version: string
+  /** The commit and branch, when it runs from a clone. */
+  build?: string
+  /** Whether it runs from a clone, which is updated with git, or was installed. */
+  clone: boolean
+  /** `unknown` until the first check, and while checking is off. `failed` when GitHub couldn't be asked. */
+  state: 'unknown' | 'newest' | 'newer' | 'failed'
+  /** With `newer`. */
+  latest?: Release
+  /** The update that started this copy, if one did. */
+  ran?: UpdateRun
+}
+
 interface Calls {
   app: {
     platform(): Promise<string>
@@ -36,6 +65,20 @@ interface Calls {
     get(): Promise<Settings>
     /** Saves a change and returns the settings as they are now. */
     set(patch: SettingsPatch): Promise<Settings>
+  }
+  config: {
+    status(): Promise<ConfigFileStatus>
+    /** Opens the file, or the list of defaults, in the person's own editor. */
+    open(which: 'config' | 'defaults'): Promise<void>
+    /** Goes back to every default, and keeps the old file beside the new one. */
+    reset(): Promise<void>
+  }
+  updates: {
+    status(): Promise<UpdateStatus>
+    /** Asks GitHub now, whether or not checking by itself is on. */
+    check(): Promise<UpdateStatus>
+    /** Updates the clone: closes Operator, gets the new commits and starts it again. Gives the reason when it can't, and then nothing has changed. */
+    updateClone(): Promise<{ problem?: string }>
   }
   walls: {
     get(): Promise<Walls>
@@ -71,7 +114,7 @@ interface Calls {
 }
 
 /** Sent when there is something new to fetch. */
-export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'walls.changed', 'link.changed'] as const
+export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'config.changed', 'updates.changed', 'walls.changed', 'link.changed'] as const
 export type OperatorEvent = (typeof EVENTS)[number]
 
 /** Everything the renderer can ask of the main process, as `window.operator`. */
@@ -103,6 +146,12 @@ const CHANNELS: Record<Channel, true> = {
   'window.ready': true,
   'settings.get': true,
   'settings.set': true,
+  'config.status': true,
+  'config.open': true,
+  'config.reset': true,
+  'updates.status': true,
+  'updates.check': true,
+  'updates.updateClone': true,
   'walls.get': true,
   'walls.setEnabled': true,
   'walls.close': true,

@@ -1,45 +1,30 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import { DEFAULT_CONFIG } from '../core/config'
 import { DEFAULT_SETTINGS } from '../core/settings'
 import { openSettings } from './settings-store'
 
 let dir: string
 let file: string
+const config = { get: () => ({ ...DEFAULT_CONFIG, glow: 5 }), set: () => Promise.resolve() }
 beforeEach(async () => {
   dir = await mkdtemp(path.join(tmpdir(), 'operator-'))
-  file = path.join(dir, 'settings.json')
+  file = path.join(dir, 'state.json')
 })
 afterEach(() => rm(dir, { recursive: true }))
 
-describe('openSettings', () => {
-  it('starts with defaults and remembers changes', async () => {
-    const store = await openSettings(file)
-    expect(store.get()).toEqual(DEFAULT_SETTINGS)
-    expect(await store.set({ density: 'compact' })).toEqual({ ...DEFAULT_SETTINGS, scale: 1, density: 'compact' })
-    expect((await openSettings(file)).get().density).toBe('compact')
-  })
+it('puts what was chosen and what is remembered together, and keeps them in their own files', async () => {
+  const store = await openSettings(config, file)
+  expect(store.get()).toEqual({ ...DEFAULT_SETTINGS, glow: 5 })
+  await store.remember({ agentOrder: ['a'] })
+  expect((await openSettings(config, file)).get()).toEqual({ ...DEFAULT_SETTINGS, glow: 5, agentOrder: ['a'] })
+  expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ agentOrder: ['a'], walls: [] })
+})
 
-  it('keeps both of two overlapping changes', async () => {
-    const store = await openSettings(file)
-    await Promise.all([store.set({ density: 'compact' }), store.set({ scale: 1.2 })])
-    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ ...DEFAULT_SETTINGS, scale: 1.2, density: 'compact' })
-  })
-
-  it('starts from a file with a trailing comma, and keeps a copy of it', async () => {
-    const edited = '{ "density": "compact", }'
-    await writeFile(file, edited)
-    expect((await openSettings(file)).get()).toEqual(DEFAULT_SETTINGS)
-    expect(await readFile(path.join(dir, 'settings.invalid.json'), 'utf8')).toBe(edited)
-  })
-
-  it('reports a failed save, stays unchanged, and still saves later', async () => {
-    const store = await openSettings(file)
-    await mkdir(path.join(file, 'in-the-way'), { recursive: true })
-    await expect(store.set({ density: 'compact' })).rejects.toThrow()
-    expect(store.get()).toEqual(DEFAULT_SETTINGS)
-    await rm(file, { recursive: true })
-    await expect(store.set({ scale: 1.1 })).resolves.toEqual({ ...DEFAULT_SETTINGS, scale: 1.1, density: 'default' })
-  })
+it('starts from a broken file, and keeps a copy of it', async () => {
+  await writeFile(file, '{ "agentOrder": ["a"], }')
+  expect((await openSettings(config, file)).get().agentOrder).toEqual([])
+  expect(await readFile(path.join(dir, 'state.invalid.json'), 'utf8')).toBe('{ "agentOrder": ["a"], }')
 })

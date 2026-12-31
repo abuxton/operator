@@ -6,7 +6,7 @@ body {
   overflow: hidden;
   background: var(--op-bg);
   color: var(--op-text);
-  font: 15px/1.5 var(--op-font);
+  font: calc(15px * var(--op-text-scale))/1.5 var(--op-font);
 }
 h1, h2, p { margin: 0; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }

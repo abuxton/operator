@@ -13,6 +13,9 @@ export interface Loaded {
 /** Set by the RainLayer around a screen. */
 export const TargetsContext = createContext<(loaded: Loaded | null) => void>(() => {})
 
+/** Rains over the screen again. Pass `ready: false` to useStreamTargets in the same step, then true to end it. Set by the RainLayer around it. */
+export const RainAgainContext = createContext<() => void>(() => {})
+
 /**
  * Every screen calls this once, with what its streams link to. The rain keeps falling until `ready`,
  * so a screen that waits for data passes false until it has some. `targets` must be the same array

@@ -1,8 +1,31 @@
+import type { UpdateStatus } from '../../core/api'
 import { Banner } from '../ascii/Ascii'
 import { SCREENS, type ScreenId } from './screens'
 import styles from './Shell.module.css'
 
-export function Sidebar({ current, onSelect }: { current: ScreenId; onSelect(id: ScreenId): void }) {
+/** Which version this is. It leads to About, which has the rest, and says so when there is a newer one. */
+function VersionTag({ update: { version, build, latest, ran }, onOpen }: { update: UpdateStatus; onOpen(): void }) {
+  const news = ran?.problem ? 'UPDATE FAILED' : latest && `${latest.version} OUT`
+  return (
+    <button
+      className={styles.version}
+      aria-label={ran?.problem ? `The update failed. You have ${version}.` : latest ? `Version ${latest.version} is out. You have ${version}.` : `Version ${version}`}
+      title={[`Operator ${version}`, build].filter(Boolean).join(', ')}
+      onClick={onOpen}
+    >
+      <b>v{version}</b>
+      {news ? <span className={styles.newer}>{news}</span> : build && <span className={styles.build}>{build}</span>}
+    </button>
+  )
+}
+
+export function Sidebar({ current, update, onSelect, onVersion }: {
+  current: ScreenId
+  /** Null until it is known. */
+  update: UpdateStatus | null
+  onSelect(id: ScreenId): void
+  onVersion(): void
+}) {
   return (
     <nav className={styles.sidebar} aria-label="Screens">
       <div className={styles.brand} role="img" aria-label="Operator"><Banner text="OPERATOR" /></div>
@@ -18,6 +41,7 @@ export function Sidebar({ current, onSelect }: { current: ScreenId; onSelect(id:
           <span className={styles.label}>{label}</span>
         </button>
       ))}
+      {update && <VersionTag update={update} onOpen={onVersion} />}
     </nav>
   )
 }
