@@ -1,0 +1,63 @@
+// Ported from gridwatch (MIT, © 2026 Faesel Saeed).
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { BrowserWindow, shell } from 'electron'
+import { contentSecurityPolicy, isAllowedExternal, isAllowedNavigation } from './security'
+
+const devServerUrl = process.env.VITE_DEV_SERVER_URL
+const page = path.join(import.meta.dirname, '../dist/index.html')
+const appUrl = devServerUrl ?? pathToFileURL(page).href
+
+/** Opens the one Operator window. `scale` is read at each load, so a reload keeps the current one. */
+export function createWindow(scale: () => number): BrowserWindow {
+  const win = new BrowserWindow({
+    title: 'Operator',
+    width: 1200,
+    height: 750,
+    minWidth: 480,
+    minHeight: 400,
+    show: false,
+    frame: false,
+    titleBarStyle: 'hiddenInset',
+    trafficLightPosition: { x: 14, y: 11 },
+    backgroundColor: '#030a05',
+    webPreferences: {
+      preload: path.join(import.meta.dirname, 'preload.mjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      zoomFactor: scale(),
+    },
+  })
+  const { webContents } = win
+
+  win.once('ready-to-show', () => win.show())
+  // Chromium remembers zoom by page, so set it again in case it remembered an older one.
+  webContents.on('did-finish-load', () => webContents.setZoomFactor(scale()))
+
+  webContents.session.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'Content-Security-Policy': [contentSecurityPolicy(Boolean(devServerUrl))],
+      },
+    })
+  })
+  // Chromium's spell checker downloads dictionaries. Operator only uses the network when asked.
+  webContents.session.setSpellCheckerLanguages([])
+  webContents.session.setSpellCheckerEnabled(false)
+  // Nothing in Operator needs the camera, location, notifications or similar.
+  webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
+
+  webContents.on('will-navigate', (event, url) => {
+    if (!isAllowedNavigation(url, appUrl)) event.preventDefault()
+  })
+  webContents.setWindowOpenHandler(({ url }) => {
+    if (isAllowedExternal(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  void win.loadURL(appUrl)
+  if (devServerUrl && process.env.OPERATOR_DEVTOOLS === '1') webContents.openDevTools()
+  return win
+}

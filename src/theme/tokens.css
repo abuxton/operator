@@ -1,0 +1,22 @@
+/* Every colour in the app comes from here. Values are the prototype's Phosphor preset. */
+:root {
+  color-scheme: dark;
+  --op-bg: #030a05;
+  --op-panel: #06140a;
+  --op-hover: #0a2011;
+  --op-line: #12401f;
+  --op-text: #b9f5c6;
+  --op-dim: #5fae74;
+  --op-accent: #00ff41;
+  --op-on-accent: #030a05;
+  --op-error: #ff6b5e;
+
+  --op-font: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --op-font-glyph: 'DotGothic16', var(--op-font);
+
+  --op-row: 46px;
+  --op-gap: 24px;
+}
+
+:root[data-density='compact'] { --op-row: 36px; --op-gap: 16px; }
+:root[data-density='comfortable'] { --op-row: 56px; --op-gap: 32px; }
