@@ -1,17 +1,49 @@
 import { useState } from 'react'
-import type { UpdateStatus } from '../../../core/api'
-import { CopyButton } from '../../shell/CopyButton'
+import type { UpdateRun, UpdateStatus } from '../../../core/api'
+import { reasonOf } from '../../shell/reason'
 import styles from './Settings.module.css'
 
 const REPOSITORY = 'https://github.com/abuxton/operator'
-/** What the README says to run, after getting the new commits. */
-const UPDATE_CLONE = 'git pull && npm install && npm run dev'
 
 const NEWS: Record<UpdateStatus['state'], string> = {
   unknown: 'Not checked yet.',
   newest: 'There is no newer version.',
   newer: '',
   failed: "GitHub couldn't be reached, so there may be a newer version.",
+}
+
+/** The button that updates a clone. Git's part of it only ever adds commits to the branch the person is on. */
+function CloneUpdate({ ran }: { ran?: UpdateRun }) {
+  const [step, setStep] = useState<'ready' | 'checking' | 'closing'>('ready')
+  const [problem, setProblem] = useState(ran?.problem)
+  const update = async () => {
+    setStep('checking')
+    setProblem(undefined)
+    try {
+      const result = await window.operator.updates.updateClone()
+      setProblem(result.problem)
+      setStep(result.problem ? 'ready' : 'closing')
+    } catch (error) {
+      setProblem(reasonOf(error))
+      setStep('ready')
+    }
+  }
+  return (
+    <>
+      <div className={styles.field}>
+        <span role="status" className={styles.explain}>
+          {step === 'checking' ? 'Checking your clone...'
+            : step === 'closing' ? 'Closing. Operator opens again when the update is done.'
+              : <>Gets the new commits on your branch, installs what they need and starts Operator again. If it doesn't come back, use <code>npm run dev</code>.</>}
+        </span>
+        <div className={styles.choices}>
+          <button disabled={step !== 'ready'} onClick={() => void update()}>UPDATE</button>
+        </div>
+      </div>
+      {problem && <p role="alert" className={styles.problem}>{problem}</p>}
+      {ran && !ran.problem && step === 'ready' && !problem && <p className={styles.hint}>Updated from {ran.from} to {ran.to}.</p>}
+    </>
+  )
 }
 
 interface Props {
@@ -50,12 +82,7 @@ export function About({ status, checks, locked, onChecks, act }: Props) {
           <button disabled={checking} onClick={check}>CHECK NOW</button>
         </div>
       </div>
-      {latest && status.clone && (
-        <div className={styles.field}>
-          <span>Quit Operator, then run this in your clone:<br /><code className={styles.path}>{UPDATE_CLONE}</code></span>
-          <div className={styles.choices}><CopyButton text={UPDATE_CLONE} /></div>
-        </div>
-      )}
+      {status?.clone && <CloneUpdate ran={status.ran} />}
 
       <fieldset className={styles.lock} disabled={locked}>
         <label className={styles.field}>

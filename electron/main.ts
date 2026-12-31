@@ -5,6 +5,7 @@ import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import { configPatch } from '../core/config'
 import { buildOf } from './build-info'
+import { planUpdate, startUpdate, takeUpdateRun } from './clone-update'
 import { configDir } from './config-path'
 import { CONFIG_FILE, DEFAULTS_FILE, openConfig } from './config-store'
 import { handle } from './ipc'
@@ -78,11 +79,29 @@ async function start(): Promise<void> {
   })
   // Not waited for here, so git can't hold up the window.
   const build = app.isPackaged ? undefined : buildOf(app.getAppPath())
-  const updateStatus = async () => ({ version: app.getVersion(), build: await build, clone: !app.isPackaged, ...updates.status() })
+  const ran = app.isPackaged ? undefined : takeUpdateRun(userData)
+  const updateStatus = async () => ({ version: app.getVersion(), build: await build, clone: !app.isPackaged, ran: await ran, ...updates.status() })
   handle('updates.status', none, updateStatus)
   handle('updates.check', none, async () => {
     await updates.check()
     return updateStatus()
+  })
+  let updating = false
+  // The command is Operator's own. Nothing in it comes from the window or from GitHub's answer.
+  handle('updates.updateClone', none, async () => {
+    if (app.isPackaged) throw new Error('Only a clone can be updated like this')
+    if (updating) return {}
+    updating = true
+    try {
+      const job = await planUpdate(app.getAppPath(), process.env)
+      if ('problem' in job) return job
+      await startUpdate(job, app.getAppPath(), userData)
+      // After the answer has reached the window.
+      setImmediate(() => app.quit())
+      return {}
+    } finally {
+      updating = false
+    }
   })
   app.on('will-quit', updates.stop)
 
