@@ -330,3 +330,56 @@ it('says when something changed', async () => {
   latest().exit()
   expect(changed).toHaveBeenCalledOnce()
 })
+
+describe('problems', () => {
+  it('names what detect found, and notices when it changes', async () => {
+    const { host, status, answers } = setUp(undefined, { answers: { detect: () => ({ available: false, problem: 'not-installed', reason: 'No data' }) } })
+    host.start()
+    await wait(0)
+    expect(status('acme/cli')).toMatchObject({ state: 'unavailable', problem: 'not-installed' })
+    const changed = vi.fn()
+    host.onChange(changed)
+    await host.recheck('acme/cli')
+    expect(changed).not.toHaveBeenCalled()
+    answers.detect = () => ({ available: false, problem: 'no-data', reason: 'No data' })
+    await host.recheck('acme/cli')
+    expect(changed).toHaveBeenCalled()
+    expect(status('acme/cli').problem).toBe('no-data')
+  })
+
+  it('takes a reason without a problem', async () => {
+    const { host, status } = setUp(undefined, { answers: { detect: () => ({ available: false, reason: 'No data' }) } })
+    host.start()
+    await wait(0)
+    expect(status('acme/cli')).toMatchObject({ state: 'unavailable', reason: 'No data' })
+    expect(status('acme/cli').problem).toBeUndefined()
+  })
+
+  it('names the systems a platform works on, and starts no process for another', async () => {
+    const other = pkg('acme')
+    Object.assign(other.manifest.contributes[1], { os: ['win32', 'linux'] })
+    const { host, status, count } = setUp([other])
+    host.start()
+    await wait(0)
+    expect(count()).toBe(0)
+    expect(status('acme/cli')).toMatchObject({ state: 'unavailable', problem: 'wrong-os', reason: 'Works on Windows and Linux only' })
+  })
+
+  it('counts the sessions a platform skipped, until it says otherwise', async () => {
+    const { host, status, latest } = setUp()
+    host.start()
+    await wait(0)
+    latest().send({ unreadable: { platformId: 'acme/cli', count: 2 } })
+    expect(status('acme/cli').skipped).toBe(2)
+    latest().send({ unreadable: { platformId: 'acme/cli', count: -1 } })
+    expect(status('acme/cli').skipped).toBe(2)
+    latest().send({ unreadable: { platformId: 'acme/cli', count: 0 } })
+    expect(status('acme/cli').skipped).toBe(0)
+  })
+
+  it('shows what a platform is missing', () => {
+    const limited = pkg('acme')
+    Object.assign(limited.manifest.contributes[1], { limits: ['No tokens.'] })
+    expect(setUp([limited]).status('acme/cli').limits).toEqual(['No tokens.'])
+  })
+})

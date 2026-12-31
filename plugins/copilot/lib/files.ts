@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import readline from 'node:readline'
+import type { PlatformResult } from '../../../core/contract'
 
 export type ForEachLine = (file: string, onLine: (line: string) => void) => Promise<boolean>
 
@@ -98,4 +99,14 @@ export class FileCache {
     for (const file of this.known.keys()) if (!this.used.has(file)) this.known.delete(file)
     this.used = new Set()
   }
+}
+
+/** Whether an agent's data is there, as `detect` says it. `folder` is the one inside `dir` that holds the sessions. */
+export async function detectFolder(dir: string, folder: string): Promise<PlatformResult<'detect'>> {
+  const look = (place: string) => fs.promises.stat(place).then((stat) => stat.isDirectory(), (error: NodeJS.ErrnoException) =>
+    (error.code === 'EACCES' || error.code === 'EPERM' ? null : false))
+  const found = await look(folder)
+  if (found) return { available: true }
+  if (found === null) return { available: false, reason: `Operator isn't allowed to read ${folder}` }
+  return { available: false, problem: await look(dir) === false ? 'not-installed' : 'no-data', reason: `It looked in ${dir}` }
 }

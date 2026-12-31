@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import {
-  description, logMessage, PLATFORM_RESULTS,
+  description, logMessage, PLATFORM_RESULTS, PlatformError, unreadableMessage,
   type PlatformArgs, type PlatformContribution, type PlatformMethod, type PlatformResult, type Port, type SettingValues,
 } from '../../core/contract'
-import type { LogLine, PluginState, PluginStatus } from '../../core/plugins'
+import type { LogLine, PluginStatus } from '../../core/plugins'
 import type { PluginPackage } from './discover'
 import { createRpcClient, RpcTimeout, type RpcClient } from './rpc'
 
@@ -42,6 +42,7 @@ const RESTART_AFTER = [1_000, 5_000, 30_000]
 const CRASH_WINDOW = 10 * 60_000
 const LOG_LINES = 200
 const EXIT_LIMIT = 1_000
+const SYSTEMS: Record<string, string> = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }
 const timeLimit = (method: string) =>
   (method === 'scan' || method === 'annotate' ? 60_000 : method === 'dispose' ? EXIT_LIMIT : 10_000)
 
@@ -71,7 +72,9 @@ interface Entry {
   crashes: number[]
   error?: string
   methods: Record<string, string[]>
-  found: Map<string, { available: boolean; reason?: string }>
+  found: Map<string, PlatformResult<'detect'>>
+  /** How many sessions each platform's latest scan skipped. */
+  skipped: Map<string, number>
   /** Platforms that have worked, so their sessions may still be on screen. */
   worked: Set<string>
   log: LogLine[]
@@ -86,7 +89,7 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
   const entries: Entry[] = deps.packages.map((pkg) => ({
     pkg,
     platforms: pkg.manifest.contributes.filter((item) => item.kind === 'platform'),
-    phase: 'off', crashes: [], methods: {}, found: new Map(), worked: new Set(), log: [],
+    phase: 'off', crashes: [], methods: {}, found: new Map(), skipped: new Map(), worked: new Set(), log: [],
   }))
 
   const changed = () => listeners.forEach((listener) => listener())
@@ -134,7 +137,7 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
     }
     const { run } = entry
     const result = await call(entry, 'detect', [platformId], PLATFORM_RESULTS.detect)
-      .catch((error: Error) => ({ available: false, reason: error.message }))
+      .catch((error: Error) => ({ available: false, reason: error.message, problem: error instanceof PlatformError ? error.problem : undefined }))
     if (entry.run !== run) return
     entry.found.set(platformId, result)
     if (result.available) entry.worked.add(platformId)
@@ -146,6 +149,7 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
     entry.run = run
     entry.phase = 'starting'
     entry.found.clear()
+    entry.skipped.clear()
     changed()
     await entry.closing
     if (entry.run !== run) return
@@ -159,6 +163,8 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
         })
       })
       process.port.onMessage((message) => {
+        const skipped = unreadableMessage.safeParse(message)
+        if (skipped.success) entry.skipped.set(skipped.data.unreadable.platformId, skipped.data.unreadable.count)
         const parsed = logMessage.safeParse(message)
         if (!parsed.success) return
         const { level, message: text } = parsed.data.log
@@ -222,15 +228,18 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
     throw new Error(`There is no plugin ${platformId}`)
   }
 
-  function platformState(entry: Entry, platform: PlatformContribution): { state: PluginState; reason?: string } {
+  function platformState(entry: Entry, platform: PlatformContribution): Pick<PluginStatus, 'state' | 'reason' | 'problem'> {
     if (!isOn(platform)) return { state: 'disabled' }
-    if (!supported(platform)) return { state: 'unavailable', reason: `It isn't made for this system` }
+    if (!supported(platform)) {
+      const systems = platform.os!.map((os) => SYSTEMS[os]).join(' and ')
+      return { state: 'unavailable', problem: 'wrong-os', reason: `Works on ${systems} only` }
+    }
     if (entry.phase === 'failed') return { state: 'failed', reason: entry.error }
     const found = entry.found.get(platform.id)
     if (entry.phase !== 'up' || !found) {
       return { state: entry.worked.has(platform.id) ? 'stale' : 'starting', reason: entry.error }
     }
-    return found.available ? { state: 'ready' } : { state: 'unavailable', reason: found.reason }
+    return found.available ? { state: 'ready' } : { state: 'unavailable', reason: found.reason, problem: found.problem }
   }
 
   return {
@@ -267,9 +276,10 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
     async recheck(platformId) {
       const { entry, platform } = find(platformId)
       if (entry.phase !== 'up' || !isOn(platform) || !supported(platform)) return
-      const before = entry.found.get(platformId)?.available
+      const said = () => JSON.stringify(entry.found.get(platformId))
+      const before = said()
       await detect(entry, platformId)
-      if (entry.found.get(platformId)?.available !== before) changed()
+      if (said() !== before) changed()
     },
     status: () => entries.flatMap((entry) => {
       const { id: packageId, version, access } = entry.pkg.manifest
@@ -284,6 +294,7 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
         }
         return {
           ...common, agent: item.agent, surface: item.surface, ...platformState(entry, item),
+          limits: item.limits, skipped: entry.skipped.get(item.id) ?? 0,
           methods: entry.methods[item.id] ?? [], settings: item.settings ?? [], values: deps.settings(item.id),
         }
       })

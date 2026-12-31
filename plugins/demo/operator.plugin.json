@@ -18,7 +18,7 @@
         { "key": "folder", "label": "Unused folder", "help": "Shows how a folder setting looks.", "type": "folder" }
       ]
     },
-    { "kind": "platform", "id": "demo/desktop", "agent": "demo", "surface": "desktop", "name": "Demo desktop" }
+    { "kind": "platform", "id": "demo/desktop", "agent": "demo", "surface": "desktop", "name": "Demo desktop", "limits": ["It only names sessions that the Demo CLI has."] }
   ],
   "access": { "reads": [], "writes": [], "network": [] }
 }

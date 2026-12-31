@@ -3,7 +3,7 @@ import type { SessionFilter } from '../../../core/session-filter'
 import styles from './Sessions.module.css'
 
 const STATUSES = [['running', 'Running'], ['idle', 'Idle'], ['ended', 'Ended'], ['unknown', 'Unknown']]
-const KINDS = [['coding', 'Coding'], ['research', 'Research'], ['review', 'Review']]
+const KINDS = [['coding', 'Coding'], ['research', 'Research'], ['review', 'Review'], ['chat', 'Chat']]
 
 export function Filters({ filter, plugins, onChange }: {
   filter: SessionFilter

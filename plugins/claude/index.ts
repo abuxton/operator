@@ -11,7 +11,7 @@ const claude: PluginModule = {
     const configDir = dir === claudeDir({ home }) ? undefined : dir
     return {
       agents: { claude: {} },
-      platforms: { 'claude/cli': createCli({ dir, configDir, log: ctx.log }) },
+      platforms: { 'claude/cli': createCli({ dir, configDir, log: ctx.log, unreadable: (count) => ctx.unreadable('claude/cli', count) }) },
     }
   },
 }

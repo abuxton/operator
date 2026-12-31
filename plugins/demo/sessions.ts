@@ -12,7 +12,7 @@ const PROJECTS = ['harbour-web', 'tide-api', 'paper-lantern', 'copper-cli']
 const TOOLS = ['Read', 'Edit', 'Bash', 'Search']
 const SKILLS = ['write-tests', 'release-notes', 'tidy-code']
 const STATUSES = ['running', 'idle', 'ended', 'unknown'] as const
-const KINDS = ['coding', 'coding', 'research', 'review'] as const
+const KINDS = ['coding', 'coding', 'research', 'review', 'chat'] as const
 
 /** The same numbers every time (mulberry32). */
 function random(seed: number): () => number {

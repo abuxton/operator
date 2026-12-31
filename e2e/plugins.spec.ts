@@ -78,5 +78,5 @@ test('says what an agent that is not on this computer looked for', async ({ laun
   await page.getByRole('navigation').getByRole('button', { name: 'PLUGINS' }).click()
   const platform = page.getByRole('group', { name: 'Claude Code' })
   await expect(platform).toContainText('NOT AVAILABLE')
-  await expect(platform).toContainText('No Claude Code data at')
+  await expect(platform).toContainText('It looked in')
 })

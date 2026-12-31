@@ -6,7 +6,7 @@ import demo from '.'
 import { COUNT, makeSessions } from './sessions'
 
 const NOW = Date.parse('2026-06-15T12:00:00Z')
-const ctx = (settings = {}) => ({ dataDir: '', settings: () => settings, log: () => undefined })
+const ctx = (settings = {}) => ({ dataDir: '', settings: () => settings, log: () => undefined, unreadable: () => {} })
 
 describePlatformContract('demo', async () => {
   const parsed = parseManifest(JSON.parse(await readFile(new URL('operator.plugin.json', import.meta.url), 'utf8')))
@@ -23,7 +23,7 @@ it('covers every status, kind, thread kind and way for data to be missing', () =
   expect(makeSessions(NOW)).toEqual(sessions)
   const all = <T>(pick: (session: (typeof sessions)[number]) => T | T[]) => new Set(sessions.flatMap(pick))
   expect(all(({ status }) => status)).toEqual(new Set(['running', 'idle', 'ended', 'unknown']))
-  expect(all(({ kind }) => kind)).toEqual(new Set(['coding', 'research', 'review']))
+  expect(all(({ kind }) => kind)).toEqual(new Set(['coding', 'research', 'review', 'chat']))
   expect(all(({ threads = [] }) => threads.map(({ kind }) => kind))).toEqual(new Set(['tools', 'files', 'subagent', 'skill']))
   expect(all(({ contextMissing }) => contextMissing)).toEqual(new Set([undefined, 'pruned', 'not-recorded']))
   for (const field of ['title', 'lastPrompt', 'cwd', 'usage', 'threads'] as const) {

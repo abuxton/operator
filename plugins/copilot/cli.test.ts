@@ -53,7 +53,7 @@ describePlatformContract('copilot', async () => {
   return {
     manifest: (parsed as { manifest: PluginManifest }).manifest,
     module: copilot,
-    ctx: { dataDir, settings: () => ({ dataDir: dir }), log: () => {} },
+    ctx: { dataDir, settings: () => ({ dataDir: dir }), log: () => {}, unreadable: () => {} },
     expectedIds: ALL,
   }
 })
@@ -166,14 +166,17 @@ describe('copilot/cli', () => {
 
   it('leaves out a session it cannot read, says so once, and tries again', async () => {
     const log = vi.fn()
+    const unreadable = vi.fn()
     let broken = true
-    const platform = cli({ log, readLines: (file: string, onLine: (line: string) => void) =>
+    const platform = cli({ log, unreadable, readLines: (file: string, onLine: (line: string) => void) =>
       (broken && file === inside('review', 'events.jsonl') ? Promise.resolve(false) : forEachLine(file, onLine)) })
     expect(await scan('review', platform)).toBeUndefined()
     expect(await platform.scan()).toHaveLength(ALL.length - 1)
     expect(log).toHaveBeenCalledTimes(1)
+    expect(unreadable).toHaveBeenLastCalledWith(1)
     broken = false
     expect(await scan('review', platform)).toBeDefined()
+    expect(unreadable).toHaveBeenLastCalledWith(0)
   })
 
   it('leaves out what is not a session, or has nothing in it', async () => {
@@ -210,7 +213,9 @@ describe('copilot/cli', () => {
   it('says what is missing', async () => {
     expect(await cli().detect()).toEqual({ available: true })
     const gone = path.join(dir, 'nowhere')
-    expect(await cli({ dir: gone }).detect()).toEqual({ available: false, reason: `No Copilot data at ${gone}` })
+    expect(await cli({ dir: gone }).detect()).toEqual({ available: false, problem: 'not-installed', reason: `It looked in ${gone}` })
+    fs.mkdirSync(gone)
+    expect(await cli({ dir: gone }).detect()).toEqual({ available: false, problem: 'no-data', reason: `It looked in ${gone}` })
     expect(await cli({ dir: gone }).scan()).toEqual([])
   })
 })

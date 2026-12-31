@@ -120,3 +120,8 @@ it('sums the tokens of the local day, and says which agents report them', () => 
     session('c', { status: 'ended', daily: [] }),
   ], NOW)).toEqual({ running: 1, tokensToday: 11, covers: ['acme'] })
 })
+
+it('counts a rough total towards the tokens of the day', () => {
+  const daily = [{ date: '2026-01-15', totalTokens: 40, estimated: true as const }]
+  expect(workloadSummary([session('a', { daily })], NOW).tokensToday).toBe(40)
+})

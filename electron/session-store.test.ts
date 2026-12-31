@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PlatformError } from '../core/contract'
 import { record } from '../core/contract/fixtures'
 import type { PluginState } from '../core/plugins'
 import { createSessionStore, type SessionHost } from './session-store'
@@ -149,4 +150,16 @@ describe('detail', () => {
     expect(await store.detail('acme:nope')).toBeNull()
     expect(await store.detail('junk')).toBeNull()
   })
+})
+
+it('keeps the sessions of a platform that turns unreadable, marked stale, and says so', async () => {
+  const { store, platforms } = setUp({ 'acme/cli': { scan: () => [record()] } })
+  await store.refresh()
+  platforms['acme/cli'].scan = () => { throw new PlatformError('unreadable', 'A new format') }
+  await store.refresh()
+  expect(store.list()).toMatchObject([{ key: 'acme:s1', stale: true }])
+  expect(store.info('acme/cli')).toMatchObject({ error: 'A new format', problem: 'unreadable' })
+  platforms['acme/cli'].scan = () => [record()]
+  await store.refresh()
+  expect(store.info('acme/cli').problem).toBeUndefined()
 })
