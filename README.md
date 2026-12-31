@@ -4,7 +4,7 @@ A desktop app that shows what your coding agents are doing, drawn as falling cod
 
 Operator is a rebuild of [gridwatch](https://github.com/abuxton/gridwatch) with two changes: a turn-of-the-millennium Matrix look, and a plugin architecture in which each agent, and each platform an agent runs on, is a plugin.
 
-**Status:** early. The window, sidebar and settings work; the screens are still empty.
+**Status:** early. The look, the start-up, the colours and the settings work. No agents are connected yet, so the other screens have nothing to show.
 
 - [Design spec](docs/specs/2026-12-31-operator-design.md): what it is and how it fits together
 - [Plans](docs/plans/README.md): one plan per ticket, broken into jobs, in build order

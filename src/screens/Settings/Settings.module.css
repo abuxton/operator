@@ -6,22 +6,37 @@
   gap: 8px 16px;
   padding: 8px 0;
   min-height: calc(var(--op-row) + 16px);
-  border-top: 1px solid var(--op-line);
+  border-top: 1px solid var(--op-border);
 }
-h1 + .field { margin-top: var(--op-gap); }
 
 .choices { display: flex; align-items: center; }
 .choices button {
   min-height: var(--op-row);
   min-width: var(--op-row);
   padding: 0 14px;
-  border: 1px solid var(--op-line);
-  color: var(--op-accent);
+  border: 1px solid var(--op-border);
+  color: var(--op-accent-text);
 }
 .choices button + button { border-left: 0; }
-.choices button:hover:enabled { background: var(--op-hover); }
+.choices button:hover:enabled { background: var(--op-panel-hover); }
 .choices button[aria-pressed='true'] { background: var(--op-accent); color: var(--op-on-accent); font-weight: 700; }
-.choices button:disabled { color: var(--op-dim); cursor: default; }
+.choices button:disabled { color: var(--op-text-dim); cursor: default; }
 .choices output { width: 5em; text-align: center; }
 
 .problem { margin: 12px 0; color: var(--op-error); }
+
+.field b { font-size: 18px; }
+.field input[type='color'] { width: 64px; height: 44px; padding: 3px; border: 1px solid var(--op-text-dim); background: none; cursor: pointer; }
+.field input[type='color']:disabled { cursor: default; }
+.field input[type='range'] { width: min(240px, 45vw); height: 44px; accent-color: var(--op-accent); }
+.field input[type='checkbox'] { width: 24px; height: 24px; accent-color: var(--op-accent); }
+
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.presets button { min-height: 76px; padding: 10px; border: 1px solid var(--op-border); text-align: start; }
+.presets button[aria-pressed='true'] { outline: 2px solid currentColor; outline-offset: 2px; }
+.presets i { display: block; overflow: hidden; font: 20px/1.2 var(--op-font-glyph); letter-spacing: 3px; white-space: nowrap; }
+
+.hint { margin-bottom: 10px; color: var(--op-text-dim); }
+.adjusted { color: var(--op-warning); }
+.action { min-height: var(--op-row); margin-top: 12px; padding: 0 16px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }
+.action:hover { background: var(--op-accent); color: var(--op-on-accent); }

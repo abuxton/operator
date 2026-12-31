@@ -42,7 +42,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['electron/**/*.ts', 'plugin-host/**/*.ts', 'plugins/**/*.ts', 'e2e/**/*.ts', '*.config.{js,ts}'],
+    files: ['electron/**/*.ts', 'plugin-host/**/*.ts', 'plugins/**/*.ts', 'e2e/**/*.ts', 'scripts/**/*.mjs', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
   layer('core', ['src', 'electron', 'plugin-host', 'plugins'], ['electron', 'react', 'react-dom']),
