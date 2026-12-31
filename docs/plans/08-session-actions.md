@@ -1,6 +1,6 @@
 # 08: Organise and tidy sessions
 
-**Needs:** 04, 06. **Spec:** sections 4.5, 4.8, 5.3, 6.
+**Needs:** 04, 06, 22. **Spec:** sections 4.5, 4.8, 5.3, 6.
 
 ## Outcome
 
@@ -12,7 +12,7 @@ Tags, notes, pins and names belong to the core and work the same for every agent
 
 ## Out of scope
 
-Bulk actions. Restoring from the archive inside the app. Auto-tag rules. Importing from gridwatch.
+Bulk actions. Restoring from the archive inside the app. Importing from gridwatch.
 
 ## Job 8.1: Tags, notes, pin and rename
 
@@ -54,6 +54,50 @@ Bulk actions. Restoring from the archive inside the app. Auto-tag rules. Importi
 - `claude/desktop` alone never offers archive.
 
 **Done when:** tests pass on temporary folders, and Playwright archives a demo session.
+
+## Job 8.3: Tags by folder
+
+**Needs:** 8.1. **Files:** `core/{auto-tags,config,session-filter}.ts` and tests, `src/screens/Settings/AutoTags.tsx`, `src/screens/Sessions/`
+
+adam chose this from gridwatch's settings (2026-12-31).
+
+**Build**
+- A setting, `autoTags: { folder: string; tags: string[] }[]`, empty by default. `~` works in `folder`. Teach `allowedBy` to say this kind in words.
+- `autoTagsFor(cwd: string | undefined, rules, system: { platform; home }): string[]`. A rule applies to its folder and everything under it. When several apply, their tags add up. Upper and lower case count as the same on macOS and Windows.
+- They are worked out as sessions are shown, never saved in `meta/`. Changing a rule changes every session at once.
+- They look different from the person's own tags, in words for screen readers too, and can't be removed from a session. Search and the tag filter find both. A tag that is both shows once, as the person's own.
+- Settings lists the rules, adds one with the system's folder window, and removes one. A folder that isn't there is kept and marked NOT FOUND.
+- 8.1's limits for tags apply.
+
+**Tests**
+- `/work/app` matches `/work/app` and `/work/app/src`, but not `/work/apple`. A trailing slash changes nothing.
+- Windows paths match with either slash.
+- A session with no folder gets none.
+- A rule for `/` or the home folder is allowed, and tags everything under it.
+- Removing a rule leaves the person's own tag of the same name.
+- One wrong rule in `config.json` is named in Settings, and none of the rules apply until it is fixed.
+
+**Done when:** a rule added in Settings, and one typed into `config.json`, both tag their sessions without a restart.
+
+## Job 8.4: Where your notes and tags are, and clearing them
+
+**Needs:** 8.1. **Files:** `electron/meta-store.ts` and test, `core/api.ts`, `src/screens/Settings/`
+
+adam chose this from gridwatch's settings (2026-12-31).
+
+**Build**
+- Settings gets YOUR NOTES AND TAGS: the folder, how many sessions have any, SHOW FOLDER and CLEAR. The window never sends a path.
+- CLEAR is for one agent or all of them. It confirms with the number: "This deletes your tags, notes, pins and names for 12 sessions. It can't be undone. The sessions themselves aren't touched." CANCEL has the focus.
+- It waits its turn behind saves that are under way. Damaged files are deleted too, and counted.
+- RESET EVERYTHING, for the config file, doesn't touch these, and says so.
+
+**Tests**
+- Clearing one agent leaves the others' files.
+- Nothing outside `meta/` is deleted, including through a symlink inside it.
+- A note being saved as CLEAR runs doesn't come back.
+- If one file can't be deleted, the rest are, and the message gives the number left.
+
+**Done when:** tests pass, and the agents' own folders are byte-for-byte unchanged.
 
 ## Watch for
 

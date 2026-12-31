@@ -37,8 +37,8 @@ adam: "We also don't need everything gridwatch does." This split is a proposal *
 | Sessions list, detail, search and filters | MCP servers and agent definitions, as one read-only screen | Light-cycle race |
 | Live status, tokens, context use, compactions, cost | Insights (AI feedback on prompts) | Editing skill files, exporting skills |
 | Subagents and files changed | Transfer between sessions | Skills graph and orchestrator builder |
-| Activity heatmap | Auto-tag rules by folder | LSP servers |
-| Tags, notes, pins, rename | Recorded desktop messages and the `gridwatch-claude` command | Switching MCP servers and skills on or off |
+| Activity heatmap | | LSP servers |
+| Tags, notes, pins, rename, auto-tag rules by folder **[adam]** | Recorded desktop messages and the `gridwatch-claude` command | Switching MCP servers and skills on or off |
 | Archive, delete, show in folder | Importing gridwatch's tags and notes | Starting MCP servers to list their tools |
 | UI scale, density, update check | | Trusted-folder management, rewind snapshots |
 
