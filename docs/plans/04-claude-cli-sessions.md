@@ -66,6 +66,7 @@ Claude desktop (07). Tags, notes, rename, archive and delete (08). Charts beyond
 - Filters: text, agent, platform, status, kind. Agent and platform choices come from the loaded plugins and appear only when there are two or more.
 - `filterSessions(sessions: Session[], f: SessionFilter): Session[]`. Text matches title, last prompt, repository, folder, branch and tags. Every word must match, ignoring case.
 - Each visible row is a rain target: weight from how recent it is, speed from status, accent and glyphs from its agent. Activating one opens it.
+- The screen passes `{ ready: false }` to `useStreamTargets` until the first snapshot arrives, or a plugin says why there is none.
 - Empty states: no data anywhere (from each plugin's reason), and no match for the filters, with a CLEAR FILTERS button.
 
 **Tests**

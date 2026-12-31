@@ -449,13 +449,13 @@ A monitor is at least 96×78 px. When they don't all fit, ended sessions become 
 
 A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
 
-**Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target, row)`, so this needs no engine change (ticket 13).
+**Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target)`. Ticket 13 adds the row to it.
 
 ### 5.3 ASCII
 
 ASCII renders appear throughout **[adam]**: a boot sequence (at most 2 s, once per launch, any key skips), a header for each screen, empty states, errors, loading, and the two-capsule confirmation for destructive actions. Bars, sparklines and the activity heatmap are block characters. Recharts is used only for the token chart over time.
 
-Each piece is a `.txt` file in `src/ascii/art/`, at most 80 columns by 16 rows, shown through one component that hides it from screen readers and supplies a text alternative.
+There are two kinds. Headers, the start-up, empty states and confirmations are small solid models that turn slowly, drawn as characters (`src/ascii/solids.ts`). Errors, loading and stale data are still art in `src/ascii/art/*.txt`, at most 80 columns by 16 rows. Both go through components that hide the art from screen readers and supply a text alternative.
 
 ### 5.4 Colour
 
