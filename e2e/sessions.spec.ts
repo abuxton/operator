@@ -156,6 +156,7 @@ test('shows Copilot sessions beside those of other agents', async ({ launch }, t
   cpSync('plugins/claude/__fixtures__/basic.jsonl', path.join(project, '00000000-0000-4000-8000-000000000001.jsonl'))
   const { page } = await launch({ env: { COPILOT_HOME: dir, CLAUDE_CONFIG_DIR: testInfo.outputPath('claude') } })
   const inRain = (key: string) => page.getByRole('toolbar', { name: 'Sessions' }).locator(`[data-key="${key}"]`)
+  // Every session has five streams.
   await expect(inRain('copilot:measured')).toHaveCount(5)
   await expect(inRain('claude:00000000-0000-4000-8000-000000000001').first()).toBeAttached()
   await open(page)
