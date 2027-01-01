@@ -1,4 +1,5 @@
 import type { Session } from './merge'
+import { isCalled } from './skills'
 
 /** An empty string means any. */
 export interface SessionFilter {
@@ -9,15 +10,17 @@ export interface SessionFilter {
   kind: Session['kind'] | ''
   /** Any of these. None means any session. */
   tags: string[]
+  /** Those that used this skill of this agent. Null means any session. */
+  skill: { agent: string; name: string; pluginName?: string } | null
 }
 
-export const NO_FILTER: SessionFilter = { text: '', agent: '', platform: '', status: '', kind: '', tags: [] }
+export const NO_FILTER: SessionFilter = { text: '', agent: '', platform: '', status: '', kind: '', tags: [], skill: null }
 
 /** The person's own, and those of its folder. */
 const allTags = ({ meta, folderTags }: Session) => [...meta.tags, ...folderTags]
 
 /** Every word of the text must be somewhere in what the person can see or remember of the session. */
-export function filterSessions(sessions: Session[], { text, agent, platform, status, kind, tags }: SessionFilter): Session[] {
+export function filterSessions(sessions: Session[], { text, agent, platform, status, kind, tags, skill }: SessionFilter): Session[] {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean)
   const wanted = new Set(tags.map((tag) => tag.toLowerCase()))
   return sessions.filter((session) => {
@@ -26,6 +29,7 @@ export function filterSessions(sessions: Session[], { text, agent, platform, sta
     if (status && session.status !== status) return false
     if (kind && session.kind !== kind) return false
     if (wanted.size && !allTags(session).some((tag) => wanted.has(tag.toLowerCase()))) return false
+    if (skill && !(session.agent === skill.agent && session.threads?.some(({ kind, label }) => kind === 'skill' && isCalled(skill, label)))) return false
     if (!words.length) return true
     const { displayTitle, lastPrompt, repository, cwd, branch } = session
     const seen = [displayTitle, lastPrompt, repository, cwd, branch, ...allTags(session)].join('\n').toLowerCase()

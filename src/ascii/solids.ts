@@ -42,6 +42,12 @@ export const SOLIDS = {
     const tube = max(box(x, y - 0.1, z, 0.85, 0.65, 0.45, 0.12), -box(x, y - 0.1, z + 0.5, 0.68, 0.48, 0.16, 0.08))
     return min(tube, box(x, y + 0.68, z, 0.4, 0.12, 0.3))
   },
+  /** A cartridge to slide into a machine, with its label and its row of contacts. */
+  cartridge: (x, y, z) => {
+    const body = max(box(x, y, z, 0.72, 0.85, 0.16, 0.06), -box(x, y - 0.2, z + 0.2, 0.52, 0.42, 0.1, 0.02))
+    const slot = box(abs(abs(x) - 0.24) - 0.12, y + 0.82, z + 0.14, 0.05, 0.2, 0.12, 0.01)
+    return max(body, -slot)
+  },
   coin: (x, y, z) => {
     const across = hypot(x, y)
     const rim = max(cylinder(across, z, 0.85, 0.16), 0.7 - across)

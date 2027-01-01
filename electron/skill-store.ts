@@ -1,10 +1,8 @@
 import path from 'node:path'
 import { z } from 'zod'
 import type { SkillDef } from '../core/contract'
+import type { ReviewState } from '../core/skills'
 import { openJsonStore } from './json-store'
-
-/** Whether the person has reviewed a skill as it is now. */
-export type ReviewState = 'never' | 'reviewed' | 'changed'
 
 const review = z.object({ hash: z.string().min(1), reviewedAt: z.iso.datetime() })
 const folder = z.string().refine((value) => path.isAbsolute(value))

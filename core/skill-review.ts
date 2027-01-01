@@ -1,5 +1,6 @@
 // Ported from gridwatch (MIT, © 2026 Faesel Saeed).
 import type { SkillFile } from './contract'
+import { codePoint, HIDDEN } from './hidden-text'
 import { readFrontmatter } from './skill-folders'
 
 /** In the order they are shown: what can act by itself first. */
@@ -27,11 +28,6 @@ const LONGEST = 2000
 const SCRIPT = /\.(?:sh|bash|zsh|fish|command|ps1|psm1|bat|cmd|vbs|py|rb|pl|php|lua|js|mjs|cjs|jsx|ts|mts|cts|tsx|go|rs|swift|java|kt|c|cc|cpp|applescript|scpt|r|ipynb)$/i
 const PAGE = /\.(?:md|mdx|markdown|html?)$/i
 
-/** Characters that show nothing, or turn text round. Joined emoji need U+200D, so those are left out. */
-const HIDDEN = /[^\P{Cc}\t\n\r\f]|(?<!\p{Extended_Pictographic}\uFE0F?|\p{Emoji_Modifier})\u200D|\u200D(?!\p{Extended_Pictographic})|[^\P{Cf}\u200D]|[\u115F\u1160\u2800\u3164\uFFA0]|[\u{E0100}-\u{E01EF}]/gu
-
-const codePoint = (char: string) => `U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
-
 /** Gives the line of a position. Positions must come in order. */
 function lineCounter(text: string): (at: number) => number {
   let line = 1
@@ -44,7 +40,7 @@ function lineCounter(text: string): (at: number) => number {
 
 interface Found { at: number; detail: string }
 
-/** Claude Code runs these before it reads the rest. */
+/** An agent can run these before it reads the rest. */
 function commandsOnLoad(text: string): Found[] {
   const inline = [...text.matchAll(/(?<=^|\s)!`([^`\n]+)`/gm)].map((match) => ({ at: match.index, detail: match[1].trim() }))
   const blocks: Found[] = []
@@ -75,17 +71,25 @@ function comments(text: string): Found[] {
 }
 
 function hiddenCharacters(text: string): Found[] {
-  const lineOf = lineCounter(text)
-  const lines = new Map<number, { at: number; points: Set<string> }>()
-  for (const { 0: char, index: at } of text.matchAll(HIDDEN)) {
-    // A mark that says how the file is written.
-    if (at === 0 && char === '\uFEFF') continue
-    const line = lineOf(at)
-    const known = lines.get(line)
-    if (known) known.points.add(codePoint(char))
-    else lines.set(line, { at, points: new Set([codePoint(char)]) })
+  const found: Found[] = []
+  let start = 0
+  for (const line of text.split('\n')) {
+    // At the very start it is a mark that says how the file is written.
+    const shown = start === 0 && line.startsWith('\uFEFF') ? ` ${line.slice(1)}` : line
+    const kinds = new Set<string>()
+    const finder = new RegExp(HIDDEN)
+    let first = -1
+    for (let match = finder.exec(shown); match; match = finder.exec(shown)) {
+      const [kind] = match
+      if (first < 0) first = match.index
+      kinds.add(kind)
+      // A line can hold a million of the same.
+      while (shown.startsWith(kind, finder.lastIndex)) finder.lastIndex += kind.length
+    }
+    if (first >= 0) found.push({ at: start + first, detail: [...kinds].map(codePoint).join(', ') })
+    start += line.length + 1
   }
-  return [...lines.values()].map(({ at, points }) => ({ at, detail: [...points].join(', ') }))
+  return found
 }
 
 function addresses(text: string): Found[] {

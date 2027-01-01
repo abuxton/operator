@@ -19,7 +19,7 @@ export function Filters({ filter, plugins, tags, onChange }: {
   const { agents, platforms } = choicesOf(plugins)
   const named = (list: typeof plugins) => list.map(({ id, name }) => [id, name])
 
-  const choice = (field: Exclude<keyof SessionFilter, 'text' | 'tags'>, label: string, options: string[][]) => (
+  const choice = (field: Exclude<keyof SessionFilter, 'text' | 'tags' | 'skill'>, label: string, options: string[][]) => (
     <label key={field}>
       <span>{label}</span>
       <select value={filter[field]} onChange={(event) => onChange({ ...filter, [field]: event.target.value })}>
@@ -39,6 +39,11 @@ export function Filters({ filter, plugins, tags, onChange }: {
       {(platforms.length > 1 || filter.platform) && choice('platform', 'Platform', named(platforms))}
       {choice('status', 'Status', STATUSES)}
       {choice('kind', 'Kind', KINDS)}
+      {filter.skill && (
+        <div className={styles.tagFilter}>
+          <button className={styles.mine} aria-pressed onClick={() => onChange({ ...filter, skill: null })}>USED THE SKILL {filter.skill.name} <span aria-hidden="true">✕</span></button>
+        </div>
+      )}
       <TagFilter tags={tags} chosen={filter.tags} onChange={(chosen) => onChange({ ...filter, tags: chosen })} />
     </div>
   )

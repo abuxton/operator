@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
-import type { SessionLink } from '../../../core/api'
 import { contextShare } from '../../../core/format'
 import type { Session } from '../../../core/merge'
-import { sessionLink, type StreamGroup } from '../../../core/workload'
+import { streamLink, type StreamGroup } from '../../../core/workload'
 import { stateOf, doingOf, PLACES, STATES, DOINGS } from '../../../core/marks'
 import { bar } from '../../ascii/text'
 import type { PickedStream } from '../../rain/RainWall'
 import { AgentMark } from '../../shell/AgentMark'
+import type { ScreenLink } from '../../shell/navigation-context'
 import { useSettings } from '../../shell/settings-context'
 import type { AgentLook, Plugins } from '../../shell/usePlugins'
 import styles from './Rain.module.css'
@@ -18,7 +18,7 @@ export function Decoded({ group, session, agent, plugins, picked, onOpen, childr
   agent?: AgentLook
   plugins?: Plugins
   picked: PickedStream | null
-  onOpen(link: SessionLink): void
+  onOpen(link: ScreenLink): void
   /** What to say of all sessions together while none is pointed at. */
   children: ReactNode
 }) {
@@ -48,7 +48,7 @@ export function Decoded({ group, session, agent, plugins, picked, onOpen, childr
       </p>
       <div className={styles.links}>
         {group.parts.map((part) => (
-          <button key={part.id} className={styles.button} aria-pressed={picked?.stream === part.id} onClick={() => onOpen(sessionLink(group, part))}>
+          <button key={part.id} className={styles.button} aria-pressed={picked?.stream === part.id} onClick={() => onOpen(streamLink(group, part))}>
             {part.label}
           </button>
         ))}

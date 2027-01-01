@@ -4,7 +4,7 @@ import { expect, resize, test } from './app'
 
 // What docs/accessibility.md says that Operator does. VoiceOver itself can't be driven from here.
 
-const SCREENS = ['RAIN', 'SESSIONS', 'TOKENS', 'ACTIVITY', 'PLUGINS', 'SETTINGS']
+const SCREENS = ['RAIN', 'SESSIONS', 'TOKENS', 'ACTIVITY', 'SKILLS', 'PLUGINS', 'SETTINGS']
 const demo = { env: { OPERATOR_DEMO: '1' } }
 const mode = (page: Page) => page.evaluate(() => document.documentElement.dataset.accessible)
 const goTo = async (page: Page, label: string) => {
@@ -124,7 +124,7 @@ for (const config of [{ scale: 2 }, { scale: 2, accessible: 'on' }]) {
     await page.addStyleTag({ content: '[data-scroll] i { letter-spacing: 0.37em }' })
     for (const screen of SCREENS) {
       await goTo(page, screen)
-      await expect(page.getByText(/^(Counting tokens|Counting days|Looking for sessions)…$/)).toHaveCount(0)
+      await expect(page.getByText(/^(Counting tokens|Counting days|Looking for sessions|Looking for skills)…$/)).toHaveCount(0)
       await expect.poll(() => page.locator('[data-scroll]').evaluate((element) => element.scrollWidth - element.clientWidth), screen).toBeLessThanOrEqual(0)
     }
   })
@@ -161,6 +161,11 @@ for (const config of [{}, { accessible: 'on' }]) {
       if (screen === 'SESSIONS') {
         await page.locator('[data-list] li button').first().click()
         await check('an open session')
+      }
+      if (screen === 'SKILLS') {
+        await page.getByRole('button', { name: /^chart-maker/ }).first().click()
+        await expect(page.getByRole('button', { name: 'MARK REVIEWED' })).toBeVisible()
+        await check('an open skill')
       }
       if (screen === 'PLUGINS') {
         await page.getByRole('button', { name: /^DETAILS/ }).first().click()

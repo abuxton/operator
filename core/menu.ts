@@ -2,7 +2,7 @@ import type { RainLayout } from './rain-layout'
 
 /** The screens in sidebar order, as the system's menus call them. `src/shell/screens.ts` has the rest about them. */
 export const SCREEN_NAMES = {
-  rain: 'Rain', sessions: 'Sessions', tokens: 'Tokens', activity: 'Activity', plugins: 'Plugins', settings: 'Settings',
+  rain: 'Rain', sessions: 'Sessions', tokens: 'Tokens', activity: 'Activity', skills: 'Skills', plugins: 'Plugins', settings: 'Settings',
 } as const
 export type ScreenId = keyof typeof SCREEN_NAMES
 export const SCREEN_IDS = Object.keys(SCREEN_NAMES) as ScreenId[]

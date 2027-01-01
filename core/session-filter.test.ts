@@ -43,6 +43,15 @@ describe('filterSessions', () => {
   ])('%j', (filter, keys) => expect(found(filter)).toBe(keys))
 })
 
+it('finds those that used a skill, also under its plugin\'s name', () => {
+  const used = (key: string, label: string, more = {}) => session(key, { threads: [{ id: label, kind: 'skill', label, running: false }], ...more })
+  const some = [used('a', 'notes'), used('b', 'kit:notes'), used('c', 'notes', { agent: 'other' }), session('d')]
+  const agent = some[0].agent
+  const keys = (skill: object) => filterSessions(some, { ...NO_FILTER, skill: { agent, name: 'notes', ...skill } }).map(({ key }) => key).join('')
+  expect(keys({})).toBe('a')
+  expect(keys({ pluginName: 'kit' })).toBe('ab')
+})
+
 it('puts pinned sessions first, then running ones, and keeps the order otherwise', () => {
   const pinned = { meta: { ...EMPTY_META, pinned: true } }
   const list = [all[1], all[0], session('d'), all[2], session('e', pinned), session('f', { ...pinned, status: 'running' })]
