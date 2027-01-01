@@ -15,3 +15,15 @@ export async function buildOf(folder: string): Promise<string | undefined> {
     return undefined
   }
 }
+
+/**
+ * The same for an app packaged from this folder, which has no git to ask later, so the build keeps it. Undefined for a release:
+ * there the version says it all. `commit` is for a build from a commit that only exists on GitHub, and names the one it stands for.
+ */
+export async function packagedBuildOf(folder: string, version: string, commit?: string): Promise<string | undefined> {
+  const build = await buildOf(folder)
+  if (!build) return undefined
+  const { stdout } = await run('git', ['-C', folder, 'tag', '--points-at', 'HEAD'], { timeout: 3000 })
+  if (stdout.split(/\s+/).includes(`v${version}`)) return undefined
+  return commit ? commit.slice(0, 7) : build
+}
