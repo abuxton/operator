@@ -45,7 +45,10 @@ export function ratingsOf({ security, source, said, env }: { security: Security 
       const result = security[key]
       if (!result) return []
       const found = security.findings?.find(({ provider }) => provider.toLowerCase().startsWith(name.split(' ')[0].toLowerCase()))
-      return [{ name, result, ...(found?.summary && { summary: lastWords(found.summary) }), ...(isOurs(found?.reviewUrl) && { link: found!.reviewUrl }) }]
+      // Snyk's begins with the rating once more, such as `Risk: MEDIUM · 1 issue`.
+      const again = /^Risk: (\w+)(?: · |$)/.exec(found?.summary ?? '')
+      const summary = again && result.toLowerCase().includes(again[1].toLowerCase()) ? found!.summary!.slice(again[0].length) : found?.summary
+      return [{ name, result, ...(summary && { summary: lastWords(summary) }), ...(isOurs(found?.reviewUrl) && { link: found!.reviewUrl }) }]
     })
     return { state: 'rated', flagged: security.flagged, by }
   }

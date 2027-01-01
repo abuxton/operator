@@ -121,7 +121,7 @@ Each plugin lists its own agent's skills. `electron/skills.ts` asks them all, pu
 
 ### Finding them
 
-`core/skills-search.ts` takes the filler out of what was typed after "Operator, I need…" and checks the answer; `electron/skills/search.ts` asks skills.sh, once, only when the person presses Return or SEARCH. Those fixed words always show and are never sent. Nothing but the words goes out, and no search is kept. `src/screens/Skills/find/` draws it, and a result opens its collection in `install/`. `OPERATOR_SKILLS_SEARCH_URL` replaces the address while the app isn't packaged.
+`core/skills-search.ts` takes the filler out of what was typed after "Operator, I need…" and checks the answer; `electron/skills/search.ts` asks skills.sh, only when the person presses Return or SEARCH: once with all the words and once with each useful one (`questionsFor`), because it finds less the more words it gets. `mergeFound` makes one list of the answers. Those fixed words always show and are never sent. Nothing but the words goes out, and no search is kept. `src/screens/Skills/find/` draws it, and a result opens its collection in `install/`. `OPERATOR_SKILLS_SEARCH_URL` replaces the address while the app isn't packaged.
 
 One phrase there gets a surprise instead of a search (`core/eggs.ts`, `src/eggs/`), unless the setting `surprises` is off. Keep it out of the help and the README. Its drawings are `src/ascii/art/kit-*.txt`, at most 24 by 8: our own, and nothing that is a real weapon or comes from a film.
 

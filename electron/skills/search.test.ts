@@ -4,11 +4,24 @@ import { searchSkills } from './search'
 const found = { skills: [{ id: 'harbour/kit/anchor', name: 'anchor', source: 'harbour/kit', installs: 3 }] }
 const answer = (body: unknown, status = 200) => vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }))
 
-it('asks once, with only the words', async () => {
+it('asks for the useful words of a sentence too, and puts first what several found', async () => {
+  const skill = (name: string) => ({ id: `harbour/kit/${name}`, name, source: 'harbour/kit', installs: 1 })
+  const answers: Record<string, string[]> = { 'add shields and badges': ['docs'], shields: ['shields-badges'], badges: ['medals', 'shields-badges'] }
+  const fetch = vi.fn(async (url: string) => new Response(JSON.stringify({ skills: answers[new URL(url).searchParams.get('q')!].map(skill) })))
+  expect((await searchSkills('add shields and badges', { fetch })).map(({ id }) => id)).toEqual(['shields-badges', 'docs', 'medals'])
+  expect(fetch).toHaveBeenCalledTimes(3)
+})
+
+it('shows what came when only some of them are answered', async () => {
+  const fetch = vi.fn(async (url: string) => (url.includes('review+') ? new Response('', { status: 503 }) : new Response(JSON.stringify(found))))
+  expect(await searchSkills('review ports', { fetch })).toHaveLength(1)
+})
+
+it('asks once for one word, with only that', async () => {
   const fetch = answer(found)
-  expect(await searchSkills('review a & b', { fetch })).toMatchObject([{ id: 'anchor' }])
+  expect(await searchSkills('a&b', { fetch })).toMatchObject([{ id: 'anchor' }])
   expect(fetch).toHaveBeenCalledTimes(1)
-  expect(fetch.mock.calls[0][0]).toBe('https://skills.sh/api/search?q=review+a+%26+b')
+  expect(fetch.mock.calls[0][0]).toBe('https://skills.sh/api/search?q=a%26b')
   expect(fetch.mock.calls[0][1]).toMatchObject({ credentials: 'omit', redirect: 'error' })
 })
 

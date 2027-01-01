@@ -24,6 +24,12 @@ describe('ratingsOf', () => {
       ],
     })
   })
+  it('doesn\'t say the same twice', () => {
+    const said = (summary: string) => of({ gen: 'safe', socket: '0 alerts', snyk: 'Medium Risk', flagged: false, findings: [{ provider: 'Snyk', summary }] }).by[2].summary
+    expect(said('Risk: MEDIUM · 1 issue')).toBe('1 issue')
+    expect(said('Risk: MEDIUM')).toBeUndefined()
+    expect(said('Risk: HIGH · 1 issue')).toBe('Risk: HIGH · 1 issue')
+  })
   it('keeps clean, none and not checked apart', () => {
     expect(of({ gen: 'safe', socket: '0 alerts', snyk: 'low', flagged: false })).toMatchObject({ state: 'rated', flagged: false })
     expect(of(null)).toEqual({ state: 'none', flagged: false, by: [] })

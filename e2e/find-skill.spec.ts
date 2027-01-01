@@ -60,7 +60,7 @@ test('finds a skill, reviews its collection and installs it, with the keyboard a
   expect(list.asked).toEqual([])
   await page.keyboard.press('Enter')
   await expect(find(page).getByRole('status')).toHaveText('3 skills for “review a migration”')
-  expect(list.asked).toEqual(['/api/search?q=review+a+migration'])
+  expect([...list.asked].sort()).toEqual(['/api/search?q=migration', '/api/search?q=review', '/api/search?q=review+a+migration'])
   await expect(page.getByText('Operator, I need…')).toBeVisible()
   await expect(field(page)).toHaveValue('a skill to review a migration')
 
@@ -91,7 +91,7 @@ test('finds a skill, reviews its collection and installs it, with the keyboard a
   await press(/^INSTALL/)
   await expect(page.getByRole('heading', { name: 'What happened' })).toBeVisible()
   expect(await readFile(at('shop/.claude/skills/beacon/SKILL.md'), 'utf8')).toContain('Does beacon.')
-  expect(list.asked).toHaveLength(1)
+  expect(list.asked).toHaveLength(3)
 })
 
 test('says what went wrong, and a repository can still be named', async ({ launch, list }) => {
