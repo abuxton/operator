@@ -8,6 +8,15 @@ Chats in the Ollama app appear as sessions with their folder, model, prompts and
 
 ## Approach
 
+Reviewed on 2027-01-01: **on hold**. The plan's main part, 18.1, reads the Ollama app's chats, and the one computer we have to try it on has no Ollama app, only Ollama in a terminal. We would be building it blind, for data adam doesn't have. What is left depends on how Ollama is used there:
+
+- **With a coding agent**, as `ollama launch claude` does: those sessions already show under that agent. Nothing to build.
+- **By other programs, through its server:** its log may have a line for each request, as apfel's does. Nobody has looked yet. If it does, a new job like 19.1 fits better than 18.1 or 18.2.
+- **Chats with `ollama run`:** 18.2, which shows a model's name, and only while Operator is open. Little to see for the work.
+- **In the app, later on:** 18.1 as written. `node:sqlite` works in Electron 45.8.3, though a packaged build is still to be checked. Ollama changes its tables often, so look at a real database first.
+
+Until then the support list keeps both entries. They should say NOT YET, not PLANNED, if adam drops this from the first version.
+
 What Ollama records was read from its source and docs on 2026-12-31:
 
 | Where | What is there | What isn't |
@@ -35,6 +44,7 @@ Reading the prompt history file: its lines can't be tied to a session. Tokens, u
 - `scan` reads the tables `chats`, `messages` and `tool_calls`: title, `folder` as `cwd`, times, prompt count, last prompt, models and tool names. Never read `attachments`. Leave out archived chats.
 - `status`: `running` if a message changed in the last 30 seconds. `idle` if its model is loaded, from `/api/ps`. Otherwise `ended`. If the server doesn't answer, `unknown` in place of the last two.
 - A setting in the manifest, `port`, of type `text`: the port Ollama's server uses, 11434 by default. adam chose this from gridwatch's settings (2026-12-31). Only the port: the address is always `127.0.0.1`. Anything but a whole number from 1 to 65535 is never used, and counts as no answer. Its help text says which numbers work, and that `OLLAMA_HOST` is where Ollama's own port is set.
+- `badges` is `['DESKTOP']`. `limits` says there are no tokens or context use. There is no `continueCommand`.
 - `kind` is `coding` for a chat with a folder and `chat` without. One `tools` thread, when there are tool calls.
 - `detail` gives prompts and tools. `contextMissing` is `not-recorded`.
 - The database has a `schema_version`; it was 20 when this was written. Check the columns the plugin needs, not the number. If one is missing, `detect` says `unreadable`.
@@ -48,7 +58,7 @@ Reading the prompt history file: its lines can't be tied to a session. Tokens, u
 - Something else answering on the port is treated as no answer.
 - With `port` set to 11500, only 11500 is asked. With `0`, `70000`, `abc` or `example.com:80`, nothing is asked, and chats still show.
 
-**Done when:** tests pass, and only `plugins/ollama/` has changed.
+**Done when:** tests pass, and only `plugins/ollama/`, `plugins/support.json`, `docs/supported-agents.md` and the empty folder in `e2e/app.ts` have changed.
 
 ## Job 18.2: `ollama/cli`
 

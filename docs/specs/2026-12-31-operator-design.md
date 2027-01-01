@@ -170,6 +170,7 @@ interface PluginContext {
   dataDir: string                 // private, writable, one per package
   settings(platformId: string): Record<string, string | boolean>
   log(level: 'info' | 'warn' | 'error', message: string): void
+  unreadable(platformId: string, count: number): void  // sessions the latest scan had to skip
 }
 interface PluginRuntime {
   agents?: Record<string, AgentRuntime>
@@ -177,7 +178,8 @@ interface PluginRuntime {
   dispose?(): Promise<void>
 }
 interface PlatformRuntime {
-  detect(): Promise<{ available: boolean; reason?: string }>
+  // problem: 'not-installed' | 'no-data' | 'needs-setup' | 'unreadable'
+  detect(): Promise<{ available: boolean; reason?: string; problem?: PlatformProblem }>
   scan?(): Promise<SessionRecord[]>
   annotate?(nativeIds: string[]): Promise<Record<string, SessionAnnotation>>
   detail?(nativeId: string): Promise<SessionDetail | null>
@@ -215,7 +217,7 @@ interface SessionRecord {
   createdAt: string               // ISO 8601
   updatedAt: string
   status: 'running' | 'idle' | 'ended' | 'unknown'
-  kind: 'coding' | 'research' | 'review'
+  kind: 'coding' | 'research' | 'review' | 'chat'  // chat: work with a model that isn't coding
   lastPrompt?: string
   promptCount: number
   toolsUsed: string[]
@@ -225,7 +227,8 @@ interface SessionRecord {
   context?: { peak: number; initial?: number; window?: number; estimated: boolean }
   contextMissing?: 'pruned' | 'not-recorded'
   usage?: SessionUsage            // gridwatch's SessionCost shape; cumulative for the session
-  daily?: { date: string; inputTokens: number; outputTokens: number }[]  // local days, 'YYYY-MM-DD'
+  // Local days, 'YYYY-MM-DD'. The second form is for agents that record only a rough total.
+  daily?: ({ date: string; inputTokens: number; outputTokens: number } | { date: string; totalTokens: number; estimated: true })[]
   threads?: ThreadRecord[]        // what is going on inside it (section 5.2)
   badges?: string[]               // short, upper case, at most 12 characters each
   continueCommand?: string        // one line to type in a terminal to carry on with it
@@ -249,6 +252,8 @@ The core turns records into sessions:
 - **Merge:** when two platforms of one agent report the same native id, the record with the later `updatedAt` is the base (ties: the platform id that sorts first). Fields it lacks are filled from the other. `badges` and `platforms` are unions.
 - **Annotations** fill a missing title, add badges and add the platform. They never overwrite.
 - **Title shown:** the person's rename, then the record's title, then the annotation's title, then the first line of `lastPrompt`, then `UNTITLED`.
+
+Agents delete old sessions: Claude Code does after 30 days by default. So Operator keeps each session's daily numbers, without titles or prompts, in its own data folder **[call]** (job 9.5).
 
 The core owns tags, notes, pins and renames for every agent, in `<userData>/meta/<agent>/<nativeId>.json`. Agents' own files are never edited to store them. This removes gridwatch's two metadata paths.
 

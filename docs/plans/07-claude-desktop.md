@@ -37,11 +37,11 @@ Recording project messages and the command line tool, both on the "later" list. 
 - `annotate(nativeIds)` returns badges `['DESKTOP', 'PROJECT']` or `['DESKTOP', 'CHAT']`, and a title from the app or, failing that, from `projectSessionTitle` with the session's first prompt. The first prompt comes from the package's shared parse cache; if the CLI platform is off, there is no first prompt and no fallback title.
 - The CLI platform already gives DESKTOP to a transcript whose `entrypoint` says so. Return the same word: the merge keeps one. This platform adds it for older transcripts, which don't say.
 - Project names are read again only when the database files change.
-- Not installed: `available: false`, "The Claude desktop app isn't installed."
+- Not installed: `available: false` with `problem: 'not-installed'` and where it looked.
 
 **Tests**
 - The contract test kit passes.
-- An id the app doesn't know is absent from the result.
+- An id the app doesn't know is absent from the result, unless a project started it: then it gets PROJECT without DESKTOP.
 - The app's title doesn't replace the transcript's own title, checked through `mergeSessions`.
 - A session that both platforms call DESKTOP shows it once.
 - Turning `claude/desktop` off removes PROJECT and CHAT, and leaves the sessions. DESKTOP stays where the transcript itself says so.

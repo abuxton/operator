@@ -22,11 +22,11 @@ Writing plugins for more agents. Looking for new entries online. Reading anythin
 
 **Build**
 - `detect()` may add `problem: 'not-installed' | 'no-data' | 'needs-setup' | 'unreadable'` next to `reason`. The host adds `wrong-os` in `platformState()`, where it already skips a platform made for another system. `problem` stays optional: the host gives two reasons of its own that fit none of these.
-- `detect()` isn't asked again once a platform is ready, so later trouble comes from `scan` throwing. Let that error carry `problem` too. A platform that turns `unreadable` after working keeps its last sessions, marked STALE.
+- `detect()` isn't asked again once a platform is ready, so later trouble comes from `scan` throwing. Let that error carry `problem` too: a plugin throws `PlatformError(problem, message)`. A platform that turns `unreadable` after working keeps its last sessions, marked STALE.
 - A platform contribution may have `limits: string[]`: short sentences on what is missing, such as "Ollama doesn't record tokens." LIMITED is a label beside the state, passed through `PluginStatus`, not a state of its own: a limited platform can also be stale.
 - `SessionRecord.kind` gains `chat`, for work with a model that isn't coding. Add one to the demo, whose test expects every kind.
 - A `daily` entry has either `inputTokens` and `outputTokens`, or `totalTokens` with `estimated: true`, for agents that record only a rough total. It is a union of two shapes.
-- `PluginContext` gains `unreadable(platformId: string, count: number)`, so a platform can say how many sessions its last scan had to skip. PLUGINS adds them to the count of records the host refused. The Claude CLI platform calls it for corrupt transcripts, which until now only reach its log.
+- `PluginContext` gains `unreadable(platformId: string, count: number)`, so a platform can say how many sessions its last scan had to skip. PLUGINS adds them to the count of records the host refused. The Claude CLI and Copilot platforms call it for corrupt transcripts, which until now only reach its log.
 - All of these are optional or widen a choice, so the contract stays at version 1.
 
 **Tests**
@@ -43,7 +43,7 @@ Writing plugins for more agents. Looking for new entries online. Reading anythin
 **Files:** `plugins/support.json`, `core/support.ts` and test, `scripts/support-table.mjs`, `docs/supported-agents.md`, `README.md`
 
 **Build**
-- `support.json` lists only what has no plugin: `{ id, name, status: 'planned' | 'not-yet' | 'cannot', why, instead?, looksFor?: string[] }`. `looksFor` holds folders whose presence means the person has it.
+- `support.json` lists only what has no plugin: `{ id, name, status: 'planned' | 'not-yet' | 'cannot', why, instead?, checked?, looksFor?: string[] }`. `cannot` needs `checked`, the date. `looksFor` holds folders whose presence means the person has it.
 - What has a plugin comes from its manifest: WORKS, or LIMITED with its `limits`.
 - First entries are in spec section 4.10. Only write `cannot` with a reason someone has checked, and the date.
 - `support-table.mjs` writes `docs/supported-agents.md`. `lint` fails if the page is out of date. The README links to it.
@@ -70,9 +70,10 @@ Writing plugins for more agents. Looking for new entries online. Reading anythin
 | `wrong-os` | "Works on macOS only" | none |
 | `no-data` | "Installed, but nothing recorded yet" | "Start a session and it will appear here" |
 | `needs-setup` | The plugin's reason | The plugin's settings |
+| none: a folder Operator isn't allowed to read | The plugin's reason | none |
 | `unreadable` | "This version stores its data in a way Operator can't read" | UPDATE CHECK, and a link to report it |
 
-- With no sessions anywhere, RAIN and SESSIONS list each enabled plugin with its problem, and link to PLUGINS. They never show an empty area.
+- With no sessions anywhere, RAIN and SESSIONS list each enabled plugin with its problem, name the unsupported agents found on the computer, and link to PLUGINS. They never show an empty area.
 - One platform's problem never hides another's sessions.
 
 **Tests**

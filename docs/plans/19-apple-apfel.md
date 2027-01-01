@@ -8,6 +8,8 @@ Work done with Apple's on-device model through [apfel](https://github.com/Arthur
 
 ## Approach
 
+Reviewed on 2027-01-01: on hold until adam says how they use apfel. As a server, build 19.1. In chat, build 19.2 with the process watcher from 18.2. For one-off prompts, drop this ticket from the first version: they leave no record, and the support list already says so.
+
 adam uses Apple's model through apfel, installed with Homebrew **[adam]**. apfel is a command line tool with a chat, a one-off prompt mode and a local server. Its docs and source were read on 2026-12-31:
 
 | Used as | What Operator can see | What it can't |
@@ -45,7 +47,7 @@ Prompts and replies. One-off prompts. Apple's own `fm` tool, which came with mac
 - An Ollama answer on the port isn't taken for apfel.
 - apfel not installed, no log, and an empty log each give their own reason.
 
-**Done when:** tests pass, and only `plugins/apfel/` has changed.
+**Done when:** tests pass, and only `plugins/apfel/`, `plugins/support.json`, `docs/supported-agents.md` and `e2e/app.ts` have changed.
 
 ## Job 19.2: `apfel/cli`
 

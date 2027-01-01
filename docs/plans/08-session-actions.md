@@ -8,6 +8,10 @@ Any session, from any agent, can be tagged, noted, pinned, renamed and shown in 
 
 ## Approach
 
+Reviewed on 2027-01-01 against what is built. Still wanted, and mostly smaller than it looks: `electron/meta-store.ts` already saves tags, notes, pins and names with a queue and leaves damaged files alone, sessions already carry them, search already looks in tags, and both agents already say which folders may be shown. What is missing is the calls and the controls.
+
+Showing a folder and deleting a transcript were one job. They are now two, because only one of them can lose work. Build in this order: 8.1, 8.2, 8.3, 8.4, 8.5.
+
 Tags, notes, pins and names belong to the core and work the same for every agent, with no plugin code. Archive and delete touch an agent's files, so each platform does its own and refuses when a session is running.
 
 ## Out of scope
@@ -34,26 +38,20 @@ Bulk actions. Restoring from the archive inside the app. Importing from gridwatc
 
 **Done when:** all four work for a Claude, a Copilot and a demo session, and survive a restart.
 
-## Job 8.2: Archive, delete and show in folder
+## Job 8.2: Show in folder
 
-**Needs:** 8.1. **Files:** `plugins/claude/cli.ts`, `plugins/copilot/cli.ts`, `electron/reveal.ts` and tests, `src/screens/Sessions/`
+**Files:** `core/api.ts`, `electron/reveal.ts` and test, `src/screens/Sessions/`
 
 **Build**
-- `sessions.archive(key)`, `sessions.remove(key)`, `sessions.reveal(key, fileIndex?: number)`.
-- Claude: gridwatch's `archiveClaudeSession` and `deleteClaudeSession`, to and from `projects-archived/`. Copilot: move to `session-state-archived/`, or remove the folder. Both keep gridwatch's rule: refused when running or written to in the last 60 seconds.
-- `status: 'unknown'` relies on the 60-second rule alone, and the confirmation says "Operator can't tell whether this session is running."
-- Confirm with the confirmation dialog (03, redrawn in 21). For delete: "This deletes the transcript from disk. It can't be undone." CANCEL has the focus.
-- Metadata is kept on archive and removed on delete.
-- `reveal` uses gridwatch's `isRevealAllowed` with the plugin's `revealRoots`.
+- `sessions.reveal(key, fileIndex?: number)` uses gridwatch's `isRevealAllowed` with the plugin's `revealRoots`.
+- A session whose folder is gone says so, and offers no continue command. This is half of issue #49.
 
 **Tests**
-- Archive and delete are refused for a running session, and no file moves.
-- An archive that would overwrite is refused. A failure half-way puts the transcript back.
 - A `cwd` of the home folder or `/` allows nothing to be revealed.
 - A symlink inside `cwd` that points outside is refused.
-- `claude/desktop` alone never offers archive.
+- A file deleted since the session gives "That file no longer exists."
 
-**Done when:** tests pass on temporary folders, and Playwright archives a demo session.
+**Done when:** tests pass.
 
 ## Job 8.3: Tags by folder
 
@@ -99,7 +97,26 @@ adam chose this from gridwatch's settings (2026-12-31).
 
 **Done when:** tests pass, and the agents' own folders are byte-for-byte unchanged.
 
+## Job 8.5: Archive and delete
+
+**Needs:** 8.1. **Files:** `plugins/claude/cli.ts`, `plugins/copilot/cli.ts`, `core/api.ts` and tests, `src/screens/Sessions/`
+
+**First:** on a Mac, with a throwaway session, see what the Claude desktop app and VS Code show once a session of theirs has lost its transcript. Nobody has looked. If it breaks their list, don't offer either action for those sessions, and say why.
+
+**Build**
+- `sessions.archive(key)`, `sessions.remove(key)`.
+- Claude: gridwatch's `archiveClaudeSession` and `deleteClaudeSession`, to and from `projects-archived/`. Copilot: move to `session-state-archived/`, or remove the folder. Both keep gridwatch's rule: refused when running or written to in the last 60 seconds.
+- `status: 'unknown'` relies on the 60-second rule alone, and the confirmation says "Operator can't tell whether this session is running."
+- Confirm with the confirmation dialog (03, redrawn in 21). For delete: "This deletes the transcript from disk. It can't be undone." CANCEL has the focus.
+- Metadata is kept on archive and removed on delete. Token and activity numbers are kept (9.5).
+
+**Tests**
+- Archive and delete are refused for a running session, and no file moves.
+- An archive that would overwrite is refused. A failure half-way puts the transcript back.
+- `claude/desktop` alone never offers archive.
+
+**Done when:** tests pass on temporary folders, and Playwright archives a demo session.
+
 ## Watch for
 
-- A file that has been deleted since the session: "That file no longer exists."
 - Two Operator windows or a second copy of the app: hold a single-instance lock.

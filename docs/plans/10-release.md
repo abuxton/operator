@@ -25,7 +25,7 @@ Decided on 2026-12-31: **ad-hoc**, which needs no registered Apple developer acc
 **Build**
 - Extend the minimal electron-builder config from 02 with gridwatch's `electron-builder.json5`, app id `com.abuxton.operator` and `mac.identity: "-"`. Mac arm64 and x64 DMG, Windows x64 and arm64 NSIS. Artifacts named `Operator-<platform>-<version>-<arch>`.
 - An original icon: a green-on-black glyph column.
-- `demo` is left out of release builds. `claude` and `copilot` are included, and utility processes can load them.
+- `demo` is left out of release builds. Every other plugin is included, with `plugins/support.json`, and utility processes can load them.
 - Releases follow the gitflow table in `docs/plans/README.md`: a `release/<version>` branch, merged into `main`, tagged there, then merged back into `develop`. Release candidates are tagged on the release branch.
 - The release job stops if the tag and the `package.json` version differ.
 - README: what it is, screenshots made with demo data, install steps, privacy (what is read, what is sent), and credit to gridwatch.
