@@ -49,7 +49,10 @@ export type AgentRuntime = Record<never, never>
 
 /** Needs `scan` or `annotate`. The other optional methods are capabilities: the UI offers what is present. */
 export interface PlatformRuntime {
-  /** While it isn't available, `reason` says why in words and `problem` which kind it is, if it is one of those. */
+  /**
+   * While it isn't available, `reason` says why in words and `problem` which kind it is, if it is one of those.
+   * Available with a `reason` means that only what it saw earlier shows, and why. Asked again after each scan.
+   */
   detect(): Promise<{ available: boolean; reason?: string; problem?: PlatformProblem }>
   /** For a platform that owns sessions. */
   scan?(): Promise<SessionRecord[]>

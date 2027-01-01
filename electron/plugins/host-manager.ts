@@ -139,8 +139,10 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
     const result = await call(entry, 'detect', [platformId], PLATFORM_RESULTS.detect)
       .catch((error: Error) => ({ available: false, reason: error.message, problem: error instanceof PlatformError ? error.problem : undefined }))
     if (entry.run !== run) return
-    entry.found.set(platformId, result)
-    if (result.available) entry.worked.add(platformId)
+    // One that worked in this run keeps what it showed. Its reason says what is wrong now.
+    const available = result.available || Boolean(entry.found.get(platformId)?.available)
+    entry.found.set(platformId, { ...result, available })
+    if (available) entry.worked.add(platformId)
     else entry.worked.delete(platformId)
   }
 
@@ -236,7 +238,7 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
     if (entry.phase !== 'up' || !found) {
       return { state: entry.worked.has(platform.id) ? 'stale' : 'starting', reason: entry.error }
     }
-    return found.available ? { state: 'ready' } : { state: 'unavailable', reason: found.reason, problem: found.problem }
+    return { state: found.available ? 'ready' : 'unavailable', reason: found.reason, problem: found.problem }
   }
 
   return {

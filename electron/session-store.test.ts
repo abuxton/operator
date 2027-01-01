@@ -53,14 +53,15 @@ afterEach(() => { vi.useRealTimers() })
 describe('scanning', () => {
   it('scans every 10 seconds while visible, and stops while hidden', async () => {
     const { store, calls, show } = setUp({ 'acme/cli': { scan: () => [record()] } })
+    const scans = () => calls.filter((call) => call === 'scan acme/cli')
     store.start()
     await wait(0)
-    expect(calls).toHaveLength(1)
+    expect(scans()).toHaveLength(1)
     await wait(20_000)
-    expect(calls).toHaveLength(3)
+    expect(scans()).toHaveLength(3)
     show(false)
     await wait(60_000)
-    expect(calls).toHaveLength(3)
+    expect(scans()).toHaveLength(3)
     store.stop()
   })
 
@@ -113,6 +114,14 @@ describe('scanning', () => {
     set('acme/cli', 'unavailable')
     await store.refresh()
     expect(calls).toEqual(['recheck acme/cli'])
+  })
+})
+
+describe('a platform that works', () => {
+  it('is asked after each scan whether something is wrong now', async () => {
+    const { store, calls } = setUp({ 'acme/cli': { scan: () => [record()] } })
+    await store.refresh()
+    expect(calls).toEqual(['scan acme/cli', 'recheck acme/cli'])
   })
 })
 

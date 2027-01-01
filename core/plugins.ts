@@ -20,7 +20,7 @@ export interface PluginStatus {
   /** The person's own switch. A platform that is on still doesn't run while its agent is off. */
   enabled: boolean
   state: PluginState
-  /** Why it is unavailable, stale or failed. */
+  /** Why it is unavailable, stale or failed. On one that is ready: why only what it saw earlier shows. */
   reason?: string
   /** Which kind of problem that is, if it is one with its own help. */
   problem?: PlatformProblem | 'wrong-os'

@@ -35,6 +35,14 @@ test('shows what a model server does, once its port is set in PLUGINS', async ({
     await page.getByText('Ollama server').first().click()
     await expect(page.getByRole('row', { name: /Every Ollama model/ })).toContainText('2')
     await expect(page.getByText('no longer on disk')).toHaveCount(0)
+
+    await new Promise((resolve) => { server.close(resolve); server.closeAllConnections() })
+    await page.evaluate(() => window.operator.sessions.refresh())
+    await open('PLUGINS')
+    await expect(platform).toContainText('OFFLINE')
+    await expect(platform).toContainText(`Ollama's server isn't running, or doesn't use port ${port}. What it did earlier is still here.`)
+    await expect(platform).toContainText('1 session')
+    await expect(platform).not.toContainText('READY')
   } finally {
     server.close()
     server.closeAllConnections()
