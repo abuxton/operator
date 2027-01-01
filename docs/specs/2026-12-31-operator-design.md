@@ -662,7 +662,7 @@ Ticket 23 builds the page that shows this.
 The Mac's own menus hold the settings, the screens, the rain's controls and the help, and an icon at the right of the menu bar shows when a session waits for the person **[adam]**. The rest is **[call]**, built in ticket 26:
 
 - A menu item does what its control in the window does, and adds nothing. Its keys come from the one list of keys (5.11).
-- The icon is our own drawing. It changes shape when a session waits, and never moves.
+- The icon is our own drawing: quiet rain, or the rabbit's upside-down R when a session waits, with a number when more than one does **[adam]**. It never moves.
 - Its menu shows no session names unless the person asks for them in SETTINGS, where the icon can also be switched off.
 
 ## 6. Failure behaviour

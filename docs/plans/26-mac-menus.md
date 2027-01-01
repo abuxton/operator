@@ -42,17 +42,17 @@ Notifications. A window that drops down from the icon: Apple [advises a menu](ht
 
 **Build**
 - Our own drawing, as a [template image](https://www.electronjs.org/docs/latest/api/tray) in both sizes, so macOS colours it for a light, dark or see-through bar.
-- When a session waits for the person, the icon changes to the rabbit's upside-down R. The change is one of shape, not of colour alone, and it doesn't move.
+- It is quiet rain normally, and the rabbit's upside-down R when a session waits for the person, with a number when more than one waits **[adam]**. It tells by shape, not by colour alone, and never moves.
 - Its menu says how many sessions run and how many wait, then has the ones that wait, Open Operator, Settings… and Quit.
 - No session names by default, because others may see the screen. A setting shows them.
 - A setting switches the icon on and off. Apple asks that people decide about this.
-- It uses the sessions that Operator has already read, and starts no reading of its own.
+- It is on by default. Closing the window leaves Operator running on a Mac, as it does today, but reading sessions stops then. With the icon on, they are read every 30 seconds, so the R still appears. SETTINGS says that Operator keeps running.
+- Items are the system's own, with words. What can be on or off is a checkbox or a radio item, so that VoiceOver reads its state.
 - The icon has words for VoiceOver, which say the same as its shape.
 
-**For adam to decide:** whether the icon is on by default, and whether Operator keeps running once its window is closed. On a Mac it does today, so the icon can be all that is left in sight. SETTINGS says so.
-
 **Tests**
-- One session starts to wait: the icon and the count change. It stops: both change back.
+- One session starts to wait: the icon is the R, without a number. A second: the R with a 2. Both stop: the rain is back.
+- With the window closed, a session that starts to wait shows within 30 seconds. With the icon off as well, nothing is read.
 - With names off, no part of the menu holds a title, a folder or a prompt.
 - Switched off, the icon is gone at once, and Operator goes on.
 
