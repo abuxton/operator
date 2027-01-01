@@ -220,7 +220,7 @@ const modelName = (model: string) => model.replace(/\[[^\]]*\]$/, '')
 
 /**
  * What a session used: what its transcripts add up to, or Claude Code's own total from its last cost-state entry
- * where that is more. That total has requests that no transcript shows, such as the one that makes the title. It can
+ * where that is more. That total has tokens that no transcript shows, mostly input read from the cache; why isn't known. It can
  * also be less, because it may begin again when a session is resumed. Cost, durations and lines are only in cost-state.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

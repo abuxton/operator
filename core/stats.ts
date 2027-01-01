@@ -56,8 +56,7 @@ const measured = (day: Day, measure: Measure): number =>
 const usedBy = ({ usage }: Counted, measure: Measure): number => (!usage ? 0 : measure === 'input' ? inputOf(usage) : usage.outputTokens)
 
 /**
- * The tokens that an agent has only in a session's total, such as those for making its title, so nobody can say on
- * which day. They are in the range if the whole session is.
+ * The tokens that an agent has only in a session's total, so nobody can say on which day they were used. They are in the range if the whole session is.
  */
 function undatedIn(session: Counted, range: Range, measure: Measure): number {
   const { daily = [] } = session

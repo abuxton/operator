@@ -117,7 +117,7 @@ export default function Tokens() {
               ) : <DayChart days={days} agentIds={agentIds} agents={agents} />}
               {tokens.undated[measure] > 0 && (
                 <p className={counts.note}>
-                  {formatTokens(tokens.undated[measure])} more isn't {day ? 'here' : 'in the chart'}, because it has no day. It is only in the agents' own totals, such as background requests.
+                  {formatTokens(tokens.undated[measure])} more isn't {day ? 'here' : 'in the chart'}, because it has no day. The agents count it, but their session files don't show when it was used.
                 </p>
               )}
             </section>
