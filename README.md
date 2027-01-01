@@ -1,10 +1,15 @@
 # Operator
 
+[![Checks on develop](https://github.com/abuxton/operator/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/abuxton/operator/actions/workflows/ci.yml?query=branch%3Adevelop)
+[![Newest version](https://img.shields.io/github/v/tag/abuxton/operator?sort=semver&label=version&color=00a82d)](https://github.com/abuxton/operator/releases)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-00a82d)](LICENSE)
+[![For Macs with an Apple chip](https://img.shields.io/badge/macOS-Apple%20silicon-00a82d?logo=apple)](#install-it)
+
 A Mac app that shows what your coding agents are doing, drawn as falling code. Each group of columns is one of your sessions. Point at it to read it, or click to open it.
 
-![The home screen: sixteen sessions as columns of falling characters](docs/pictures/rain.png)
+![The home screen: sixteen sessions of Claude, Copilot, Ollama and Apple's model as columns of falling characters, each agent in its own colour](docs/pictures/rain.png)
 
-- **RAIN** shows who is working, and a white rabbit hops through a session that waits for your answer. It can fill every screen you have.
+- **RAIN** shows who is working, and a white rabbit hops through a session that waits for your answer. It can fill every screen you have. [How to read the rain](docs/reading-the-rain.md) explains every mark.
 - **SESSIONS** lists them all, with search, filters, your own tags and notes, and the command that carries each one on.
 - **TOKENS** and **ACTIVITY** show what was used and when, by day, project and model.
 
@@ -58,6 +63,7 @@ npm run dev
 
 ## More
 
+- [How to read the rain](docs/reading-the-rain.md): the columns, the marks, the white rabbit and the help panel
 - [Keyboard](docs/keyboard.md): every key. Press `?` in the app for the same
 - [Configuration](docs/configuration.md): the config file, and every setting
 - [Contributing](CONTRIBUTING.md), and the [plans](docs/plans/README.md) and [design](docs/specs/2026-12-31-operator-design.md) behind it
