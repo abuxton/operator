@@ -1,0 +1,25 @@
+.search { margin-bottom: 16px; }
+.search > div { display: flex; flex-wrap: wrap; align-items: stretch; border: 1px solid var(--op-accent); background: var(--op-bg); font-size: calc(17px * var(--op-text-scale)); }
+.search > div:focus-within { outline: 2px solid var(--op-accent-text); outline-offset: 2px; }
+.search label { display: flex; align-items: center; padding: 8px 0 8px 16px; color: var(--op-accent-text); font-weight: 700; white-space: nowrap; cursor: text; }
+.search input { flex: 1 1 10em; min-width: 0; min-height: 48px; padding: 0 12px; border: 0; background: none; color: var(--op-text); font: inherit; caret-color: var(--op-accent-text); }
+.search input:focus { outline: none; }
+.search button { padding: 0 20px; min-height: 48px; border-inline-start: 1px solid var(--op-accent); color: var(--op-accent-text); font-size: calc(14px * var(--op-text-scale)); }
+.search button:hover { background: var(--op-panel-hover); }
+.search button:focus-visible { outline-offset: -4px; }
+.search p { margin: 8px 0 0; color: var(--op-text-dim); }
+
+.find { position: relative; container-type: inline-size; }
+.find[data-falling] { min-height: 320px; }
+.find p { margin: 0 0 10px; }
+.find .title { color: var(--op-accent-text); font-weight: 700; overflow-wrap: anywhere; }
+.find .title:empty { display: none; }
+.find ul { max-width: 110ch; margin: 14px 0 20px; }
+.find li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-top: 1px solid var(--op-border); }
+.find li > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 10px 12px; text-align: start; }
+.find li > button:hover { background: var(--op-panel-hover); }
+.find li > button:focus-visible { outline-offset: -2px; }
+.find li > a { padding: 8px 12px; }
+.find b, .find small { overflow-wrap: anywhere; }
+.find small { grid-column: 1 / -1; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); }
+.other { margin-top: 20px; }

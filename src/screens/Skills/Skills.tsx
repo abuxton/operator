@@ -11,6 +11,8 @@ import { haveAnswered, useAgentLooks, usePlugins, type AgentLook, type Plugins }
 import { useSessions } from '../../shell/useSessions'
 import screen from '../Screen.module.css'
 import sessionStyles from '../Sessions/Sessions.module.css'
+import { FindNew, SearchBar } from './find/FindNew'
+import { useSearch } from './find/useSearch'
 import { Install, type InstallStart } from './install/Install'
 import { SkillPage } from './SkillPage'
 import { SkillRow } from './SkillRow'
@@ -38,6 +40,9 @@ export default function SkillsScreen() {
   const [installing, setInstalling] = useState<InstallStart | null>(null)
   const [installable, setInstallable] = useState<string[]>([])
   useEffect(() => { window.operator.skills.installable().then(setInstallable, console.error) }, [])
+  const [finding, setFinding] = useState(false)
+  const search = useSearch()
+  const field = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState('')
   const act = (action: Promise<unknown>) => void action.then(reload).then(() => setProblem(''), (reason) => setProblem(reasonOf(reason)))
 
@@ -59,6 +64,7 @@ export default function SkillsScreen() {
     if (skill) {
       setFilter(NO_SKILL_FILTER)
       setPlace(skill.places[0])
+      setFinding(false)
       choose(skill.key)
     } else if (link.session) goTo('sessions', link.session)
   }, [link, ready, list, goTo])
@@ -68,6 +74,7 @@ export default function SkillsScreen() {
   const scroller = () => root.current?.closest('[data-scroll]')
   const show = useCallback((key: string) => {
     left.current = { key, top: scroller()?.scrollTop ?? 0 }
+    setFinding(false)
     choose(key)
   }, [])
   const back = () => choose(null)
@@ -81,7 +88,7 @@ export default function SkillsScreen() {
       document.getElementById(rowId(left.current.key))?.focus({ preventScroll: true })
     }
   }, [chosen])
-  useKeys(open && !installing ? { back } : {})
+  useKeys(open && !installing && !finding ? { back } : {})
 
   const targets = useMemo((): StreamTarget[] => (here.length ? here.slice(0, 40).map((skill) => ({
     id: skill.key, label: skill.name, weight: skill.review === 'reviewed' ? 0.5 : 1, speed: skill.facts !== 0 ? 0.7 : 0.4,
@@ -112,49 +119,65 @@ export default function SkillsScreen() {
       )}
       {ready && list && !installing && (
         <>
-          <Filters filter={filter} agents={agents} skills={all} onChange={setFilter} />
-          <p className={screen.spoken} aria-live="polite">{filtering && `${countSkills(matching)} of ${countSkills(all)} skills match.`}</p>
-          <div className={styles.layout}>
-            <PlaceList places={places} skills={matching} current={place?.id} onChoose={(id) => { setPlace(id); choose(null) }} onAdd={() => act(window.operator.skills.addProject())} />
-            <div className={styles.pane}>
-              {open && place ? (
-                <SkillPage key={open.key} skill={open} placeDir={place.dir} agent={agents.get(open.agent)} others={sharing(open)} used={usedIn(open)} onReviewed={reload} onBack={back}
-                  onInstall={(start) => setInstalling({ ...start, placeId: place.id })} onRemoved={async () => { back(); await reload() }} />
-              ) : chosen ? (
-                <section>
-                  <p role="status">This skill is no longer there.</p>
-                  <button className={sessionStyles.button} onClick={back}>BACK</button>
-                </section>
-              ) : place && (
-                <>
-                  <header className={styles.place}>
-                    <h2>{place.name}</h2>
-                    <span>{place.dir ?? 'for every project on this computer'}</span>
-                    {canInstall.size > 0 && <button className={`${sessionStyles.button} ${styles.main}`} onClick={() => setInstalling({ placeId: place.id })}>INSTALL SKILLS</button>}
-                    {place.added && <button className={sessionStyles.button} onClick={() => act(window.operator.skills.removeProject(place.id))}>TAKE AWAY</button>}
-                  </header>
-                  {!all.length && <Nowhere plugins={plugins ?? []} />}
-                  {all.length > 0 && filtering && !here.length && (
-                    <section className={sessionStyles.empty}>
-                      <h3>Nothing matches here</h3>
-                      <button className={sessionStyles.button} onClick={() => setFilter(NO_SKILL_FILTER)}>CLEAR FILTERS</button>
+          {canInstall.size > 0 && (
+            <>
+              <SearchBar search={search} field={field} onSearch={() => setFinding(true)} />
+              <div role="group" aria-label="Show" className={styles.views}>
+                <button className={sessionStyles.button} aria-pressed={finding} onClick={() => setFinding(true)}>FIND NEW</button>
+                <button className={sessionStyles.button} aria-pressed={!finding} onClick={() => setFinding(false)}>INSTALLED {countSkills(all)}</button>
+              </div>
+            </>
+          )}
+          {finding && place ? (
+            <FindNew search={search} place={place} onInstall={(start) => setInstalling({ ...start, placeId: place.id })} />
+          ) : (
+            <>
+              <Filters filter={filter} agents={agents} skills={all} onChange={setFilter} />
+              <p className={screen.spoken} aria-live="polite">{filtering && `${countSkills(matching)} of ${countSkills(all)} skills match.`}</p>
+              <div className={styles.layout}>
+                <PlaceList places={places} skills={matching} current={place?.id} onChoose={(id) => { setPlace(id); choose(null) }} onAdd={() => act(window.operator.skills.addProject())} />
+                <div className={styles.pane}>
+                  {open && place ? (
+                    <SkillPage key={open.key} skill={open} placeDir={place.dir} agent={agents.get(open.agent)} others={sharing(open)} used={usedIn(open)} onReviewed={reload} onBack={back}
+                      onInstall={(start) => setInstalling({ ...start, placeId: place.id })} onRemoved={async () => { back(); await reload() }} />
+                  ) : chosen ? (
+                    <section>
+                      <p role="status">This skill is no longer there.</p>
+                      <button className={sessionStyles.button} onClick={back}>BACK</button>
                     </section>
+                  ) : place && (
+                    <>
+                      <header className={styles.place}>
+                        <h2>{place.name}</h2>
+                        <span>{place.dir ?? 'for every project on this computer'}</span>
+                        {canInstall.size > 0 && <button className={`${sessionStyles.button} ${styles.main}`} onClick={() => setInstalling({ placeId: place.id })}>INSTALL SKILLS</button>}
+                        {canInstall.size > 0 && place.dir && <button className={sessionStyles.button} onClick={() => { setFinding(true); field.current?.focus() }}>FIND A SKILL FOR THIS PROJECT</button>}
+                        {place.added && <button className={sessionStyles.button} onClick={() => act(window.operator.skills.removeProject(place.id))}>TAKE AWAY</button>}
+                      </header>
+                      {!all.length && <Nowhere plugins={plugins ?? []} />}
+                      {all.length > 0 && filtering && !here.length && (
+                        <section className={sessionStyles.empty}>
+                          <h3>Nothing matches here</h3>
+                          <button className={sessionStyles.button} onClick={() => setFilter(NO_SKILL_FILTER)}>CLEAR FILTERS</button>
+                        </section>
+                      )}
+                      {inOrder.map(({ agent, skills }) => {
+                        if (filtering && !skills.length) return null
+                        return (
+                          <AgentSkills key={agent.id} agent={agent} look={agents.get(agent.id)} place={place} plugins={plugins ?? []} any={skills.length > 0}
+                            everywhere={countSkills(all.filter((skill) => skill.agent === agent.id && skill.places.includes(GLOBAL)))}>
+                            {skills.map((skill) => (
+                              <SkillRow key={skill.key} id={rowId(skill.key)} skill={skill} placeDir={place.dir} others={sharing(skill)} used={usedIn(skill)} onOpen={() => show(skill.key)} />
+                            ))}
+                          </AgentSkills>
+                        )
+                      })}
+                    </>
                   )}
-                  {inOrder.map(({ agent, skills }) => {
-                    if (filtering && !skills.length) return null
-                    return (
-                      <AgentSkills key={agent.id} agent={agent} look={agents.get(agent.id)} place={place} plugins={plugins ?? []} any={skills.length > 0}
-                        everywhere={countSkills(all.filter((skill) => skill.agent === agent.id && skill.places.includes(GLOBAL)))}>
-                        {skills.map((skill) => (
-                          <SkillRow key={skill.key} id={rowId(skill.key)} skill={skill} placeDir={place.dir} others={sharing(skill)} used={usedIn(skill)} onOpen={() => show(skill.key)} />
-                        ))}
-                      </AgentSkills>
-                    )
-                  })}
-                </>
-              )}
-            </div>
-          </div>
+                </div>
+              </div>
+            </>
+          )}
         </>
       )}
     </div>
@@ -245,7 +268,7 @@ function Filters({ filter, agents, skills, onChange }: { filter: SkillFilter; ag
   const present = (Object.entries(SCOPES) as [Skill['scope'], string][]).filter(([scope]) => skills.some((skill) => skill.scope === scope))
   const sentence = (words: string) => words[0] + words.slice(1).toLowerCase()
   return (
-    <div className={sessionStyles.filters} role="search">
+    <div className={sessionStyles.filters} role="search" aria-label="Filter skills">
       <label className={sessionStyles.search}>
         <span>Search</span>
         <input type="search" value={filter.text} placeholder="name, what it is for" onChange={(event) => change({ text: event.target.value })} />

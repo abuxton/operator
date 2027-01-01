@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { app, BrowserWindow, dialog, shell } from 'electron'
+import { app, BrowserWindow, dialog, net, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import { autoTagsFor } from '../core/auto-tags'
@@ -27,6 +27,7 @@ import { openSkillStore } from './skill-store'
 import { createSkills } from './skills'
 import { createChanger } from './skills/change'
 import { createSkillsCli } from './skills/cli'
+import { searchSkills } from './skills/search'
 import { createInstaller } from './skills/service'
 import { createStager } from './skills/stage'
 import { hasTray } from './tray'
@@ -155,6 +156,8 @@ export async function setUpPlugins(
   })
   handle('skills.program', none, () => cli.find())
   const ids = z.array(z.string().max(100)).max(500)
+  const searchUrl = app.isPackaged ? undefined : process.env.OPERATOR_SKILLS_SEARCH_URL
+  handle('skills.search', z.tuple([z.string().max(200)]), (words) => searchSkills(words, { fetch: (url, init) => net.fetch(url, init), url: searchUrl }))
   handle('skills.installable', none, () => installer.agents())
   handle('skills.open', z.tuple([z.string().max(1000), z.uuid()]), (source, stagedId) => installer.open(source, stagedId))
   handle('skills.openDetail', z.tuple([id, id]), (stagedId, skillId) => installer.detail(stagedId, skillId))
