@@ -1,10 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { matchesKitPhrase } from '../../../../core/eggs'
 import { formatTokens } from '../../../../core/format'
 import { GLOBAL, type SkillPlace } from '../../../../core/skills'
 import type { FoundSkill } from '../../../../core/skills-search'
+import { KitDrop } from '../../../eggs/KitDrop'
 import type { Phase, StreamTarget } from '../../../rain/engine'
 import { Fall } from '../../../rain/Fall'
 import { ExternalLink } from '../../../shell/ExternalLink'
+import { useSettings } from '../../../shell/settings-context'
 import { useLook } from '../../../theme/look'
 import screen from '../../Screen.module.css'
 import sessions from '../../Sessions/Sessions.module.css'
@@ -19,14 +22,23 @@ const idOf = ({ source, id }: FoundSkill) => `found-${source}/${id}`
 /** The line to search with. Its first words are fixed, and never part of what is sent. */
 export function SearchBar({ search, field, onSearch }: { search: Search; field: React.RefObject<HTMLInputElement>; onSearch(): void }) {
   const waiting = Boolean(search.asked && !search.asked.found && !search.asked.problem)
+  const { settings } = useSettings()
+  const [delivering, setDelivering] = useState(false)
+  const submit = () => {
+    if (settings.surprises && matchesKitPhrase(search.typed)) return setDelivering(true)
+    search.ask()
+    onSearch()
+  }
   return (
-    <form role="search" aria-label="Find new skills" className={styles.search} onSubmit={(event) => { event.preventDefault(); search.ask(); onSearch() }}>
+    <form role="search" aria-label="Find new skills" className={styles.search} onSubmit={(event) => { event.preventDefault(); submit() }}>
       <div>
         <label htmlFor="skill-need">Operator, I need…</label>
         <input ref={field} id="skill-need" value={search.typed} maxLength={300} autoComplete="off" spellCheck={false} aria-describedby="skill-need-help" onChange={(event) => search.type(event.target.value)} />
         <button aria-disabled={waiting}>SEARCH</button>
       </div>
       <p id="skill-need-help">Sends these words to skills.sh, a public list of skills, when you press Return. Nothing about your projects or sessions.</p>
+      <span role="status" className={screen.spoken}>{delivering && 'Kit delivered.'}</span>
+      {delivering && <KitDrop onDone={() => setDelivering(false)} />}
     </form>
   )
 }
