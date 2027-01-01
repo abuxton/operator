@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blend, EMPTY_LAYOUT, fillBetween, layoutDownpour, layoutMonitors, sameLayout, type Area, type Layout } from './rain-layout'
 import type { StreamGroup, WorkloadStream } from './workload'
 
-const KINDS: WorkloadStream['kind'][] = ['main', 'where', 'state', 'doing']
+const KINDS: WorkloadStream['kind'][] = ['main', 'where', 'state', 'doing', 'context']
 const group = (index: number, status: StreamGroup['status'], streams: number): StreamGroup => ({
   key: `s${index}`, agent: 'acme', status, stale: false, activeAt: index, waiting: false, parts: [],
   streams: KINDS.slice(0, streams).map((kind, i) => ({
@@ -11,7 +11,7 @@ const group = (index: number, status: StreamGroup['status'], streams: number): S
 })
 /** The first `running` run, and the others are idle and ended in turn. */
 const some = (count: number, running = Math.ceil(count / 3)) => Array.from({ length: count }, (_, i) =>
-  (i < running ? group(i, 'running', 4 + (i % 5)) : i % 2 ? group(i, 'idle', 4) : group(i, 'ended', 1)))
+  (i < running ? group(i, 'running', 5) : i % 2 ? group(i, 'idle', 5) : group(i, 'ended', 1)))
 const LAYOUTS = { layoutDownpour, layoutMonitors }
 const AREAS: [number, number][] = [[320, 480], [390, 760], [700, 500], [1200, 750], [2560, 1440], [5120, 1440]]
 const area = (width: number, height: number): Area => ({ width, height })
@@ -77,7 +77,8 @@ describe('Downpour', () => {
       const layout = layoutDownpour(some(20, 20), area(width, 230), 1)
       return { hidden: layout.hiddenSessions, kinds: new Set(layout.groups.flatMap(({ streamIds }) => streamIds.map((id) => id.replace(/\d/, '')))) }
     }
-    expect(kinds(1100).kinds.has('where')).toBe(true)
+    expect(kinds(1200).kinds.has('where')).toBe(true)
+    expect(kinds(1000)).toEqual({ hidden: 0, kinds: new Set(['main', 'state', 'doing', 'context']) })
     expect(kinds(900)).toEqual({ hidden: 0, kinds: new Set(['main', 'state', 'doing']) })
     expect(kinds(620)).toEqual({ hidden: 0, kinds: new Set(['main', 'state']) })
     expect(kinds(420)).toEqual({ hidden: 0, kinds: new Set(['main']) })

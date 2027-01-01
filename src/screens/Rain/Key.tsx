@@ -1,4 +1,4 @@
-import { DOINGS, NOT_KNOWN, NOTHING, PLACES, STATES, type Mark } from '../../../core/marks'
+import { DOINGS, FULLNESS, NOT_KNOWN, NOTHING, PLACES, STATES, type Mark } from '../../../core/marks'
 import { ICONS, RABBIT } from '../../rain/icons'
 import { AgentMark, Icon } from '../../shell/AgentMark'
 import type { AgentLook } from '../../shell/usePlugins'
@@ -8,9 +8,10 @@ const COLUMNS: [string, Partial<Record<Mark, string>>][] = [
   ['Where it runs', { ...PLACES, unknown: NOT_KNOWN }],
   ['State', { ...STATES, unknown: NOT_KNOWN }],
   ['What it’s doing', { ...DOINGS, nothing: NOTHING, unknown: NOT_KNOWN }],
+  ['Context', { ...FULLNESS, unknown: NOT_KNOWN }],
 ]
 
-/** What the four marks at the top of every session mean. */
+/** What the five marks at the top of every session mean. */
 export function Key({ agents }: { agents: AgentLook[] }) {
   return (
     <section id="marks" className={styles.key} aria-label="What the marks mean">
