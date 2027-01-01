@@ -125,6 +125,50 @@ describe('scanning', () => {
     expect(store.list().find(({ key }) => key === 'acme:s1')).toMatchObject({ badges: ['CHAT'], platforms: ['acme/cli', 'acme/desktop'] })
   })
 
+  it('asks again about sessions that were found while it was answering', async () => {
+    const finish: Record<string, () => void> = {}
+    const later = (name: string, answer: unknown) => new Promise((resolve) => { finish[name] = () => resolve(answer) })
+    const asked: string[][] = []
+    const { store, set } = setUp({
+      'acme/cli': { scan: () => later('scan', [record()]) },
+      'acme/desktop': {
+        annotate: (ids) => {
+          asked.push(ids as string[])
+          return later('annotate', Object.fromEntries((ids as string[]).map((id) => [id, { title: 'From the desktop' }])))
+        },
+      },
+    })
+    set('acme/desktop', 'unavailable')
+    void store.refresh()
+    set('acme/desktop', 'ready')
+    await wait(0)
+    expect(asked).toEqual([[]])
+    finish.scan()
+    await wait(0)
+    finish.annotate()
+    await wait(0)
+    expect(asked).toEqual([[], ['s1']])
+    finish.annotate()
+    await wait(0)
+    expect(store.list()[0].platforms).toEqual(['acme/cli', 'acme/desktop'])
+  })
+
+  it('does not ask a platform that was switched off while it was answering', async () => {
+    const finish: (() => void)[] = []
+    const { store, set, calls } = setUp({
+      'acme/cli': { scan: () => [record()] },
+      'acme/desktop': { annotate: () => new Promise((resolve) => { finish.push(() => resolve({})) }) },
+    })
+    void store.refresh()
+    await wait(0)
+    void store.refresh()
+    await wait(0)
+    set('acme/desktop', 'disabled')
+    finish[0]()
+    await wait(0)
+    expect(calls.filter((call) => call === 'annotate acme/desktop')).toHaveLength(1)
+  })
+
   it('looks again for an agent that was not there', async () => {
     const { store, calls, set } = setUp({ 'acme/cli': { scan: () => [record()] } })
     set('acme/cli', 'unavailable')
