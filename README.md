@@ -33,12 +33,21 @@ The last two record little about a chat, so Operator shows less of them. [The fu
 
 You need a Mac with an Apple chip (M1 or later).
 
+With [Homebrew](https://brew.sh):
+
+```
+brew tap abuxton/operator https://github.com/abuxton/operator
+brew install --cask abuxton/operator/operator
+```
+
+Then go on at step 3. Or by hand:
+
 1. Download the `.dmg` file from [the latest release](https://github.com/abuxton/operator/releases/latest).
 2. Open it, and drag Operator to Applications.
 3. Open Operator. macOS stops it, because Operator isn't signed with a paid Apple account, so Apple can't say who made it. Close the warning.
 4. If your file came from the address above, go to System Settings, Privacy & Security, and press **Open Anyway** next to Operator. That allows this one app, and the protection stays on for everything else.
 
-[Installing](docs/installing.md) has more about the warning, and how to check that your file was built from this code. New versions install the same way.
+[Installing](docs/installing.md) has more about the warning, and how to check that your file was built from this code. New versions install the same way, or with `brew upgrade --cask abuxton/operator/operator`.
 
 ## What it reads, keeps and sends
 

@@ -1,0 +1,67 @@
+name: Homebrew
+
+# Installs the cask from this repository, as people do. docs/releasing.md says when it changes.
+on:
+  pull_request:
+    branches: [main, develop]
+    paths: [Casks/**, .github/workflows/brew.yml]
+
+permissions:
+  contents: read
+
+env:
+  CASK: abuxton/operator/operator
+  HOMEBREW_NO_AUTO_UPDATE: 1
+
+jobs:
+  cask:
+    name: Cask
+    runs-on: macos-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Tap this commit
+        id: tap
+        run: |
+          brew --version
+          brew tap abuxton/operator "$GITHUB_WORKSPACE"
+          brew trust --cask "$CASK"
+
+      - name: Style and audit
+        env:
+          # Only reads. Without it, GitHub answers a few questions an hour for all who share this computer's address.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+        run: |
+          brew style --cask "$CASK"
+          brew audit --cask --online "$CASK"
+
+      # Also after a failed audit, so one run shows everything.
+      - name: Install
+        id: install
+        if: ${{ !cancelled() && steps.tap.outcome == 'success' }}
+        run: |
+          brew install --cask "$CASK"
+          test "$(defaults read /Applications/Operator.app/Contents/Info.plist CFBundleShortVersionString)" = "$(brew info --cask --json=v2 "$CASK" | jq -r '.casks[0].version')"
+
+      - name: Start it
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        # Nobody can press Open Anyway here, and this computer is thrown away. The cask itself never does this.
+        run: |
+          xattr -dr com.apple.quarantine /Applications/Operator.app
+          open /Applications/Operator.app
+          for _ in $(seq 30); do test -d ~/Library/Application\ Support/Operator && break; sleep 1; done
+          sleep 5
+          pgrep -x Operator
+
+      - name: Remove it, and keep what it saved
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          brew uninstall --cask "$CASK"
+          ! pgrep -x Operator
+          test ! -e /Applications/Operator.app
+          test -d ~/Library/Application\ Support/Operator
