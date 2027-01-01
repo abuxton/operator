@@ -63,4 +63,4 @@ Nothing in the agent's folder is ever changed, and nothing leaves your computer.
 ## If something is wrong
 
 - **Not found on this computer.** Start one session with the agent, then choose CHECK AGAIN. If its data is in another folder, set Data folder in PLUGINS.
-- **Sessions are missing.** PLUGINS says how many couldn't be read, and the log there names their files.
+- **Sessions are missing.** PLUGINS says how many couldn't be read, and the log on this page names their files.

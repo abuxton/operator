@@ -92,7 +92,7 @@ It starts with `# ` and the plugin's `name`, then one paragraph. After that come
 | `Your data` | What is read, what Operator keeps, what leaves the computer, and where prompts go |
 | `If something is wrong` | The likely problems, each with what to do |
 
-Under `How it works`, keep the two lines `<!-- facts -->` and `<!-- /facts -->`. `npm run docs:plugins` fills in what is between them from the JSON, so don't repeat those facts by hand and don't edit that part. There is no HTML and there are no pictures, and the whole is at most 100 KB.
+Under `How it works`, keep the two lines `<!-- facts -->` and `<!-- /facts -->`. `npm run docs:plugins` fills in what is between them from the JSON, so don't repeat those facts by hand and don't edit that part. There is no HTML and there are no pictures, and the whole is at most 100 KB. In the app, only `https://` links can be followed. Any other shows as plain text.
 
 Write for someone who uses the agent and has never seen its files.
 
@@ -213,11 +213,12 @@ ACME_HOME="$PWD/plugins/acme/__fixtures__" npm run dev
 
 Restart it after adding a folder to `plugins/` or changing the JSON. Changes to the code restart the app by themselves.
 
-- **PLUGINS** has the agent with its letter and its switch. Under it is each platform with its state, its number of sessions, its limits and its settings. Further down are its access and its log. Each plugin is also getting [a page](../plans/23-plugin-pages.md) there, with its requirements and its document. Until that is merged, read those on GitHub.
+- **PLUGINS** lists the agent with its letter and its switch. Under it is each platform with its state and its number of sessions. LIMITED leads to its limits.
+- **The plugin's page** opens when you choose the agent's name or DETAILS. Your two files make it, and there is nothing to build. The first paragraph of the document is at the top. Then come Requirements, with the `install` ones for each platform; Changes to your computer, with the `environment` and `system` ones; Settings; Limits; Access; About, which is the rest of the document without the facts; and the log. Read it as someone who has just heard of Operator. Copy each command from there, and try it.
 - **SESSIONS** lists the fixtures. Open one. Is everything there true? Its invented folder isn't on your computer, so it says that the folder is gone and offers no command. That is right.
 - **RAIN**, the first screen, shows only what happened recently or runs now. Fixtures are usually too old for it. Use the agent for a moment to see it there.
 
-If the agent is missing from PLUGINS, look at the top of that screen and in the terminal: a refused plugin is named there, with the reason. If it says FAILED, its log says why.
+If the agent is missing from PLUGINS, look under Refused at the end of that list, and in the terminal. Both name a refused plugin, with the reason. If a platform says FAILED, the log on its page says why.
 
 Then use the real agent, without the variable. Start a session, and watch it appear within 10 seconds. Close it. Carry on with it from the copied command. Move the agent's folder away for a moment, choose CHECK AGAIN and read what it says. Do the words help?
 

@@ -122,7 +122,7 @@ Something the person has to install or change. Operator shows it and never does 
 |---|---|
 | `ctx.dataDir` | A folder of the plugin's own, already there. The only place where it may write |
 | `ctx.settings(platformId)` | The values of that platform's settings, by `key`, with defaults filled in. One that isn't set and has no default is missing. `~` in a folder is already the home folder. Saving a setting starts the plugin again, so read them once |
-| `ctx.log(level, message)` | Adds a line to the plugin's log in PLUGINS. The level is `info`, `warn` or `error`. Never put a prompt in it. A line is cut at 1,000 characters, and the last 200 lines are kept until Operator closes |
+| `ctx.log(level, message)` | Adds a line to the log on the plugin's page. The level is `info`, `warn` or `error`. Never put a prompt in it. A line is cut at 1,000 characters, and the last 200 lines are kept until Operator closes |
 | `ctx.unreadable(platformId, count)` | Says how many sessions the latest scan had to skip. Call it on every scan, with 0 when all is well |
 
 ### What `activate` gives back
@@ -175,14 +175,16 @@ The same as `archive`.
 
 | Problem | When | What the person is offered |
 |---|---|---|
-| `not-installed` | Nothing of it was found. Say where you looked | CHECK AGAIN |
+| `not-installed` | Nothing of it was found. Say where you looked | WHAT IT NEEDS, which leads to its requirements, and CHECK AGAIN |
 | `no-data` | It is installed, and has recorded nothing | To start a session |
-| `needs-setup` | Something has to be set first. Only your `reason` shows, so say what | The settings, already open |
+| `needs-setup` | Something has to be set first. Only your `reason` shows, so say what | SETTINGS, if the platform has any |
 | `unreadable` | Its data has a form that the plugin doesn't know | A check for a newer Operator, and a way to report it |
 
 ```ts
 throw new PlatformError('unreadable', 'None of its files could be read.')
 ```
+
+An OFFLINE platform offers WHAT TO DO, if the plugin lists an `environment` or `system` requirement.
 
 When `scan` throws, the sessions it found before stay, marked STALE.
 
