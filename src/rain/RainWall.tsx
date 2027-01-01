@@ -7,6 +7,7 @@ import type { AgentLook } from '../shell/usePlugins'
 import { useLook } from '../theme/look'
 import { drawLive } from './draw-live'
 import { arrangeLive, createLive, settleLive, stepLive } from './live'
+import { mixColumns } from './order'
 import { RainFill } from './RainFill'
 import styles from './RainWall.module.css'
 import { isPointing } from './useLetGo'
@@ -41,7 +42,7 @@ interface Props {
 
 /** The sessions as rain, with a real button over every stream. It fills the element around it. */
 export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen, onExpand, onHidden, onCost }: Props) {
-  const { atlas, moving, rainSpeed, rainDensity } = useLook()
+  const { atlas, moving, rainSpeed, rainDensity, mixed } = useLook()
   const [area, setArea] = useState<Area>({ width: 0, height: 0 })
   const stage = useRef<HTMLDivElement>(null)
 
@@ -54,8 +55,11 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
   }, [])
 
   const target = useMemo(
-    () => (mode === 'monitors' ? layoutMonitors : layoutDownpour)(groups, area, rainDensity),
-    [mode, groups, area, rainDensity],
+    () => {
+      const layout = (mode === 'monitors' ? layoutMonitors : layoutDownpour)(groups, area, rainDensity)
+      return mixed ? mixColumns(layout) : layout
+    },
+    [mode, groups, area, rainDensity, mixed],
   )
   const [gliding, setGliding] = useState(false)
   const live = useRef(createLive())
@@ -118,7 +122,7 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
 
 type SessionsProps = Omit<Props, 'layout' | 'onOpen' | 'onExpand' | 'onHidden' | 'onCost'> & { layout: Layout; onPress(link: SessionLink): void }
 
-/** The buttons over the rain. Left and right go from session to session, up and down through one's streams. */
+/** The buttons over the rain. Left and right go from session to session, up and down through one's streams as they stand on the screen. */
 function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsProps) {
   const root = useRef<HTMLDivElement>(null)
   const [tabStop, setTabStop] = useState<PickedStream | null>(null)
@@ -150,9 +154,10 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
     const along = { ArrowDown: 1, ArrowUp: -1 }[event.key]
     if (!across && !along) return
     event.preventDefault()
-    const { group, streams } = shown[across ? (at + across + shown.length) % shown.length : at]
-    const next = across ? 0 : (streams.findIndex(({ id }) => id === stop!.stream) + along! + streams.length) % streams.length
-    focusOn({ key: group.key, stream: streams[next].id })
+    const { place: { streamIds }, group, streams } = shown[across ? (at + across + shown.length) % shown.length : at]
+    const next = streamIds[(streamIds.indexOf(stop!.stream) + (along ?? 0) + streamIds.length) % streamIds.length]
+    // A session is entered at its agent, which stands for all of it. One that is only a title has nothing else.
+    focusOn({ key: group.key, stream: (along && next) || streams[0].id })
   }
 
   const click = (event: MouseEvent, group: StreamGroup, stream: WorkloadStream) => {
@@ -173,10 +178,10 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
         <div key={group.key} className={styles.session} role="group" aria-label={group.streams[0].label} data-form={place.form} data-frame={place.frame}
           data-picked={picked?.key === group.key} data-status={group.status}
           style={{ left: place.x, top: place.y, width: place.width, height: place.height, '--agent': agents.get(group.agent)?.color } as React.CSSProperties}>
-          {streams.map((stream, slot) => (
+          {streams.map((stream) => (
             <button key={stream.id} data-key={group.key} data-stream={stream.id} data-picked={picked?.key === group.key && picked.stream === stream.id}
               className={stream.kind === 'main' ? styles.main : styles.stream}
-              style={stream.kind === 'main' ? undefined : streamPlace(place, slot)}
+              style={stream.kind === 'main' ? undefined : streamPlace(place, stream.id)}
               tabIndex={stop?.key === group.key && stop.stream === stream.id ? 0 : -1}
               aria-label={stream.kind === 'main'
                 ? [stream.label, agents.get(group.agent)?.name, group.status, group.stale && 'stale', group.waiting && 'waiting for you'].filter(Boolean).join(', ')
@@ -202,5 +207,5 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
   )
 }
 
-const streamPlace = ({ width, cell, streamIds }: Placed, slot: number): React.CSSProperties =>
-  ({ left: (width - cell * streamIds.length) / 2 + slot * cell, width: cell, bottom: TITLE_HEIGHT })
+const streamPlace = ({ width, cell, streamIds }: Placed, id: string): React.CSSProperties =>
+  ({ left: (width - cell * streamIds.length) / 2 + streamIds.indexOf(id) * cell, width: cell, bottom: TITLE_HEIGHT })

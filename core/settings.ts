@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { DEFAULT_CONFIG, FONT_SIZE, type Config, type ConfigPatch } from './config'
 import { agentColor, PRESETS, type PresetName } from './palette'
 
-export { DENSITIES, EFFECTS, FONT_SIZE, RAIN_GLYPHS, SCALE, type RainGlyphs } from './config'
+export { COLUMN_ORDERS, DENSITIES, EFFECTS, FONT_SIZE, RAIN_GLYPHS, SCALE, type RainGlyphs } from './config'
 
 /** Which screens have a wall or the main window, by display id. The rest is for finding one again when its id has changed. */
 const savedScreen = z.object({ id: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() })
