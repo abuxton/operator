@@ -4,7 +4,7 @@ const RAIN: [string, string][] = [
   ['A group of columns', 'One session. Each column has its own mark on top, and pointing at the group spells them out.'],
   ['Speed', 'Fast is working now. Slow is waiting or idle, and a drizzle has ended.'],
   ['Brightness', 'Bright did something just now. It fades the longer a session is quiet.'],
-  ['Length', 'What it’s doing gets longer with more tool calls, and the last column with how much of the context is used. The others don’t change.'],
+  ['Length', 'What it’s doing gets longer with more tool calls, and the context column with how much of it is used. The others don’t change.'],
   ['The dim rain behind', 'Only fills the space. Background rain in Settings changes how much there is.'],
 ]
 

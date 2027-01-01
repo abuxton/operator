@@ -121,6 +121,9 @@ type SessionsProps = Omit<Props, 'layout' | 'onOpen' | 'onExpand' | 'onHidden' |
 
 const NOTE_MS = 3000
 
+/** The stream that names the session, wherever it stands among the others. */
+const mainOf = (streams: WorkloadStream[]) => streams.find(({ kind }) => kind === 'main') ?? streams[0]
+
 /** The buttons over the rain. Left and right go from session to session, up and down through one's streams, from anywhere in the window. */
 function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsProps) {
   const root = useRef<HTMLDivElement>(null)
@@ -137,7 +140,7 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
 
   const stopAt = shown.find(({ group }) => group.key === tabStop?.key) ?? shown[0]
   const stop: PickedStream | null = stopAt
-    ? { key: stopAt.group.key, stream: stopAt.streams.find(({ id }) => id === tabStop?.stream)?.id ?? stopAt.streams[0].id }
+    ? { key: stopAt.group.key, stream: stopAt.streams.find(({ id }) => id === tabStop?.stream)?.id ?? mainOf(stopAt.streams).id }
     : null
 
   // When the focused stream goes, the keyboard stays with its session.
@@ -165,7 +168,7 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
       // The first press shows where the keyboard is.
       if (!isThere()) return focusOn(from)
       const { group, streams } = shown[(at + by + shown.length) % shown.length]
-      focusOn({ key: group.key, stream: streams[0].id })
+      focusOn({ key: group.key, stream: mainOf(streams).id })
     },
     columns: ({ by = 0 }, event) => {
       // There they scroll.
@@ -179,7 +182,7 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
     rabbit: () => {
       const waiting = (isThere() ? [...shown.slice(at + 1), ...shown.slice(0, at + 1)] : shown).find(({ group }) => group.waiting)
       setNote(waiting ? null : { text: groups.some((group) => group.waiting) ? 'The session that waits doesn’t fit here. It is in SESSIONS.' : 'No session here is waiting for you.' })
-      if (waiting) focusOn({ key: waiting.group.key, stream: waiting.streams[0].id })
+      if (waiting) focusOn({ key: waiting.group.key, stream: mainOf(waiting.streams).id })
     },
   })
 
@@ -200,7 +203,7 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
         onClick={(event) => { if (event.target === root.current && event.detail < 2) onPick(null) }}
         onPointerMove={(event) => { if (picked && isPointing(event) && event.target === root.current) onPick(null) }}>
         {shown.map(({ place, group, streams }) => (
-          <div key={group.key} className={styles.session} role="group" aria-label={group.streams[0].label} data-form={place.form} data-frame={place.frame}
+          <div key={group.key} className={styles.session} role="group" aria-label={mainOf(group.streams).label} data-form={place.form} data-frame={place.frame}
             data-picked={picked?.key === group.key} data-status={group.status}
             style={{ left: place.x, top: place.y, width: place.width, height: place.height, '--agent': agents.get(group.agent)?.color } as React.CSSProperties}>
             {streams.map((stream, slot) => (
