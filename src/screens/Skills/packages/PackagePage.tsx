@@ -103,7 +103,7 @@ export function PackagePage({ item, word, agent, skills, onSkill, onOpen, onRemo
       )}
       {asking && (
         <Ask title={`Remove ${item.name}?`} action="REMOVE" onConfirm={remove} onCancel={() => setAsking(false)}>
-          {agentName} loses it {item.projectDir ? `in ${item.projectDir}` : 'in every project'}. Its source stays on {agentName}’s list, and nothing there is used by itself. This runs: {(lines ?? []).map((line) => <code key={line}>{line}</code>)}
+          {agentName} loses it {item.projectDir ? `in ${item.projectDir}` : 'in every project'}. Its source stays in {item.projectDir ? 'that project’s settings, a file that you may share with others' : 'your settings'}, because others can come from it. Nothing from it is used by itself. To take the source out too, use {agentName} itself. This runs: {(lines ?? []).map((line) => <code key={line}>{line}</code>)}
           <label className={install.read}>
             <input type="checkbox" checked={deleteData} onChange={(event) => setDeleteData(event.target.checked)} />
             <span>Also delete what the {word} saved. That can’t be undone.</span>

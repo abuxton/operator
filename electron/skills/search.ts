@@ -1,4 +1,4 @@
-import { mergeFound, questionsFor, readFound, type FoundSkill } from '../../core/skills-search'
+import { isNamed, mergeFound, questionsFor, readFound, type FoundSkill } from '../../core/skills-search'
 import { readCapped } from '../read-capped'
 
 const SEARCH = 'https://skills.sh/api/search'
@@ -11,13 +11,15 @@ interface Options {
   limitMs?: number
 }
 
-/** Asks the public list at skills.sh with the words, and with the useful ones alone, and nothing else. What is answered counts, as long as anything is. */
+/** Asks the public list at skills.sh with the words, and with the useful ones alone, and nothing else. One that fails only shows when the others found nothing. */
 export async function searchSkills(words: string, options: Options): Promise<FoundSkill[]> {
   if (!words.trim()) throw new Error('Say what it should do.')
-  const answers = await Promise.allSettled(questionsFor(words.trim()).map((question) => ask(question, options)))
+  const [whole, ...single] = questionsFor(words.trim())
+  const answers = await Promise.allSettled([ask(whole, options), ...single.map(async (word) => (await ask(word, options)).filter((skill) => isNamed(skill, word)))])
   const found = answers.flatMap((each) => (each.status === 'fulfilled' ? [each.value] : []))
-  if (!found.length) throw (answers[0] as PromiseRejectedResult).reason
-  return mergeFound(found)
+  const merged = mergeFound(found)
+  if (!merged.length && answers[0].status === 'rejected') throw answers[0].reason
+  return merged
 }
 
 async function ask(words: string, { fetch, url = SEARCH, limitMs = LIMIT_MS }: Options): Promise<FoundSkill[]> {

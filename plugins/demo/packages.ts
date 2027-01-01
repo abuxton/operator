@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { InstalledPackage, PackageContents, PackageMethods, PackageRequest, PackageStep } from '../../core/contract'
-import { readFolder } from '../../core/skill-folders'
+import { readFolder, type SkillSource } from '../../core/skill-folders'
 
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`
 /** What is on offer, as the files that it would be. Changing one there makes an update. */
@@ -46,10 +46,20 @@ async function contentsOf(dir: string, name: string): Promise<PackageContents> {
   }
 }
 
+const placed = (dataDir: string, projectDir = '') => path.join(dataDir, 'packages', projectDir ? createHash('sha256').update(projectDir).digest('hex').slice(0, 16) : 'everywhere')
+
+/** Where the skills of the installed ones are. */
+export async function packageSkills(dataDir: string, projectDirs: string[]): Promise<SkillSource[]> {
+  const found = await Promise.all([undefined, ...new Set(projectDirs)].map(async (projectDir) => {
+    const names = await fs.readdir(placed(dataDir, projectDir)).catch(() => [])
+    return names.sort().map((name): SkillSource => ({ dir: path.join(placed(dataDir, projectDir), name, 'skills'), scope: 'plugin', pluginName: name, ...(projectDir && { projectDir }) }))
+  }))
+  return found.flat()
+}
+
 /** Invented packages, in the demo's own folder. */
 export function demoPackages(dataDir: string): PackageMethods {
   const shop = path.join(dataDir, 'shop')
-  const placed = (projectDir = '') => path.join(dataDir, 'packages', projectDir ? createHash('sha256').update(projectDir).digest('hex').slice(0, 16) : 'everywhere')
   let written: Promise<void> | undefined
   async function write() {
     if (await fs.stat(shop).catch(() => undefined)) return
@@ -64,7 +74,7 @@ export function demoPackages(dataDir: string): PackageMethods {
     async packageCommand(action, { name, projectDir, stagingDir = '' }: PackageRequest) {
       await (written ??= write())
       const staged = path.join(stagingDir, 'staged')
-      const here = path.join(placed(projectDir), name)
+      const here = path.join(placed(dataDir, projectDir), name)
       switch (action) {
         case 'open': return [node(WRITE, path.join(stagingDir, 'offers.json'), json(OFFERS))]
         case 'stage': return [node(COPY, path.join(shop, name), path.join(staged, name))]
@@ -81,7 +91,7 @@ export function demoPackages(dataDir: string): PackageMethods {
     async listPackages(projectDirs) {
       const found: InstalledPackage[] = []
       for (const projectDir of [undefined, ...new Set(projectDirs)]) {
-        const dir = placed(projectDir)
+        const dir = placed(dataDir, projectDir)
         for (const name of (await fs.readdir(dir).catch(() => [])).sort()) {
           const { version, hash } = await contentsOf(path.join(dir, name), name)
           const off = await fs.stat(path.join(dir, name, '.off')).then(() => true, () => false)
