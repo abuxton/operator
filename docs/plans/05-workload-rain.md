@@ -71,7 +71,7 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 **Needs:** 5.2. **Files:** `src/screens/Rain/*.tsx`, `src/rain/engine.ts`, `e2e/workload.spec.ts`
 
 **Build**
-- Full content area. Header: `4 RUNNING · 1.2M TOKENS TODAY`, naming the agents covered when not every agent on screen reports tokens. Agent names come from manifests. A switch between DOWNPOUR and MONITORS.
+- Full content area. (Job 24.5 later moved the header's controls into the help, and its figures below the rain.) Header: `4 RUNNING · 1.2M TOKENS TODAY`, naming the agents covered when not every agent on screen reports tokens. Agent names come from manifests. A switch between DOWNPOUR and MONITORS.
 - This replaces the stand-in RAIN screen from 03. It keeps calling `useStreamTargets(targets, { ready, strip: false })`.
 - The engine's `live` mode takes its positions from a `Layout` instead of repeating targets.
 - The head of a main stream is the agent's sigil. Other heads are the kind marks in the spec's sketch, added to the bundled font or drawn by us if it lacks them.

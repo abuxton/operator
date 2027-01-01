@@ -535,15 +535,15 @@ A monitor is at least 96×78 px. When they don't all fit, ended sessions become 
 **Several monitors.** Sessions are split across the monitors, and each one appears on one screen only **[adam]**. The rest of this list is **[call]**:
 
 - With one screen in use, the main window shows every session.
-- USE ALL SCREENS, on RAIN, opens a wall on every other screen: rain only, edge to edge, with no sidebar. It is off until asked for, because covering someone's screens unasked is rude. Then it is remembered.
+- ALL SCREENS, in the help on RAIN, opens a wall on every other screen: rain only, edge to edge, with no sidebar. It is off until asked for, because covering someone's screens unasked is rude. Then it is remembered.
 - The main window takes a share like any wall. Running sessions are spread evenly, and bigger areas take more. A session stays on its screen while both exist.
 - The main window keeps its share while it shows another screen, such as SESSIONS, so looking around doesn't reshuffle the walls. SESSIONS always lists every session.
-- The header counts everything and says how many are here: `9 RUNNING · 4 ON THIS SCREEN`.
+- The panel below the rain counts everything and says how many are here: `9 RUNNING · 4 ON THIS SCREEN`.
 - Each wall has its own layout, and settles by the same setting.
 - In a wall's Monitors, clicking a stream opens it in the main window. Escape goes back to the rain, and from there closes that wall, and its sessions move to the others.
 - Unplugging a screen moves its sessions to the others, the main window included. Plugging it back in brings its wall back.
 
-A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
+RAIN has no bar of its own: the rain fills the window. Its controls, DOWNPOUR, MONITORS, ALL SCREENS and REFRESH, are at the top of the help and show only while it is open **[adam]**. The panel below the rain shows sessions running, tokens today and how many sessions didn't fit, while no session is being read **[call]**. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
 
 **Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target)`. Ticket 13 adds the row to it.
 

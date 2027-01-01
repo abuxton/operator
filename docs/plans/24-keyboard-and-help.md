@@ -44,7 +44,7 @@ Choosing your own keys. Any key that deletes, archives, clears or saves somethin
 - `?` or `h` opens it over any screen, a wall included. The same key or Escape closes it, and the focus returns to where it was. Escape closes the panel first, and nothing behind it.
 - A button that is always in sight opens it too, so nobody has to know a key to find the keys.
 - From top to bottom: what this screen shows, in two or three sentences; the keys that work here; what the marks mean; ways to PLUGINS, SETTINGS and About.
-- The marks come from the same table that the rain draws from. This takes over the MARKS panel of job 5.8. Its button above the rain opens this panel at that part.
+- The marks come from the same table that the rain draws from. This takes over the MARKS panel of job 5.8.
 - It is a dialog with a name, and keeps Tab inside it. The rain behind it goes on.
 
 **Tests**
@@ -69,6 +69,24 @@ Choosing your own keys. Any key that deletes, archives, clears or saves somethin
 - From the moment the screen opens, arrows and Enter alone open the third session.
 - A reading that adds and removes sessions doesn't move the choice to another one.
 - With nothing waiting, `r` changes nothing but the message.
+
+**Done when:** tests pass.
+
+## Job 24.5: The rain's controls in the help
+
+**Needs:** 24.2, 24.3. **Files:** `src/shell/Help.tsx`, `src/screens/Rain/`, and tests
+
+adam asked for this on 2027-01-01: the bar above the rain shows only with the help, and has arrow keys of its own.
+
+**Build**
+- RAIN has no header, and the rain takes its place. At the top of the help on RAIN are DOWNPOUR, MONITORS, ALL SCREENS when there is more than one, and REFRESH. ALL SCREENS is a switch that says whether it is on.
+- Down goes from the top of the help into the controls and on to the rest, and up goes back. Left and right go from one control to the next, and Enter or Space uses it. Left and right still steer the rain while the focus is on the help itself.
+- Sessions running, tokens today and +N MORE are in the panel below the rain while no session is being read. If some agents don't report tokens, it still says which ones are covered.
+
+**Tests**
+- With the help closed, none of the controls is on the screen. With it open, each can be reached and used with the arrows and Enter alone.
+- With the help open, a switch of layout shows at once in the rain behind it.
+- Everything the header said can still be read without opening the help.
 
 **Done when:** tests pass.
 
