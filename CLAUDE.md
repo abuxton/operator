@@ -98,6 +98,12 @@ An agent that keeps no record of its terminal chats can use `core/terminal-chats
 
 The host (`electron/plugins/host-manager.ts`) decides whether a plugin runs. The session store (`electron/session-store.ts`) scans, merges and marks sessions stale.
 
+## A plugin's page
+
+PLUGINS lists the agents, and each opens a page, `src/screens/Plugins/PluginPage.tsx`. It is the same for every plugin and comes from its two files, so a plugin needs no code for it. `sections.ts` names its parts and says which one helps with a problem. Operator never runs a command shown there.
+
+A plugin's document is treated as written by a stranger. `electron/plugins/document.ts` reads only `README.md` in the package's own folder. `core/read-document.ts` turns it into a list of known parts, and `Document.tsx` draws those with our own elements: never use `dangerouslySetInnerHTML`, and never make a link of anything but https.
+
 ## The person's own tags, notes, pins and names
 
 `electron/meta-store.ts` keeps them in `meta/<agent>/<id>.json`, and `core/session-meta.ts` has the limits. The window changes them only through `src/screens/Sessions/useMeta.ts`, which shows a change at once and never drops a typed note. Only one copy of Operator runs per data folder, so a second can't write over them: give it its own with `--user-data-dir`.

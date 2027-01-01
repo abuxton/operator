@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { UpdateRun, UpdateStatus } from '../../../core/api'
+import { CopyButton } from '../../shell/CopyButton'
 import { reasonOf } from '../../shell/reason'
 import styles from './Settings.module.css'
 
@@ -11,6 +12,9 @@ const NEWS: Record<UpdateStatus['state'], string> = {
   newer: '',
   failed: "GitHub couldn't be reached, so there may be a newer version.",
 }
+
+/** What scripts/update-clone.mjs does itself when an update fails. */
+const goBack = (commit: string) => `git reset --keep ${commit} && npm install --no-save`
 
 /** The button that updates a clone. Git's part of it only ever adds commits to the branch the person is on. */
 function CloneUpdate({ ran }: { ran?: UpdateRun }) {
@@ -41,7 +45,15 @@ function CloneUpdate({ ran }: { ran?: UpdateRun }) {
         </div>
       </div>
       {problem && <p role="alert" className={styles.problem}>{problem}</p>}
-      {ran && !ran.problem && step === 'ready' && !problem && <p className={styles.hint}>Updated from {ran.from} to {ran.to}.</p>}
+      {ran && !ran.problem && step === 'ready' && !problem && (
+        <div className={styles.hint}>
+          <p>Updated from {ran.from} to {ran.to}. To go back, quit Operator and run this in your clone. It takes commits made since off your branch too.</p>
+          <div className={styles.field}>
+            <code className={styles.path}>{goBack(ran.from)}</code>
+            <div className={styles.choices}><CopyButton text={goBack(ran.from)} /></div>
+          </div>
+        </div>
+      )}
     </>
   )
 }

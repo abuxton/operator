@@ -401,4 +401,13 @@ describe('problems', () => {
     Object.assign(limited.manifest.contributes[1], { limits: ['No tokens.'] })
     expect(setUp([limited]).status('acme/cli').limits).toEqual(['No tokens.'])
   })
+
+  it('passes on what an agent and a platform need', () => {
+    const needy = pkg('acme')
+    const need = (title: string) => ({ requires: [{ kind: 'install', title, why: 'w', how: 'h', undo: 'u' }] })
+    Object.assign(needy.manifest.contributes[0], need('Acme'))
+    Object.assign(needy.manifest.contributes[1], need('Acme CLI'))
+    const { status } = setUp([needy])
+    expect(['acme', 'acme/cli'].map((id) => status(id).requires?.[0].title)).toEqual(['Acme', 'Acme CLI'])
+  })
 })
