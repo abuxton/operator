@@ -2,6 +2,9 @@ import { mkdirSync } from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { expect, test } from './app'
+import { offeredHere } from './systems'
+
+test.skip(!offeredHere('ollama/server'), "The plugin's manifest doesn't offer this on this system")
 
 test('shows what a model server does, once its port is set in PLUGINS', async ({ launch }, testInfo) => {
   let prompt = 1000
