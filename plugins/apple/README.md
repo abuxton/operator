@@ -6,6 +6,7 @@ Shows your chats with Apple's own model, made with `fm chat`, the command that c
 
 - Every chat that `fm` has saved, with its title, its model, how many questions you asked and the last one. Open it to read all your questions.
 - RUNNING while the chat is open in a terminal, and ENDED once it is closed. UNKNOWN means that Operator couldn't list your running programs.
+- In the rain, whose turn it is, what it is doing and how full its context is are question marks, because `fm` records none of them.
 - "Open fm chat" for one that has saved nothing since you opened it. It gets its own name after the first answer.
 - A command that carries the chat on in a terminal. Operator only copies it.
 
@@ -22,7 +23,7 @@ The files don't say which chat is open, when it began or in which folder. So Ope
 
 ### What to install
 
-For **fm chat in a terminal (macOS only)**:
+For **Apple's fm chat (macOS only)**:
 
 - **macOS 27 on a Mac with Apple silicon**. The fm command comes with it. Older versions of macOS and Macs with an Intel processor don't have it, so there are no chats to show.
 
@@ -36,7 +37,7 @@ For **fm chat in a terminal (macOS only)**:
 
 ### Changes to your computer
 
-For **fm chat in a terminal (macOS only)**:
+For **Apple's fm chat (macOS only)**:
 
 - **Apple Intelligence switched on**. The model that fm talks to is part of it. Without it, fm can't answer.
 
@@ -74,15 +75,15 @@ They are in Operator, under PLUGINS.
 
 | Setting | For | What it does | Default |
 |---|---|---|---|
-| Data folder | fm chat in a terminal | Empty means \~/.fm, where fm always keeps its chats. Choose another only to look at a copy of them. Chats in a copy have no command to carry on. |  |
+| Data folder | Apple's fm chat | Empty means \~/.fm, where fm always keeps its chats. Choose another only to look at a copy of them. Chats in a copy have no command to carry on. |  |
 
 ### What it can't show
 
-- fm chat in a terminal: Tokens, context and the time of each message don't show, because fm doesn't record them.
-- fm chat in a terminal: The folder shows only for a chat that was open while Operator was. With several open at once, only ones opened with --resume have it.
-- fm chat in a terminal: Nothing says which saved chat is open, unless it was opened with --resume. So RUNNING goes to the ones that changed last.
-- fm chat in a terminal: Operator can't tell a chat that is answering from one that is waiting for you.
-- fm chat in a terminal: Questions asked with fm respond don't show, because fm doesn't save them by itself.
+- Apple's fm chat: Tokens, context and the time of each message don't show, because fm doesn't record them.
+- Apple's fm chat: The folder shows only for a chat that was open while Operator was. With several open at once, only ones opened with --resume have it.
+- Apple's fm chat: Nothing says which saved chat is open, unless it was opened with --resume. So RUNNING goes to the ones that changed last.
+- Apple's fm chat: Operator can't tell a chat that is answering from one that is waiting for you.
+- Apple's fm chat: Questions asked with fm respond don't show, because fm doesn't save them by itself.
 
 ### What it uses
 

@@ -206,7 +206,7 @@ function matchOpen(chats: Map<string, Chat>, open: OpenChat[]) {
 }
 
 /** What fm records about no chat. */
-const COMMON = { kind: 'chat', toolsUsed: [], agentTypes: [], contextMissing: 'not-recorded', badges: ['CLI'] } satisfies Partial<SessionRecord>
+const COMMON = { kind: 'chat', toolsUsed: [], agentTypes: [], contextMissing: 'not-recorded', badges: ['CLI'], where: 'terminal' } satisfies Partial<SessionRecord>
 
 const recordOf = (
   name: string, { model, prompts, mtimeMs }: Chat,

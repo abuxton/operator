@@ -93,7 +93,7 @@ describe('apple/fm', () => {
     expect((await byTitle())[BOAT]).toEqual({
       nativeId: BOAT, title: BOAT, createdAt: iso('09:00'), updatedAt: iso('09:00'), status: 'ended', kind: 'chat',
       promptCount: 2, lastPrompt: 'Which is the easiest to paint on a hull?', models: ['system'],
-      toolsUsed: [], agentTypes: [], contextMissing: 'not-recorded', badges: ['CLI'], continueCommand: `fm chat --resume ${BOAT}`,
+      toolsUsed: [], agentTypes: [], contextMissing: 'not-recorded', badges: ['CLI'], where: 'terminal', continueCommand: `fm chat --resume ${BOAT}`,
     })
     expect(await fm().detail(BOAT)).toEqual({
       userMessages: [{ content: 'Suggest three names for a small red boat.', model: 'system' }, { content: 'Which is the easiest to paint on a hull?', model: 'system' }],
@@ -224,7 +224,7 @@ describe('apple/fm', () => {
       const found = await byTitle(platform)
       expect(found['Open fm chat']).toEqual({
         nativeId: `run-7-${at('10:00') / 1000}`, title: 'Open fm chat', cwd: '/home/dev/project-7', createdAt: iso('10:00'), updatedAt: iso('10:00'),
-        status: 'running', kind: 'chat', promptCount: 0, models: [], toolsUsed: [], agentTypes: [], contextMissing: 'not-recorded', badges: ['CLI'],
+        status: 'running', kind: 'chat', promptCount: 0, models: [], toolsUsed: [], agentTypes: [], contextMissing: 'not-recorded', badges: ['CLI'], where: 'terminal',
       })
       const id = found['Open fm chat'].nativeId
       expect(await platform.detail(id)).toMatchObject({ userMessages: [] })

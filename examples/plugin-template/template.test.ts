@@ -71,6 +71,11 @@ it('takes no file for a session whose name is not safe to paste', async () => {
   expect(await cli().detail('../../secret')).toBeNull()
 })
 
+it('fails in words for the person when its folder cannot be read', async () => {
+  fs.rmSync(path.join(dir, 'sessions'), { recursive: true })
+  await expect(cli().scan()).rejects.toThrow(/^Operator couldn't read /)
+})
+
 it('says what is missing', async () => {
   expect(await cli().detect()).toEqual({ available: true })
   fs.rmSync(path.join(dir, 'sessions'), { recursive: true })

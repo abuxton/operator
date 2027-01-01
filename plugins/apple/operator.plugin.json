@@ -5,13 +5,13 @@
   "contract": 1,
   "main": "index.js",
   "contributes": [
-    { "kind": "agent", "id": "apple", "name": "Apple's model", "sigil": "A", "glyphs": "APLEｱｯﾌﾙ[]" },
+    { "kind": "agent", "id": "apple", "name": "Apple's model", "sigil": "A", "icon": "M4 4H20V16H12L7 20V16H4ZM9 13L12 7L15 13M10 11H14", "glyphs": "APLEｱｯﾌﾙ[]" },
     {
       "kind": "platform",
       "id": "apple/fm",
       "agent": "apple",
       "surface": "cli",
-      "name": "fm chat in a terminal",
+      "name": "Apple's fm chat",
       "os": ["darwin"],
       "requires": [
         {

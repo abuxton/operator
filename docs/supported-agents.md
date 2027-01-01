@@ -10,7 +10,7 @@ Each name leads to what it needs, what it reads and what to do if something is w
 
 | Agent | Status | What to know |
 |---|---|---|
-| [fm chat in a terminal](../plugins/apple/README.md) | LIMITED | macOS only. Tokens, context and the time of each message don't show, because fm doesn't record them. The folder shows only for a chat that was open while Operator was. With several open at once, only ones opened with --resume have it. Nothing says which saved chat is open, unless it was opened with --resume. So RUNNING goes to the ones that changed last. Operator can't tell a chat that is answering from one that is waiting for you. Questions asked with fm respond don't show, because fm doesn't save them by itself. |
+| [Apple's fm chat](../plugins/apple/README.md) | LIMITED | macOS only. Tokens, context and the time of each message don't show, because fm doesn't record them. The folder shows only for a chat that was open while Operator was. With several open at once, only ones opened with --resume have it. Nothing says which saved chat is open, unless it was opened with --resume. So RUNNING goes to the ones that changed last. Operator can't tell a chat that is answering from one that is waiting for you. Questions asked with fm respond don't show, because fm doesn't save them by itself. |
 | [Claude Code](../plugins/claude/README.md) | WORKS |  |
 | [Claude desktop](../plugins/claude/README.md) | LIMITED | macOS only. It names and marks sessions that Claude Code lists, so it needs Claude Code switched on. |
 | [Copilot CLI](../plugins/copilot/README.md) | WORKS |  |
