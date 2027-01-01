@@ -42,12 +42,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ['electron/**/*.ts', 'plugin-host/**/*.ts', 'plugins/**/*.ts', 'e2e/**/*.ts', 'scripts/**/*.mjs', '*.config.{js,ts}'],
+    files: ['electron/**/*.ts', 'plugin-host/**/*.ts', 'plugins/**/*.ts', 'examples/**/*.ts', 'e2e/**/*.ts', 'scripts/**/*.mjs', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
   layer('core', ['src', 'electron', 'plugin-host', 'plugins'], ['electron', 'react', 'react-dom']),
   layer('src', ['electron', 'plugin-host', 'plugins'], ['electron']),
   layer('electron', ['src', 'plugin-host', 'plugins']),
   layer('plugin-host', ['src', 'electron', 'plugins']),
+  // The template is copied into plugins/, so the same holds for it.
+  layer('examples', ['src', 'electron', 'plugin-host', 'plugins'], ['electron']),
   layer('plugins', ['src', 'electron', 'plugin-host', 'plugins'], ['electron']),
 )
