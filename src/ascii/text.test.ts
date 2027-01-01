@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { banner, bar, spark } from './text'
+import { banner, bar, spark, column } from './text'
 import { SOLIDS, renderSolid, type SolidName } from './solids'
 import { SCREENS } from '../shell/screens'
 
@@ -35,4 +35,8 @@ it('renders every solid inside its box', () => {
     // Nothing is cut off at the sides.
     for (const line of lines) expect(line[0] + line[33], name).toBe('  ')
   }
+})
+
+it('draws one column of a chart, and tells nothing from little', () => {
+  expect([0, 0.01, 0.5, 1, 2].map(column).join('')).toBe('·▁▄██')
 })

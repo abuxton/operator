@@ -1,12 +1,20 @@
 # 10: Installers and updates
 
-**Needs:** 04. Best finished after 05 to 09 and 18 to 20, for the first public release. **Spec:** sections 3, 8.
+**Needs:** 04. 10.2 can be built at any time. 10.9 comes last in the first version. **Spec:** sections 3, 8.
 
 ## Outcome
 
 Pushing a version tag publishes installers for macOS and Windows that open and work, and the app says when a newer version is out.
 
 ## Approach
+
+Reviewed on 2027-01-01 against what is built. Still needed, with changes:
+
+- A packaged build already works on Linux: `npx electron-builder --dir` gives an app with every plugin and the support list. Nobody has tried one on macOS or Windows.
+- That package contains the demo plugin, and no licence texts at all: not ours, gridwatch's, the fonts' or those of the libraries Vite bundles. Their licences ask for them.
+- gridwatch's release workflow publishes by itself at the end. Ours must stop at a draft, because publishing is a person's step (10.4).
+- CI runs on Linux only, while the people who will use this are on Macs.
+- One job did both the packaging and the release. They are now two, so that packaging can start while the last features are being built.
 
 Reuse gridwatch's release workflow, with its fix for macOS builds that claimed to be damaged (gridwatch PR #48, still open on 2026-12-31).
 
@@ -18,24 +26,39 @@ App stores. Linux installers. Updates that install without the person pressing a
 
 Decided on 2026-12-31: **ad-hoc**, which needs no registered Apple developer account **[adam]**. It is free, and people have to use Open Anyway the first time. Notarising would remove that warning and allow Electron's own updater. It can be added later.
 
-## Job 10.2: Package and publish
+## Job 10.2: Package it
 
-**Files:** `electron-builder.json5`, `build/`, `.github/workflows/{release,codeql}.yml`, `README.md`
+**Files:** `electron-builder.json5`, `build/`, `vite.config.ts`, `scripts/third-party.mjs`, `THIRD_PARTY_NOTICES.md`, `package.json`, `.github/workflows/ci.yml`, tests
 
 **Build**
-- Extend the minimal electron-builder config from 02 with gridwatch's `electron-builder.json5`, app id `com.abuxton.operator` and `mac.identity: "-"`. Mac arm64 and x64 DMG, Windows x64 and arm64 NSIS. Artifacts named `Operator-<platform>-<version>-<arch>`.
-- An original icon: a green-on-black glyph column.
-- `demo` is left out of release builds. Every other plugin is included, with `plugins/support.json`, and utility processes can load them.
-- Releases follow the gitflow table in `docs/plans/README.md`: a `release/<version>` branch, merged into `main`, tagged there, then merged back into `develop`. Release candidates are tagged on the release branch.
-- The release job stops if the tag and the `package.json` version differ.
-- README: what it is, screenshots made with demo data, install steps, privacy (what is read, what is sent), and credit to gridwatch.
+- Extend the minimal electron-builder config from 02 with gridwatch's `electron-builder.json5`, app id `com.abuxton.operator` and the ad-hoc identity, `"-"`. Keep the hardened runtime: electron-builder then adds the entitlement that ad-hoc builds need to start, as long as we don't supply an entitlements file of our own. Mac arm64 and x64 DMG, Windows x64 and arm64 NSIS. Artifacts named `Operator-<platform>-<version>-<arch>`.
+- An original icon: a column of falling characters, drawn by us, readable at 16 pixels.
+- `demo` is left out of installers, and a test checks the package for it. It stays in a clone. Every other plugin is included, with `plugins/support.json`, and utility processes can load them.
+- `scripts/third-party.mjs` writes the licence texts of everything that is bundled, fonts included, into `THIRD_PARTY_NOTICES.md`. `lint` fails while it is out of date. The file and `LICENSE` go into the package, and About opens the notices.
+- CI gets a macOS job: unit tests, window tests, and a packaged build that starts. A Windows job does the same. If Windows needs more than small fixes, leave its installer out of the first release and say so in the README.
 
 **Checks**
 - `codesign --verify --deep --strict` passes on the built Mac app.
-- The packaged app starts on macOS and Windows runners and lists sessions from a fixture home folder.
-- `THIRD_PARTY_NOTICES.md` and the font licence are inside the package.
+- The packaged app starts on the runners and lists sessions from a fixture home folder.
+- `THIRD_PARTY_NOTICES.md` and the font licence are inside the package, and `demo` isn't.
 
-**Done when:** a `v0.1.0-rc.1` tag gives a draft release whose Mac build opens on a real machine.
+**Done when:** the checks pass, and a Mac build that was downloaded, not copied, opens on a real machine after Open Anyway.
+
+## Job 10.9: Release candidate
+
+**Needs:** 10.2 and everything else in the first version. **Files:** `.github/workflows/{release,codeql}.yml`, `README.md`, `package.json`
+
+**Build**
+- Releases follow the gitflow table in `docs/plans/README.md`: a `release/<version>` branch, merged into `main`, tagged there, then merged back into `develop`. Release candidates are tagged on the release branch.
+- A `v*` tag builds the installers and puts them in a draft release. Nothing in the workflow publishes. It stops if the tag and the `package.json` version differ.
+- README for someone who has never seen the project: what it is, which agents it can watch, install steps with Open Anyway, and what it reads, keeps and sends. Following spec section 5.10, the steps say why macOS warns, that Open Anyway is for this app only, and how to remove Operator and everything it keeps. Screenshots are made with demo data only, never with real sessions. Its "Status" paragraph is out of date today.
+- Release notes say what is limited and what hasn't been tried.
+
+**Checks**
+- On a Mac, from the downloaded installer: first start with no config, real sessions, a second screen, an update notice, a day left running.
+- The update check ignores drafts and release candidates.
+
+**Done when:** `v0.1.0-rc.1` is a draft release whose Mac build passes those checks.
 
 ## Job 10.3: Version tag, update notice, and updating a clone
 
@@ -70,7 +93,7 @@ Jobs 10.5 to 10.7 come after the first release, and are a proposal that adam has
 
 ## Job 10.5: Try it on a Mac first
 
-**Needs:** 10.2. **Files:** `docs/research/self-update.md`
+**Needs:** 10.9. **Files:** `docs/research/self-update.md`
 
 **Build**
 - Make two ad-hoc signed builds. Let the first download the second, close, be replaced by a script and open again. Do it on a real Mac, with the person.

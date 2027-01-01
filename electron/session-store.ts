@@ -29,8 +29,8 @@ export interface SessionStore {
   refresh(): Promise<void>
   info(platformId: string): ScanInfo & { error?: string; problem?: PlatformProblem }
   onChange(listener: () => void): void
-  /** After each scan, whether or not a session changed. */
-  onScan(listener: () => void): void
+  /** After each answer of a platform, whether or not a session changed. `startedAt` is when it was asked. */
+  onScan(listener: (platform: string, startedAt: number) => void): void
 }
 
 /** What one platform last said. */
@@ -56,7 +56,7 @@ export function createSessionStore({ host, meta, isVisible }: {
 }): SessionStore {
   const platforms = new Map<string, Platform>()
   const changeListeners: (() => void)[] = []
-  const scanListeners: (() => void)[] = []
+  const scanListeners: ((platform: string, startedAt: number) => void)[] = []
   let sessions: Session[] = []
   let sent = '[]'
   let timer: ReturnType<typeof setInterval> | undefined
@@ -78,6 +78,7 @@ export function createSessionStore({ host, meta, isVisible }: {
     platforms.set(status.id, entry)
     entry.methods = status.methods
     entry.busy ??= (async () => {
+      const startedAt = Date.now()
       try {
         const apply = await work(entry)
         if (platforms.get(status.id) !== entry) return
@@ -95,7 +96,7 @@ export function createSessionStore({ host, meta, isVisible }: {
       }
       if (platforms.get(status.id) !== entry) return
       update()
-      scanListeners.forEach((listener) => listener())
+      scanListeners.forEach((listener) => listener(status.id, startedAt))
     })()
     return entry.busy
   }

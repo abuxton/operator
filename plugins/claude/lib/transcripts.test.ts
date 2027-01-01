@@ -59,14 +59,15 @@ describe('parseClaudeTranscript', () => {
     expect(s.compactions[0].triggerUtilisation).toBeCloseTo(25)
   })
 
-  it('reads cost from the last cost-state and sums per-request usage', async () => {
+  it('reads cost and totals from the last cost-state', async () => {
     const { cost } = await parse('cost.jsonl')
     expect(cost.totalCostUSD).toBe(0.5)
     expect(cost.apiDurationMs).toBe(1200)
     expect(cost.linesAdded).toBe(8)
     expect(cost.linesRemoved).toBe(2)
-    expect(cost.outputTokens).toBe(150)
-    expect(cost.inputTokens).toBe(30)
+    // With the background calls of the small model, which the transcript doesn't have.
+    expect(cost.outputTokens).toBe(151)
+    expect(cost.inputTokens).toBe(37)
     expect(cost.cacheReadTokens).toBe(3000)
     expect(cost.cacheCreationTokens).toBe(5)
     expect(cost.byModel.map((m) => m.model)).toEqual(['claude-opus-5-5', 'claude-haiku-5-5'])
@@ -242,6 +243,26 @@ describe('daily', () => {
   it('counts a message split over three lines once', async () => {
     const line = answer('a', '2026-01-02T12:00:00Z', { usage: { input_tokens: 5, output_tokens: 6 } })
     expect((await parseLines(line, line, line)).daily).toEqual([expect.objectContaining({ inputTokens: 5, outputTokens: 6 })])
+  })
+})
+
+describe('totals', () => {
+  const use = (input_tokens: number, output_tokens: number) => ({ usage: { input_tokens, output_tokens } })
+  const costState = (modelUsage: object) => ({ type: 'cost-state', totalCostUSD: 1, modelUsage })
+
+  it('are never below what the requests add up to, and always those of the models together', async () => {
+    // After a resume, Claude Code can begin its own count again.
+    const { cost } = await parseLines(
+      answer('a', '2026-01-02T12:00:00Z', use(500, 50)), costState({ 'claude-opus-5-5': { inputTokens: 20, outputTokens: 2, costUSD: 1 } }),
+    )
+    expect(cost).toMatchObject({ inputTokens: 500, outputTokens: 50, byModel: [{ model: 'claude-opus-5-5', outputTokens: 50, costUSD: 1 }] })
+  })
+
+  it('take a model with a long context for the same model', async () => {
+    const { cost } = await parseLines(
+      answer('a', '2026-01-02T12:00:00Z', use(500, 50)), costState({ 'claude-opus-5-5[1m]': { inputTokens: 600, outputTokens: 60, costUSD: 1 } }),
+    )
+    expect(cost.byModel).toEqual([{ model: 'claude-opus-5-5', inputTokens: 600, outputTokens: 60, cacheReadTokens: 0, cacheCreationTokens: 0, costUSD: 1 }])
   })
 })
 
