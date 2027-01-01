@@ -621,13 +621,15 @@ Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket ye
 
 ### 5.8 Easter eggs
 
-adam asked for three **[adam]**: something when you type or say that you need guns, lots of them; something with a red pill and a blue pill; and a white rabbit. The first is in the skills search **[adam]**, built in ticket 15. Ticket 17 has the others.
+adam asked for three **[adam]**: something when you type or say that you need guns, lots of them; something with a red pill and a blue pill; and a white rabbit. The first is in the skills search **[adam]**, built in ticket 15. Ticket 17 has the others, and two that adam added later **[adam]**.
 
 They are nods to the film, not copies: our own drawings, movement and words, and no restaged scenes, for the same reason as the load sounds. adam agreed what each one does **[adam]**. The details are **[call]**:
 
 - **The phrase,** typed into the skills search: the rain lets go of its characters and they pile up as ASCII equipment, from foam-dart blasters to rubber ducks, until the window is full. Saying it aloud waits for voice control.
 - **Two fuses, for the red and blue pills:** our own design, amber and violet, because the pills are a prop from the film. Amber shows every label and detail at once. Violet swaps the rain for a calm one made of sample data, marked as such, but never hides an error.
 - **White rabbit:** it hops through a session that is waiting for you (section 5.2, job 5.8). What is left for ticket 17 is a rarer visit, to a session that finished without you seeing it or is nearly out of context.
+- **A fuse for the update:** the same two fuses ask whether to update or to stay, each with what it does in plain words.
+- **An out:** typed into the skills search, it rings, the cords leave the switchboard, and Operator closes. Escape stops it.
 
 ### 5.9 The config file
 
