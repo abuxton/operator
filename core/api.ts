@@ -7,6 +7,7 @@ import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
 import type { SkillDetail, SkillList } from './skills'
 import type { Changed, InstallPlan, Origin, UpdateCheck } from './installing'
+import type { OpenedPackages, Package, PackageAgent, PackageChange, PackagePlan, PackageProgram, PackageUpdate, StagedPackage } from './packages'
 import type { FoundSkill } from './skills-search'
 import type { Staged } from './staging'
 import type { FoundProgram } from './tools'
@@ -179,6 +180,26 @@ interface Calls {
     /** Takes away a folder that the person added. */
     removeProject(placeId: string): Promise<void>
   }
+  /** What people install for an agent with the agent's own program, such as its plugins. */
+  packages: {
+    /** The agents that have them. */
+    agents(): Promise<PackageAgent[]>
+    /** Looks for the program that changes them. */
+    program(agent: string): Promise<PackageProgram>
+    /** Adds a source in a folder where no agent looks, and lists what it has. `id` is a name of the window's own for it. */
+    open(agent: string, source: string, id: string): Promise<OpenedPackages>
+    /** Fetches one of them into that folder, to be read. */
+    stage(id: string, name: string): Promise<StagedPackage>
+    markReviewed(id: string, name: string): Promise<void>
+    close(id: string): Promise<void>
+    /** The commands for a change, as lines for a terminal. Nothing runs. */
+    plan(change: PackagePlan): Promise<string[]>
+    change(change: PackagePlan): Promise<PackageChange>
+    /** Those that are installed, in the places of the last list of skills. */
+    list(): Promise<Package[]>
+    /** Looks for a version with another number, and stages it under `id`. */
+    check(key: string, id: string): Promise<PackageUpdate>
+  }
   plugins: {
     list(): Promise<PluginList>
     /** The agents without a plugin, those on this computer first. */
@@ -276,6 +297,16 @@ const CHANNELS: Record<Channel, true> = {
   'skills.markReviewed': true,
   'skills.addProject': true,
   'skills.removeProject': true,
+  'packages.agents': true,
+  'packages.program': true,
+  'packages.open': true,
+  'packages.stage': true,
+  'packages.markReviewed': true,
+  'packages.close': true,
+  'packages.plan': true,
+  'packages.change': true,
+  'packages.list': true,
+  'packages.check': true,
   'plugins.list': true,
   'plugins.others': true,
   'plugins.setEnabled': true,

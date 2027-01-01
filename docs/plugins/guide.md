@@ -199,7 +199,10 @@ agents: {
 - **It has no skills.** Check its documentation, then give the agent `"noSkills": true` in the manifest.
 - **You can't find out where they are.** Leave both out. Operator then says that it doesn't know.
 - **Only one of its clients loads them.** Leave them out, and say so in that platform's `limits`.
+- **It passes over some**, such as the second of one name. List them, and say why in `notLoaded`. Leave that out when you aren't sure.
 - **Some are out of reach**, such as those in an account on the web. List what can be found, and say the rest in the `limits` of that platform.
+
+If people also install whole packages for the agent, such as plugins, with a command of its own, Operator can do that for them. Write the four methods from `packageCommand` on in the [reference](reference.md#packagecommandaction-request), name the program in `access.runs`, and give the agent's word for them as `packages`. The plugin only says what to run. Try it first with the agent's data in an empty folder, and look at what it writes: staging must not touch the person's own settings. `plugins/claude/lib/packages.ts` is a real one. Without such a command, leave all of it out.
 
 Each folder it reads goes in `access`. `describeAgentContract` in the test kit has the rules, and the template shows its use. The tests must not see the skills on your own computer either.
 
