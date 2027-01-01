@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type Ref } from 'react'
 import { capOf, KEYS, keysFor, type KeyId, type KeyPlace } from '../../core/keys'
+import type { HelpPart } from '../../core/menu'
+import { goToSection } from '../rain/targets'
 import { useSettings } from '../shell/settings-context'
 import { MAC, useKeys } from '../shell/useKeys'
 import { agentLooks, usePlugins } from '../shell/usePlugins'
@@ -14,12 +16,14 @@ const COVERS = '(max-width: 900px)'
 const SCROLL = 60
 
 /** The keys, the marks and what is on the screen, beside it. Not modal, so the keys can be tried while reading them. */
-export function HelpPanel({ place, label, controls, version, onClose, onGo }: {
+export function HelpPanel({ place, label, controls, part, version, onClose, onGo }: {
   place: KeyPlace
   /** What the screen is called. */
   label: string
   /** Gets the place where the screen puts its controls. */
   controls?: Ref<HTMLDivElement>
+  /** What to show first. A new object for each ask. */
+  part?: { id: HelpPart } | null
   version: string
   onClose(): void
   /** Left out on a wall, which has no other screens. */
@@ -42,6 +46,8 @@ export function HelpPanel({ place, label, controls, version, onClose, onGo }: {
       if (lost && before instanceof HTMLElement) before.focus({ preventScroll: true })
     }
   }, [])
+
+  useEffect(() => { if (part) goToSection(part.id === 'marks' ? 'marks' : 'help-keys') }, [part])
 
   // Focus must not go on under a panel that covers it.
   useEffect(() => {
@@ -84,8 +90,8 @@ export function HelpPanel({ place, label, controls, version, onClose, onGo }: {
         <button onClick={onClose}>CLOSE</button>
       </header>
       <div ref={controls} />
-      {here.length > 0 && <section><h3>Keys on this screen</h3><Keys ids={here} /></section>}
-      <section>
+      {here.length > 0 && <section id="help-keys"><h3>Keys on this screen</h3><Keys ids={here} /></section>}
+      <section id={here.length > 0 ? undefined : 'help-keys'}>
         <h3>Keys everywhere</h3>
         <Keys ids={settings.singleKeys ? everywhere : everywhere.filter((id) => !KEYS[id].single)} />
         {!settings.singleKeys && <p className={styles.dim}>Single keys are off in Settings, under Keyboard.</p>}

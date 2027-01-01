@@ -44,7 +44,7 @@
       "os": ["darwin", "linux"],
       "limits": [
         "It names the model of a chat opened with ollama run. One opened from Ollama's own menu shows as \"Ollama menu or chat\", because nothing tells which it is.",
-        "A chat is seen only while Operator's window is open too.",
+        "A chat is seen only while Operator's window is open, or its icon is in a Mac's menu bar.",
         "Prompts and tokens don't show, because Ollama keeps no record of them for each chat.",
         "Operator can't tell a chat that is answering from one that is waiting, so every open chat is RUNNING."
       ]

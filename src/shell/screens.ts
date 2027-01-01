@@ -1,6 +1,7 @@
 import { lazy, type LazyExoticComponent } from 'react'
+import type { ScreenId } from '../../core/menu'
 
-export type ScreenId = 'rain' | 'sessions' | 'tokens' | 'activity' | 'plugins' | 'settings'
+export type { ScreenId }
 
 export interface Screen {
   id: ScreenId

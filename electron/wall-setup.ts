@@ -5,7 +5,7 @@ import { toGroups } from '../core/workload'
 import { handle } from './ipc'
 import type { SessionStore } from './session-store'
 import type { SettingsStore } from './settings-store'
-import { createWallManager, type ScreenInfo } from './walls'
+import { createWallManager, type ScreenInfo, type WallManager } from './walls'
 import { createWallWindow } from './window'
 
 /** For trying walls, and testing them, with one screen: a wall opens as a small window on it. */
@@ -15,12 +15,14 @@ const EXTRA: ScreenInfo[] = process.env.OPERATOR_EXTRA_SCREEN === '1'
 const toScreen = ({ id, workArea }: Display): ScreenInfo => ({ id: String(id), bounds: workArea })
 
 /** Connects the walls to Electron's screens and windows, and answers the windows' questions about them. */
-export function setUpWalls({ settings, sessions, window, send }: {
+export function setUpWalls({ settings, sessions, window, front, send }: {
   settings: SettingsStore
   sessions: SessionStore
   window(): BrowserWindow | null
+  /** Shows the main window, opening it if it was closed. */
+  front(): void
   send(event: OperatorEvent): void
-}): { watch(main: BrowserWindow): void; settingsChanged(): void } {
+}): { watch(main: BrowserWindow): void; settingsChanged(): void } & Pick<WallManager, 'state' | 'setEnabled'> {
   const windows = new Map<string, BrowserWindow>()
   let quitting = false
   app.on('before-quit', () => { quitting = true })
@@ -60,12 +62,9 @@ export function setUpWalls({ settings, sessions, window, send }: {
   handle('walls.close', z.tuple([id]), manager.close)
   handle('walls.ready', z.tuple([id]), (wall) => windows.get(wall)?.showInactive())
   handle('walls.openSession', z.tuple([z.strictObject({ key: id, anchor: id.optional() })]), (to) => {
-    const main = window()
-    if (!main) return
+    if (!window()) return
     link = to
-    if (main.isMinimized()) main.restore()
-    main.show()
-    main.focus()
+    front()
     send('link.changed')
   })
   handle('walls.takeLink', none, () => {
@@ -75,6 +74,8 @@ export function setUpWalls({ settings, sessions, window, send }: {
   })
 
   return {
+    state: manager.state,
+    setEnabled: manager.setEnabled,
     settingsChanged: manager.sessionsChanged,
     watch(main) {
       manager.start()
