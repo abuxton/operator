@@ -10,12 +10,15 @@ Shows your GitHub Copilot sessions from the terminal, and the ones from VS Code 
 - Where it was used last, whose turn it is, and what it is doing now, such as editing a file or running a command.
 - A tag for where it was used: CLI or VS CODE.
 - A command that carries the session on in a terminal. Operator only copies it.
+- The skills that Copilot would load: your own, your projects' and those of plugins that are switched on. Skills built into Copilot aren't files, so they don't show.
 
 ## How it works
 
 Copilot keeps a folder for each session, with a list of what happened in it. Operator reads that list, and reads it again only when it has changed. While an app has the session open, there is a small lock file beside it, which is how Operator knows that it is running.
 
 How full the context got is in Copilot's logs, which it deletes after a while. Operator saves those figures, so they stay. A session from before the oldest log may have none.
+
+For skills, Operator looks where Copilot does: in your own folders, in a project and the folders above it, and in the folders that Copilot's settings name. Copilot passes over a skill whose `SKILL.md` has no details at the top. Operator still shows it, so that you can review it.
 
 <!-- facts -->
 <!-- Written by `npm run docs:plugins` from operator.plugin.json. Change that, not this part. -->
@@ -52,13 +55,23 @@ They are in Operator, under PLUGINS.
 
 ### What it can't show
 
-Nothing that we know of.
+- Copilot CLI: Skills in folders named by COPILOT\_SKILLS\_DIRS can be missing, because an app opened from the Dock doesn't see variables from your shell. Folders in Copilot's own settings do show.
+- Copilot CLI: Skills that VS Code adds from \~/.claude/skills, from its setting chat.agentSkillsLocations or from extensions don't show under Copilot.
+- Copilot CLI: A skill that you switched off in Copilot shows like the others.
 
 ### What it uses
 
 - Reads: `~/.copilot/session-state`
 - Reads: `~/.copilot/logs`
+- Reads: `~/.copilot/skills`
+- Reads: `~/.agents/skills`
+- Reads: `~/.copilot/settings.json`
+- Reads: `~/.copilot/config.json`
+- Reads: `~/.copilot/installed-plugins, and plugins from a marketplace on this computer`
+- Reads: The skill folders named in Copilot's settings
+- Reads: .github/skills, .agents/skills, .claude/skills and Copilot's settings in your projects and the folders above them
 - Variable: `COPILOT_HOME`. Copilot's data folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there.
+- Variable: `COPILOT_SKILLS_DIRS`. More folders with skills.
 
 <!-- /facts -->
 
