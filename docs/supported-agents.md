@@ -10,6 +10,7 @@ Each name leads to what it needs, what it reads and what to do if something is w
 
 | Agent | Status | What to know |
 |---|---|---|
+| [Apple's fm chat](../plugins/apple/README.md) | LIMITED | macOS only. Tokens, context and the time of each message don't show, because fm doesn't record them. The folder shows only for a chat that was open while Operator was. With several open at once, only ones opened with --resume have it. Nothing says which saved chat is open, unless it was opened with --resume. So RUNNING goes to the ones that changed last. Operator can't tell a chat that is answering from one that is waiting for you. Questions asked with fm respond don't show, because fm doesn't save them by itself. |
 | [Claude Code](../plugins/claude/README.md) | WORKS |  |
 | [Claude desktop](../plugins/claude/README.md) | LIMITED | macOS only. It names and marks sessions that Claude Code lists, so it needs Claude Code switched on. |
 | [Copilot CLI](../plugins/copilot/README.md) | WORKS |  |
@@ -25,7 +26,6 @@ Each name leads to what it needs, what it reads and what to do if something is w
 | apfel chat (Apple's on-device model) | PLANNED | It comes after the first version. It will show only while it runs, because apfel saves no chats. |  |
 | One-off apfel prompts (Apple's on-device model) | CAN'T | They finish in seconds and leave no record. Checked on 2026-12-31. | Use the apfel server once Operator can watch it. It keeps a log. |
 | Claude Code in the cloud | PLANNED | It comes after the first version. Anthropic documents no way yet for a program to list your own cloud sessions. | See them at claude.ai/code. |
-| Apple's fm tool | PLANNED | Its chats will show without token counts, because it doesn't record any. |  |
 | Other apps that use Apple's on-device model | CAN'T | No record of it was found that Operator could read. Checked on 2027-01-01. | Chat in the terminal with fm chat, which saves its chats. |
 | Codex CLI | NOT YET | Nobody has checked what Operator could read from it. |  |
 | Gemini CLI | NOT YET | Nobody has checked what Operator could read from it. |  |

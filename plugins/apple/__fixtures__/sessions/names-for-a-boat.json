@@ -1,0 +1,70 @@
+{
+  "modelName": "system",
+  "transcript": {
+    "transcript": {
+      "entries": [
+        {
+          "id": "a0",
+          "role": "instructions",
+          "contents": [
+            {
+              "id": "a0-1",
+              "type": "text",
+              "text": "You are a helpful assistant."
+            }
+          ]
+        },
+        {
+          "id": "a1",
+          "role": "user",
+          "contents": [
+            {
+              "id": "a1-1",
+              "type": "text",
+              "text": "Suggest three names for a small red boat."
+            }
+          ]
+        },
+        {
+          "id": "a2",
+          "role": "response",
+          "contents": [
+            {
+              "id": "a2-1",
+              "type": "text",
+              "text": "Ember, Poppy and Little Fox."
+            }
+          ],
+          "finishReason": "stop",
+          "assets": [],
+          "metadata": {}
+        },
+        {
+          "id": "a3",
+          "role": "user",
+          "contents": [
+            {
+              "id": "a3-1",
+              "type": "text",
+              "text": "Which is the easiest to paint on a hull?"
+            }
+          ]
+        },
+        {
+          "id": "a4",
+          "role": "response",
+          "contents": [
+            {
+              "id": "a4-1",
+              "type": "text",
+              "text": "Ember, because it is the shortest."
+            }
+          ],
+          "finishReason": "stop",
+          "assets": [],
+          "metadata": {}
+        }
+      ]
+    }
+  }
+}

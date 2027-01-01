@@ -1,0 +1,45 @@
+{
+  "modelName": "pcc",
+  "transcript": {
+    "transcript": {
+      "entries": [
+        {
+          "id": "b0",
+          "role": "instructions",
+          "contents": [
+            {
+              "id": "b0-1",
+              "type": "text",
+              "text": "Answer in one line."
+            }
+          ]
+        },
+        {
+          "id": "b1",
+          "role": "user",
+          "contents": [
+            {
+              "id": "b1-1",
+              "type": "text",
+              "text": "How long should green tea brew?"
+            }
+          ]
+        },
+        {
+          "id": "b2",
+          "role": "response",
+          "contents": [
+            {
+              "id": "b2-1",
+              "type": "text",
+              "text": "Two to three minutes."
+            }
+          ],
+          "finishReason": "stop",
+          "assets": [],
+          "metadata": {}
+        }
+      ]
+    }
+  }
+}

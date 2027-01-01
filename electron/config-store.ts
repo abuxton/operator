@@ -198,6 +198,11 @@ export async function openConfig(dir: string, { manifests = [], unmoved }: { man
   let timer: ReturnType<typeof setTimeout> | undefined
   let closed = false
 
+  function readSoon(): void {
+    clearTimeout(timer)
+    timer = setTimeout(() => { inTurn(read).catch((error) => console.error(`Could not follow ${file}:`, error)) }, SETTLE_WRITES_MS)
+  }
+
   /** Watches folders, because editors save by replacing the file. A link's own folder and its target's both count. */
   function follow(target: string): void {
     if (closed) return
@@ -212,8 +217,7 @@ export async function openConfig(dir: string, { manifests = [], unmoved }: { man
       try {
         const watcher = watch(folder, (_event, changed) => {
           if (changed && changed !== name && changed !== CONFIG_FILE) return
-          clearTimeout(timer)
-          timer = setTimeout(() => { inTurn(read).catch((error) => console.error(`Could not follow ${file}:`, error)) }, SETTLE_WRITES_MS)
+          readSoon()
         })
         watcher.on('error', (error) => {
           console.error(`Stopped watching ${folder}:`, error)
@@ -221,6 +225,8 @@ export async function openConfig(dir: string, { manifests = [], unmoved }: { man
           watchers.delete(folder)
         })
         watchers.set(folder, watcher)
+        // macOS can miss what happens in the first moment of watching.
+        readSoon()
       } catch (error) {
         console.error(`Could not watch ${folder}, so edits there show after a restart:`, error)
       }
