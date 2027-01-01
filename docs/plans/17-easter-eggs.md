@@ -14,6 +14,13 @@ Each one is a nod, not a copy. The repo is public and the film is copyrighted, s
 
 Shots, characters, dialogue, music or sound from the film. Saying the phrase aloud, which waits for voice control. Sounds, which can follow 16. A list of the eggs in the app.
 
+## Ideas to fill out later
+
+adam's, from 2027-01-01. Nothing is designed yet, and nothing gets built before adam has said what they do. Both could be typed into the skills search, like the phrase in 15.8.
+
+- "Operator, I need an out"
+- "Teach me"
+
 ## Job 17.1: The phrase and the kit drop
 
 Moved to ticket 15, job 15.8: adam wants it in the skills search (2027-01-01).
