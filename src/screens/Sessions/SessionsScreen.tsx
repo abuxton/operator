@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Session } from '../../../core/merge'
-import { filterSessions, NO_FILTER, runningFirst, type SessionFilter } from '../../../core/session-filter'
+import { filterSessions, NO_FILTER, pinnedFirst, tagsOf, type SessionFilter } from '../../../core/session-filter'
 import { ScreenHeader, Solid } from '../../ascii/Ascii'
 import type { StreamTarget } from '../../rain/engine'
 import { sectionTargets, useStreamTargets } from '../../rain/targets'
@@ -46,7 +46,8 @@ export default function SessionsScreen() {
   }, [link, sessions])
 
   const all = sessions ?? NONE
-  const matching = useMemo(() => runningFirst(filterSessions(all, filter)), [all, filter])
+  const matching = useMemo(() => pinnedFirst(filterSessions(all, filter)), [all, filter])
+  const tags = useMemo(() => tagsOf(all), [all])
   const pages = Math.max(1, Math.ceil(matching.length / PER_PAGE))
   const current = Math.min(page, pages - 1)
   const visible = useMemo(() => matching.slice(current * PER_PAGE, (current + 1) * PER_PAGE), [matching, current])
@@ -95,7 +96,7 @@ export default function SessionsScreen() {
       {ready && !all.length && <NoSessions plugins={plugins} />}
       {ready && all.length > 0 && (
         <>
-          <Filters filter={filter} plugins={plugins} onChange={change} />
+          <Filters filter={filter} plugins={plugins} tags={tags} onChange={change} />
           <div className={styles.layout} data-open={Boolean(open)}>
             {open && <SessionDetail key={`${open.key} ${anchor}`} session={open} gone={!listed} agent={agents.get(open.agent)} now={now} anchor={anchor} onClose={close} />}
             <div ref={list} className={styles.list} tabIndex={-1} data-list>

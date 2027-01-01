@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlatformError } from '../core/contract'
 import { record } from '../core/contract/fixtures'
 import type { PluginState } from '../core/plugins'
+import { EMPTY_META, type SessionMeta } from '../core/merge'
 import { createSessionStore, type SessionHost } from './session-store'
 
 type Handler = (...args: unknown[]) => unknown
@@ -23,11 +24,20 @@ function setUp(platforms: Record<string, Record<string, Handler>>) {
     onChange: (listener) => { hostChanged = listener },
   }
   let visible = true
-  const store = createSessionStore({ host, meta: () => new Map(), isVisible: () => visible })
+  const saved = new Map<string, SessionMeta>()
+  const meta = {
+    all: () => saved,
+    set: vi.fn(async (key: string, patch: Partial<SessionMeta>) => {
+      const next = { ...EMPTY_META, ...saved.get(key), ...patch }
+      saved.set(key, next)
+      return next
+    }),
+  }
+  const store = createSessionStore({ host, meta, isVisible: () => visible })
   const changed = vi.fn()
   store.onChange(changed)
   return {
-    store, host, calls, changed, platforms,
+    store, host, meta, calls, changed, platforms,
     set: (id: string, state: PluginState) => { states[id] = state; hostChanged() },
     show: (value: boolean) => { visible = value },
     keys: () => store.list().map(({ key }) => key),
@@ -150,6 +160,43 @@ describe('detail', () => {
     expect(await store.detail('acme:nope')).toBeNull()
     expect(await store.detail('junk')).toBeNull()
   })
+})
+
+describe('setMeta', () => {
+  it('saves the tidied change, shows it at once, and says so', async () => {
+    const { store, changed } = setUp({ 'acme/cli': { scan: () => [record()] } })
+    await store.refresh()
+    changed.mockClear()
+    expect(await store.setMeta('acme:s1', { tags: [' a ', 'A', ''], title: ' Mine ' })).toEqual({ ok: true })
+    expect(changed).toHaveBeenCalledTimes(1)
+    expect(store.list()[0]).toMatchObject({ displayTitle: 'Mine', meta: { tags: ['a'] } })
+  })
+
+  it('refuses a session that is not there, and saves nothing', async () => {
+    const { store, meta } = setUp({ 'acme/cli': { scan: () => [record()] } })
+    await store.refresh()
+    expect(await store.setMeta('acme:nope', { pinned: true })).toEqual({ ok: false, error: "Couldn't save: this session is no longer there." })
+    expect(meta.set).not.toHaveBeenCalled()
+  })
+
+  it('gives the reason when it cannot save', async () => {
+    const { store, meta } = setUp({ 'acme/cli': { scan: () => [record()] } })
+    await store.refresh()
+    meta.set.mockRejectedValueOnce(new Error('disk full'))
+    expect(await store.setMeta('acme:s1', { pinned: true })).toEqual({ ok: false, error: "Couldn't save: disk full" })
+    expect(await store.setMeta('acme:s1', { tags: ['x'.repeat(51)] })).toMatchObject({ ok: false, error: expect.stringContaining('50') })
+  })
+})
+
+it('asks every platform of a session which folders may be shown', async () => {
+  const { store } = setUp({
+    'acme/cli': { scan: () => [record()], revealRoots: () => ['/a'] },
+    'acme/desktop': { annotate: () => ({ s1: {} }), revealRoots: () => ['/b'] },
+    'beta/cli': { scan: () => [record()], revealRoots: () => ['/c'] },
+  })
+  await store.refresh()
+  expect((await store.revealRoots('acme:s1')).sort()).toEqual(['/a', '/b'])
+  expect(await store.revealRoots('acme:nope')).toEqual([])
 })
 
 it('keeps the sessions of a platform that turns unreadable, marked stale, and says so', async () => {
