@@ -34,6 +34,18 @@ test('accepts the plugins as they are, and names one that lacks a file, the demo
   expect(check()).toMatch(/claude: operator\.plugin\.json is missing/)
 }, 30_000)
 
+test('accepts a copy of the template under another name, as the guide has it', () => {
+  const copy = path.join(folder, 'zebra')
+  cpSync('examples/plugin-template', copy, { recursive: true })
+  for (const file of ['operator.plugin.json', 'README.md']) {
+    const text = readFileSync(path.join(copy, file), 'utf8')
+    writeFileSync(path.join(copy, file), text.replaceAll('plugin-template', 'zebra').replaceAll('PLUGIN_TEMPLATE_HOME', 'ZEBRA_HOME').replaceAll('Template agent', 'Zebra'))
+  }
+  write()
+  expect(check()).toBe('fine')
+  expect(readFileSync(path.join(copy, 'README.md'), 'utf8')).not.toMatch(/template/i)
+}, 30_000)
+
 test('names a platform that does not say what it needs', () => {
   change((manifest) => { delete manifest.contributes[1].requires })
   expect(check()).toMatch(/demo: demo\/cli has no "requires"/)

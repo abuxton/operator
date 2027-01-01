@@ -1,0 +1,7 @@
+{"type":"start","at":"2027-01-01T10:00:00.000Z","title":"Fix the login","cwd":"/home/dev/project","version":"2.1.0"}
+{"type":"prompt","at":"2027-01-01T10:00:05.000Z","text":"The login button does nothing. Find out why."}
+{"type":"reply","at":"2027-01-01T10:00:20.000Z","model":"example-large","inputTokens":1200,"outputTokens":300}
+{"type":"something-new","at":"2027-01-01T10:00:30.000Z"}
+{"type":"prompt","at":"2027-01-01T10:05:00.000Z","text":"Good. Now add a test for it."}
+{"type":"reply","at":"2027-01-01T10:05:40.000Z","model":"example-small","inputTokens":1500,"outputTokens":450}
+{"type":"reply","at":"2027-01-01T10:06:0

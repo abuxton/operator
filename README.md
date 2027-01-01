@@ -10,6 +10,7 @@ Operator is a rebuild of [gridwatch](https://github.com/abuxton/gridwatch) with 
 - [Which agents it can watch](docs/supported-agents.md), which it can't, and why
 - [Configuration](docs/configuration.md): the config file, and every setting with its default
 - [Installing](docs/installing.md): the macOS warning, and how to remove it all
+- [Contributing](CONTRIBUTING.md), and the [guide to writing a plugin](docs/plugins/guide.md) for an agent it can't watch yet
 - [Plans](docs/plans/README.md): one plan per ticket, broken into jobs, in build order
 
 ## Run it
