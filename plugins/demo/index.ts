@@ -1,5 +1,6 @@
 import type { PluginModule } from '../../core/contract'
 import { COUNT, makeDetail, makeSessions } from './sessions'
+import { demoSkills } from './skills'
 
 /** Invented sessions, for trying Operator out and for its tests. Loads only when OPERATOR_DEMO=1. */
 const demo: PluginModule = {
@@ -20,7 +21,7 @@ const demo: PluginModule = {
     ctx.log('info', `Made ${COUNT} sessions`)
 
     return {
-      agents: { demo: {} },
+      agents: { demo: demoSkills(ctx.dataDir) },
       platforms: {
         'demo/cli': {
           detect: async () => ({ available: true }),

@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { parseManifest, parseRecords, type PluginManifest } from '../../core/contract'
-import { describePlatformContract } from '../../core/contract/testkit'
+import { describeAgentContract, describePlatformContract } from '../../core/contract/testkit'
 import template from '.'
 import { createCli } from './cli'
 
@@ -20,6 +20,16 @@ describePlatformContract('plugin-template', async () => {
     expectedIds: [ID],
   }
 })
+
+// Only for an agent with skills.
+describeAgentContract('plugin-template', async () => ({
+  module: template,
+  ctx: { dataDir: '', settings: () => ({ dataDir: FIXTURES }), log: () => {}, unreadable: () => {} },
+  agentId: 'plugin-template',
+  dir: FIXTURES,
+  projectDirs: [path.join(FIXTURES, 'project')],
+  expectedSkills: ['tidy-notes', 'house-style'],
+}))
 
 // Each test changes its own copy of the fixtures.
 let dir: string

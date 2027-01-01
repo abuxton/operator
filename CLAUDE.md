@@ -131,6 +131,8 @@ Each field in `core/contract/` has a `.describe()`, which the reference is writt
 
 An agent that keeps no record of its terminal chats can use `core/terminal-chats.ts`: it finds them among the running programs and remembers them for 30 days. The plugin says which command lines are chats. A command line can hold a prompt, so nothing but what `match` gives back is kept. `core/saved-json.ts` keeps a small file in a plugin's data folder.
 
+An agent's skills come from `listSkills` and `readSkillFile`. `skillsFrom` in `core/skill-folders.ts` makes both from the folders that the plugin names, and never reads outside a skill's folder. An agent that has none says `noSkills` in its manifest; without either, Operator says that it doesn't know. `host.callAgent` asks for them.
+
 `plugins/support.json` lists the agents that have no plugin. `cannot` needs a reason that someone has checked, and the date. `looksFor` is only asked whether it exists.
 
 The host (`electron/plugins/host-manager.ts`) decides whether a plugin runs. The session store (`electron/session-store.ts`) scans, merges and marks sessions stale.

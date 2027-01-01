@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { pluginManifest, sessionAnnotation, sessionDetail, sessionRecord } from './contract'
+import { pluginManifest, sessionAnnotation, sessionDetail, sessionRecord, skillDef } from './contract'
 
 type Json = z.core.JSONSchema.JSONSchema
 
@@ -71,7 +71,7 @@ export function tablesOf(schemas: z.ZodType[]): Map<string, Field[]> {
 }
 
 /** Everything a plugin writes or gives back. */
-export const pluginTables = () => tablesOf([pluginManifest, sessionRecord, sessionAnnotation, sessionDetail])
+export const pluginTables = () => tablesOf([pluginManifest, sessionRecord, sessionAnnotation, sessionDetail, skillDef])
 
 /** The fields without a description, by name. */
 export const undescribed = (tables: Map<string, Field[]>): string[] =>

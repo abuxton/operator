@@ -6,8 +6,8 @@ The tables are written from the schemas in `core/contract/`, which also check ev
 
 - [The two files](#the-two-files)
 - [`operator.plugin.json`](#manifest): [Agent](#agent), [Platform](#platform), [Setting](#setting), [Requirement](#requirement)
-- [The code](#the-code): [what it gets](#what-activate-gets), [what it gives back](#what-activate-gives-back), [the methods of a platform](#the-methods-of-a-platform), [problems](#problems)
-- [The data](#the-data): [SessionRecord](#sessionrecord), [Thread](#thread), [Usage](#usage), [DayOfTokens](#dayoftokens), [RoughDayOfTokens](#roughdayoftokens), [SessionAnnotation](#sessionannotation), [SessionDetail](#sessiondetail)
+- [The code](#the-code): [what it gets](#what-activate-gets), [what it gives back](#what-activate-gives-back), [the methods of a platform](#the-methods-of-a-platform), [the methods of an agent](#the-methods-of-an-agent), [problems](#problems)
+- [The data](#the-data): [SessionRecord](#sessionrecord), [Thread](#thread), [Usage](#usage), [DayOfTokens](#dayoftokens), [RoughDayOfTokens](#roughdayoftokens), [SessionAnnotation](#sessionannotation), [SessionDetail](#sessiondetail), [Skill](#skill), [SkillFile](#skillfile)
 
 ## The two files
 
@@ -55,6 +55,7 @@ The whole of `operator.plugin.json`.
 | `icon` |  | text, at most 600 characters | Its icon, for people who chose icons instead of letters: one SVG path in a box of 24 by 24, drawn as lines. Your own drawing, not a company's logo. |
 | `glyphs` |  | text | 4 to 16 characters that its rain favours. |
 | `requires` |  | list of [Requirement](#requirement) (at most 8 of them) | What all its platforms need. |
+| `noSkills` |  | `true` | Set it when the agent has no skills at all, and you have checked. Without this and without `listSkills`, Operator says that it doesn't know where they are. |
 
 <!-- /fields -->
 
@@ -130,7 +131,7 @@ Something the person has to install or change. Operator shows it and never does 
 
 | | What it is |
 |---|---|
-| `agents` | `{ '<agent id>': {} }`. An agent has no methods yet |
+| `agents` | `{ '<agent id>': { ... } }`, with [the methods](#the-methods-of-an-agent) of the agent. `{}` if it has no skills, or nobody knows where they are |
 | `platforms` | `{ '<platform id>': { ... } }`, with [the methods](#the-methods-of-a-platform) of each platform in the manifest |
 | `dispose()` | Optional. Called before the plugin is stopped, with 1 second to finish |
 
@@ -169,6 +170,18 @@ Not for new plugins: Operator only reads for now, and no screen calls it. It giv
 ### `remove(nativeId)`
 
 The same as `archive`.
+
+### The methods of an agent
+
+Both are for its skills, and an agent without skills has neither: its manifest says `noSkills`. They go together. `skillsFrom(find)` from `core/skill-folders.ts` makes both, for an agent whose skills are folders with a `SKILL.md`: the plugin only says which folders hold them. They work even if none of the agent's platforms found anything.
+
+#### `listSkills(projectDirs)`
+
+Every skill that the agent would load by itself, as a list of [Skill](#skill): those for every project, and those in the folders it is given, which are full paths where the person has worked. A folder in the list may be gone. It has 60 seconds.
+
+#### `readSkillFile(refId, name)`
+
+The text of one of the `files` of a skill that was listed. `null` for any other name, for a file with `unread`, and for one that leads outside the skill's folder by now.
 
 ### Problems
 
@@ -356,5 +369,46 @@ Give it only if the agent records the tokens of the whole session. A kind of cac
 | `subagents[].outputTokens` | Yes | number | The tokens it wrote. |
 | `subagents[].toolCalls` | Yes | whole number | How many times it used a tool. |
 | `subagents[].costUSD` |  | number | What it cost, in US dollars. |
+
+<!-- /fields -->
+
+### Skill
+
+A folder with instructions for an agent, and the files that belong to it.
+
+<!-- fields: Skill -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `refId` | Yes | text | What Operator calls it when it asks for a file. It stays the same while the skill stays where it is, and is never a path. |
+| `folderId` | Yes | text | Stands for the real folder, with links followed. Two agents that use one folder give the same, so the skill shows once. |
+| `name` | Yes | text, at most 200 characters | The skill's name: from its `SKILL.md`, or else its folder's. |
+| `description` | Yes | text, at most 2000 characters | What it says it is for. Empty if it doesn't say. |
+| `scope` | Yes | `user`, `synced`, `project`, `plugin` or `managed` | Where it comes from: the person's own, their account with the agent, a project, a plugin of the agent, or their organisation. |
+| `projectDir` |  | text | The full path of the project, if it only works in one. |
+| `pluginName` |  | text, at most 200 characters | The agent's plugin that brought it, for the scope `plugin`. |
+| `platforms` |  | list of text (at least 1 of them) | The ids of the platforms that load it, if only some of the agent's do. |
+| `folder` | Yes | text | The full path of its folder, as the agent finds it. Only shown to the person. |
+| `files` | Yes | list of [SkillFile](#skillfile) (at most 200 of them) | Its files, at most 200. |
+| `estimatedTokens` | Yes | whole number | About how many tokens its `SKILL.md` takes. |
+| `modifiedAt` | Yes | time, in ISO 8601 | When the newest of its files last changed. |
+| `hash` | Yes | text, at most 100 characters | A hash of every file's name and contents, which changes when any of them does. Empty for a skill that is too large to read whole. |
+| `removable` | Yes | true or false | Whether it is the person's to remove. True only for the scopes `user` and `project`. |
+
+<!-- /fields -->
+
+### SkillFile
+
+One file of a skill.
+
+<!-- fields: SkillFile -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `name` | Yes | text, at most 1000 characters | Its path inside the skill's folder, always with `/`. `SKILL.md` comes first. |
+| `size` | Yes | whole number | Its size in bytes. |
+| `unread` |  | `binary`, `outside`, `no-access`, `history` or `too-large` | Why its text isn't shown: it isn't text, it is a link that leads out of the skill's folder, it can't be read, it is where git keeps its history, or it is too large. |
 
 <!-- /fields -->
