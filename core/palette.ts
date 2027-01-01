@@ -168,7 +168,7 @@ export function agentColor(accent: string, background: string, index: number): s
   return readable(mix(color, opposite(background), Math.min(0.6, round * 0.3)), [background], RAIN_CONTRAST)
 }
 
-/** The nearest shade of an agent's colour that can be read as text on every surface, for accessible mode. */
+/** The nearest shade of an agent's colour that can be read as text on every surface. */
 export function readableAgentColor(color: string, look: Look): string {
   const { tokens } = derivePalette(look, true)
   return readable(color, [tokens.bg, tokens.panel, tokens['panel-hover']], TEXT_CONTRAST)

@@ -71,7 +71,7 @@ function Sessions({ count, layout, settings }: { count: number; layout: RainLayo
   const readout = useRef<HTMLParagraphElement>(null)
   const costs = useRef<number[]>([])
   const [picked, setPicked] = useState<PickedStream | null>(null)
-  const agents = useMemo(() => new Map(AGENTS.map((agent) => [agent.id, { ...agent, color: colorOfAgent(settings, agent.id) }])), [settings])
+  const agents = useMemo(() => new Map(AGENTS.map((agent) => [agent.id, { ...agent, color: colorOfAgent(settings, agent.id), textColor: colorOfAgent(settings, agent.id, true) }])), [settings])
   const groups = useMemo(() => Array.from({ length: count }, (_, i): StreamGroup => ({
     key: `s${i}`, agent: AGENTS[i % 3].id, status: i % 3 ? 'idle' : 'running', stale: false, activeAt: i,
     waiting: i % 6 === 3, parts: [],

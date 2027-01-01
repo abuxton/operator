@@ -40,12 +40,12 @@ export const presetOf = ({ accent, background }: Pick<Settings, 'accent' | 'back
 /** A preset replaces the accent and background, and clears the colours given to agents. */
 export const pickPreset = (name: PresetName): SettingsPatch => ({ ...PRESETS[name], agentColors: {} })
 
-/** An agent's own colour if it was given one, otherwise its shade of the accent. In accessible mode, one that can be read as text. */
-export function colorOfAgent(settings: Pick<Settings, 'accent' | 'background' | 'agentColors' | 'agentOrder'>, id: string, accessible = false): string {
+/** An agent's own colour if it was given one, otherwise its shade of the accent. `asText` gives the nearest shade that words can have, which accessible mode uses for shapes too. */
+export function colorOfAgent(settings: Pick<Settings, 'accent' | 'background' | 'agentColors' | 'agentOrder'>, id: string, asText = false): string {
   const seen = settings.agentOrder.indexOf(id)
   const color = settings.agentColors[id]
     ?? agentColor(settings.accent, settings.background, seen < 0 ? settings.agentOrder.length : seen)
-  return accessible ? readableAgentColor(color, settings) : color
+  return asText ? readableAgentColor(color, settings) : color
 }
 
 /** What accessible mode shows in place of some settings. They are not changed, so they are back when it is off. */

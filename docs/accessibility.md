@@ -31,7 +31,7 @@ None of your settings change. They are back when it is off.
 
 | Point | What falls short |
 |---|---|
-| 1.4.3 Contrast | An agent's name takes the agent's colour, which is only sure to reach 3:1. The blue beside the default green has 3.4 to 3.7:1, and text needs 4.5:1. Scanlines also darken a third of the lines, which takes the dimmest text on a highlighted row from 4.6 to about 4.1:1. |
+| 1.4.3 Contrast | Text needs 4.5:1. Scanlines darken a third of the lines, which takes the dimmest text on a highlighted row from 4.6 to about 4.1:1. The letter or icon of an agent keeps the agent's own colour, which is only sure to reach 3:1. The agent's name is beside it or in the button's name. |
 | 1.4.11 Non-text contrast | The marks above a quiet session fade with it, in blue to about 1.7:1. Shapes need 3:1. Pointing at the session or going to it with the keyboard says the same in words. |
 | 1.4.13 Content on hover or focus | The address of a link, and the labels in the strip along the top, go away when the pointer moves on to them. |
 | 2.1.1 Keyboard | How many sessions began in an hour shows only when the bar is pointed at. Screen readers are told. |
@@ -47,7 +47,7 @@ None of your settings change. They are back when it is off.
 
 **The white rabbit.** A waiting session has "waiting for you" in its name. When one begins to wait, screen readers are told once, on any screen. The key `r` goes to it.
 
-**Your own colours.** Text stays at 4.5:1 or more for any accent and background, apart from agents' names and scanlines in the usual look. 206 pairs are tested with every build.
+**Your own colours.** Text stays at 4.5:1 or more for any accent and background, apart from agents' letters and scanlines in the usual look. An agent's name takes the nearest shade of its colour that can be read. 206 pairs are tested with every build.
 
 **Text size (1.4.4, 1.4.10).** UI scale goes to 200%. At that size a window 640 points wide needs no scrolling sideways on any screen, in either mode, apart from the calendar, which has its own scroll bar.
 
@@ -94,7 +94,7 @@ None of your settings change. They are back when it is off.
 
 - **Scan:** [axe-core](https://github.com/dequelabs/axe-core) on every screen, both layouts, an open session, an agent's page, the help, a dialog and a wall, in both modes, with invented sessions. In accessible mode also with a light background and with Ember. A scan finds only part of what can be wrong.
 - **By keyboard, and measured:** by Claude, driving the built app on Linux.
-- **With every build:** [`e2e/accessibility.spec.ts`](../e2e/accessibility.spec.ts) and [`core/palette.test.ts`](../core/palette.test.ts) check the mode, the announcements, the focus, 200% and the contrast of colours. The scan isn't part of them.
+- **With every build:** [`e2e/accessibility.spec.ts`](../e2e/accessibility.spec.ts) and [`core/palette.test.ts`](../core/palette.test.ts) check the mode, the announcements, the focus, 200% and the contrast of colours, and scan every screen, both layouts, an open session, an agent's page and the help in both modes.
 
 ## Not tested
 
