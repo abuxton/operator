@@ -31,7 +31,7 @@
     "id": "apple/apfel",
     "name": "apfel chat (Apple's on-device model)",
     "status": "planned",
-    "why": "It will show only while it runs, because apfel saves no chats.",
+    "why": "It comes after the first version. It will show only while it runs, because apfel saves no chats.",
     "looksFor": ["/opt/homebrew/bin/apfel"]
   },
   {
@@ -54,7 +54,7 @@
     "id": "apple/fm",
     "name": "Apple's fm tool",
     "status": "planned",
-    "why": "It saves chats, and they will show once someone has checked their format.",
+    "why": "Its chats will show without token counts, because it doesn't record any.",
     "looksFor": ["~/.fm"]
   },
   {

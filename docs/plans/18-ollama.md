@@ -23,7 +23,7 @@ What Ollama leaves behind, from its source and docs:
 | The server's log, `~/.ollama/logs/server.log` for the app's own server | By its docs, where to look when something fails. Probably a line for each request | Not checked: which model, which program asked, tokens |
 | The running process | That `ollama run <model>` is open, since when, and in which folder | What is said |
 
-**`/metrics` may not be in the version people have.** It was [merged into Ollama](https://github.com/ollama/ollama/pull/20949) on 27 December 2026. The newest release found on 1 January 2027 is 0.40.26, from 24 December, and the Mac we test on has 0.40.25. So 18.4 must work without it, and gain the totals once Ollama is updated. Check the real answer in 18.0.
+**`/metrics` comes with Ollama 0.41.** It was [merged](https://github.com/ollama/ollama/pull/20949) at the end of December 2026 and, on 1 January 2027, is only in the release candidates of 0.41.0. On the Mac we test on, with 0.40.25, it answers 404. So 18.4 must work without it, and gains the totals once Ollama is updated. `/api/usage` exists, but wants an Ollama account, so it isn't used.
 
 **No Ollama setting makes usage permanent.** adam asked for one (2027-01-01). Ollama's list of environment variables has none for usage or chat history:
 
@@ -50,7 +50,13 @@ Chats that can be read afterwards need another program to save them. Two do: Oll
 
 On a Mac, open `ollama run` with a model, and the bare `ollama` command. Note how each looks in `ps`, and whether `lsof` gives the folder. Write down the form, never the contents. If bare `ollama` opens a chat too, 18.2 has to know it.
 
-For 18.4, with the server running: the answers of `/api/ps` and `/metrics`, and whether a model's `expires_at` moves each time it is used. The server is started only with adam's yes, and stopped again if Operator's Claude started it.
+Found on 2027-01-01 with Ollama 0.40.25:
+
+- `ollama run <model>` shows as exactly that, with no child process. `lsof` gives its folder in about 30 ms, spaces included.
+- Bare `ollama` opens a menu. A chat picked from it stays in the same process, and its line stays `ollama`. So nothing tells a menu from a chat, or gives the model. 18.2 doesn't list these, and `limits` says so.
+- `/api/ps` gives each loaded model's name, size, `expires_at` and context length, and no counts.
+
+Still open, for 18.4: whether `expires_at` moves each time a model is used.
 
 ## Job 18.2: `ollama/cli`
 
@@ -66,7 +72,7 @@ For 18.4, with the server running: the answers of `/api/ps` and `/metrics`, and 
 - `nativeId` is `run-<pid>-<start time>`. The title is the model's name, `kind` is `chat`, `badges` is `['CLI']`, `models` has the model, and `contextMissing` is `not-recorded`. There is no `continueCommand`: a closed chat can't be picked up again.
 - `running` while the process is there. Operator can't tell a working chat from a waiting one, and `limits` says so.
 - Ended chats are kept in the plugin's `dataDir` for 30 days.
-- `limits`: "Seen only while Operator's window is open." (Scans stop while it is hidden.) "Ollama records no prompts or tokens for these chats."
+- `limits`: "Seen only while Operator's window is open." (Scans stop while it is hidden.) "Ollama records no prompts or tokens for these chats." "Chats picked from the menu of a bare `ollama` command can't be told from the menu."
 
 **Tests**
 - The contract test kit passes.

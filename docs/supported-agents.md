@@ -20,10 +20,10 @@ PLUGINS, in the app, shows the same list, and says which of these are on your co
 | Ollama in a terminal | PLANNED | A chat with ollama run will show only while it runs, because Ollama keeps no record of these chats. |  |
 | Ollama server | PLANNED | Loaded models will show, and tokens with a version of Ollama that reports them. Ollama doesn't say which program used it. |  |
 | apfel server (Apple's on-device model) | PLANNED | It comes after the first version. Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither. |  |
-| apfel chat (Apple's on-device model) | PLANNED | It will show only while it runs, because apfel saves no chats. |  |
+| apfel chat (Apple's on-device model) | PLANNED | It comes after the first version. It will show only while it runs, because apfel saves no chats. |  |
 | One-off apfel prompts (Apple's on-device model) | CAN'T | They finish in seconds and leave no record. Checked on 2026-12-31. | Use the apfel server once Operator can watch it. It keeps a log. |
 | Claude Code in the cloud | PLANNED | It comes after the first version. Anthropic documents no way yet for a program to list your own cloud sessions. | See them at claude.ai/code. |
-| Apple's fm tool | PLANNED | It saves chats, and they will show once someone has checked their format. |  |
+| Apple's fm tool | PLANNED | Its chats will show without token counts, because it doesn't record any. |  |
 | Other apps that use Apple's on-device model | CAN'T | No record of it was found that Operator could read. Checked on 2027-01-01. | Chat in the terminal with fm chat, which saves its chats. |
 | Codex CLI | NOT YET | Nobody has checked what Operator could read from it. |  |
 | Gemini CLI | NOT YET | Nobody has checked what Operator could read from it. |  |

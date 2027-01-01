@@ -360,12 +360,12 @@ People should know which agents they can and can't use, and get help when they t
 | Copilot CLI | Works in v1 | |
 | Ollama app | Planned, after v1 | No tokens or context use: the app doesn't record them |
 | `ollama run` | Limited, v1 | Seen only while it runs and Operator is open. Ollama keeps no record of these chats |
-| Ollama server | Limited, v1 | Loaded models, requests and tokens, kept as daily totals by Operator. No way to tell which program asked. Tokens need an Ollama version newer than 0.40.26 |
+| Ollama server | Limited, v1 | Loaded models, requests and tokens, kept as daily totals by Operator. No way to tell which program asked. Requests and tokens need Ollama 0.41, which isn't out yet |
 | apfel server | Planned, after v1 | Requests and rough token counts. No prompts, and no way to tell which app asked |
-| `apfel --chat` | Planned, optional | Seen only while it runs. apfel saves no chats. In v1 only if `fm` can't be |
+| `apfel --chat` | Planned, after v1 | Seen only while it runs. apfel saves no chats |
 | One-off `apfel` prompts | Can't | They leave no record |
 | Claude cloud | Planned | Needs an official way to list your own sessions (section 8) |
-| Apple's `fm chat` | Limited, v1 | macOS 27 only. It saves chats in `~/.fm/sessions`. What is in them still has to be checked on a Mac |
+| Apple's `fm chat` | Limited, v1 | macOS 27 only. It saves chats in `~/.fm/sessions`. They have no tokens, and no times for single messages |
 | Other apps that use Apple's model | Can't | No record of it was found that Operator could read |
 | Codex CLI, Gemini CLI, Cursor, OpenCode | Not yet | Nobody has checked what they record |
 

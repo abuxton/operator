@@ -10,11 +10,11 @@ Chats with Apple's on-device model fall in the rain and are listed under SESSION
 
 Rewritten on 2027-01-01, after adam asked: "Can we do something with the apple model it self not just apfel. Apfel is a choice of tool" **[adam]**. macOS 27 comes with Apple's own command for the model, `fm`. It saves its chats, which apfel doesn't, so it becomes the main source.
 
-From [its manual](https://keith.github.io/xcode-man-pages/fm.1.html) and [two](https://marchildmann.com/blog/apple-fm-cli-foundation-models-terminal/) [write-ups](https://eclecticlight.co/2026/10/10/try-on-device-ai-with-fm/). Nothing here has been checked on our Mac yet:
+From [its manual](https://keith.github.io/xcode-man-pages/fm.1.html) and [two](https://marchildmann.com/blog/apple-fm-cli-foundation-models-terminal/) [write-ups](https://eclecticlight.co/2026/10/10/try-on-device-ai-with-fm/). The `fm chat` row was also checked on a Mac (19.0); the rest wasn't:
 
 | Used as | What Operator can see | What it can't |
 |---|---|---|
-| `fm chat` | Chats saved as JSON in `~/.fm/sessions/`, each with a name. `fm chat --resume <name>` carries one on | Not known yet: whether the files have times, the model, the folder or token counts |
+| `fm chat` | Chats saved as JSON in `~/.fm/sessions/`: the title, the whole conversation and the model. `fm chat --resume <name>` carries one on | Tokens and context use. Times of single messages. The folder, once it is closed, unless Operator saw it open |
 | `fm respond`, one-off | Nothing, unless the person adds `--save-transcript <file>` | Everything |
 | `fm serve` | That it is running. `/health` and `/v1/models` answer. It prints each request with its tokens | Past requests, unless the person sends that output to a file |
 | `apfel --chat` | That it is running, and since when | What was said. apfel saves nothing unless `APFEL_HISTFILE` is set, and then only the prompts |
@@ -27,16 +27,15 @@ What `fm` needs: macOS 27, Apple silicon, Apple Intelligence switched on, and Ap
 
 One-off prompts. Use by other apps. Starting a chat, a server or the model: Operator only reads. Counting tokens with `fm count-tokens`, which would mean running a program on the person's chats.
 
-## Task 19.0: Look at real saved chats first (person, with Claude)
+## Task 19.0: Look at real saved chats first (done on 2027-01-01)
 
-Asked for by adam on 2027-01-01. On a Mac with macOS 27, have a short invented chat in `fm chat`, close it and continue it. Write down the form, never anyone's contents:
+Asked for by adam, and done with a short invented chat on a Mac with macOS 27.3. `fm` works there, and asked for no terms to be accepted. So 19.4 goes ahead, before 19.2.
 
-- The macOS version, and whether `fm` works there. What each missing step says: Apple Intelligence off, terms not accepted.
-- The names of the files, their keys, and which of these they hold: times, model, folder, tokens, tool use.
-- When a file is written: after each answer, or on closing. Whether continuing changes the same file.
-- How `fm chat` looks in `ps`, and what may be in a chat's name.
-
-**If the Mac has an older macOS, or the files can't be read:** build 19.2 for the first version instead, and leave 19.4 for later.
+- There is one JSON file for each chat in `~/.fm/sessions/`, written after every reply. Continuing adds to the same file. Its name is a title that `fm` makes, such as `rainbow-colours.json`.
+- It has `modelName`, and `transcript.transcript.entries[]`. Each entry has `id`, `role` (`instructions`, `user` or `response`) and `contents[]` with `id`, `type` and `text`. Replies add `finishReason`, `assets[]` and `metadata`.
+- It has no times, folder, token counts or title field. How tool calls are saved isn't known.
+- An open chat is `fm chat --model system` or `fm chat --continue` in `ps`. `lsof` gives its folder. Nothing says which saved chat is open.
+- `fm` counts tokens itself, but came to 147 where the chat showed 155, so it wouldn't be exact either.
 
 ## Job 19.4: `apple/fm`
 
@@ -44,11 +43,14 @@ Asked for by adam on 2027-01-01. On a Mac with macOS 27, have a short invented c
 
 **Build**
 - Agent `apple`, named "Apple's model", sigil `A`. Platform `apple/fm`, surface `cli`, macOS only. Reads `~/.fm/sessions`, writes nothing, no network. One agent holds `fm` and apfel, as Claude's holds its CLI and desktop app.
-- Each saved chat is a session: `kind` is `chat`, the title is its name, and `badges` is `['CLI']`. Times come from the file's contents, or from the file system if it has none. Prompts, model and tools are shown if they are there. What isn't recorded is left out, never guessed, and `limits` says what.
-- `running` while an `fm chat` process is open and this is the chat that changed last since it started. Otherwise `ended`. `core/process-watch.ts` finds the process, and keeps none of its arguments.
+- Each saved chat is a session: `kind` is `chat`, the title is its name, and `badges` is `['CLI']`. `models` has `modelName`. `promptCount`, `lastPrompt` and the prompts in the detail come from the `user` entries. `instructions` entries are never shown as prompts. `contextMissing` is `not-recorded`.
+- `updatedAt` is when the file last changed. `createdAt` is when Operator first saw the chat or the file was made, whichever is earlier, and is kept in `dataDir`, because a rewritten file can look new.
+- A `cwd` only if Operator saw the chat open: when exactly one `fm chat` is open and one file changed since it started, that file gets its folder, kept in `dataDir`. With several open, none is guessed.
+- `limits`: "Apple's fm doesn't record tokens or the times of single messages." "The folder is known only for chats that were open while Operator was."
+- `running` while `fm chat` is open and this file is one of those that changed since it started: the newest one for each open process. Otherwise `ended`. A chat reopened with `--continue` shows as running after its next reply. `core/process-watch.ts` finds the process, and keeps none of its arguments.
 - An open `fm chat` that has saved nothing yet is a session like those of 18.2, until its file appears.
 - `continueCommand` is `fm chat --resume <name>`, only for names of letters, digits, `.`, `_` and `-` that don't start with `-`. Other names get none.
-- The model can be Apple's larger one in its private cloud, or any other provider the person added to `fm`. Show the name the file gives, and don't call a chat "on-device" unless the file says so.
+- The model can be Apple's larger one in its private cloud, or any other provider the person added to `fm`. Show the name the file gives, and don't call a chat "on-device" unless the name is `system`.
 - A file it doesn't know is counted with `ctx.unreadable`. If it knows none of them, the platform is `unreadable`.
 - **Settings**, in PLUGINS: `dataDir`, of type `folder`, `~/.fm` by default.
 - **Steps outside Operator**, shown as 20.4 describes, for someone without any chats:
@@ -57,11 +59,12 @@ Asked for by adam on 2027-01-01. On a Mac with macOS 27, have a short invented c
 |---|---|---|
 | Apple Intelligence | Where it is in System Settings, and that it downloads a model | The same switch |
 | Apple's terms | `sudo fm license`, that it asks for their password, and that they are agreeing to Apple's terms | None is documented, and Operator says so |
-| First chat | `fm chat`, and that it saves what is said in `~/.fm/sessions` | How to delete a chat, once 19.0 has found out |
+| First chat | `fm chat`, and that it saves what is said in `~/.fm/sessions` | Delete the chat's file in that folder |
 
-**Tests** (fixtures are invented chats in the form 19.0 found)
+**Tests** (fixtures are invented chats in the form 19.0 found, never real ones)
 - The contract test kit passes.
 - A continued chat stays one session. A file cut off half-way keeps the last good version.
+- Rewriting a file keeps `createdAt`. Two open chats in different folders give neither file a folder.
 - A chat named `x; rm -rf ~` has no continue command.
 - No folder: `not-installed`, with the steps. An empty one: `no-data`.
 - A file with unknown keys still shows. One of an unknown form is counted as unreadable.
@@ -71,7 +74,7 @@ Asked for by adam on 2027-01-01. On a Mac with macOS 27, have a short invented c
 
 ## Job 19.2: `apple/apfel`, open apfel chats (optional)
 
-A small addition on top of 18.2. It goes in the first version only if 19.4 can't. Otherwise it comes after, if adam still chats in apfel.
+A small addition on top of 18.2. It comes after the first version, if adam still chats in apfel: `fm` works on the Mac we test on, and shows far more.
 
 **Needs:** 18.2. **Files:** `plugins/apple/{operator.plugin.json,index.ts,apfel.ts}` and test, `plugins/support.json`, `docs/supported-agents.md`
 

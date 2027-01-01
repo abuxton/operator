@@ -54,9 +54,9 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 
 | When | What |
 |---|---|
-| Now, side by side | 09. 18.0, 18.2 and 18.4, for Ollama's terminal chats and live usage. 19.0, a look at Apple's `fm` on a Mac. 10.2, packaging |
+| Now, side by side | 09. 18.0, 18.2 and 18.4, for Ollama's terminal chats and live usage. 10.2, packaging |
 | After 09 | 8.3 and 8.4, with the rest of issue #49 |
-| After 18.2 | 20.4, which shows what has to be done outside Operator. Then 19.4, for chats in Apple's `fm`, or 19.2, for apfel, if `fm` can't be used |
+| After 18.2 | 20.4, which shows what has to be done outside Operator. Then 19.4, for chats in Apple's `fm` |
 | Last | 10.9, a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it |
 | First after the release | Skills: 14, then 15 (adam, 2026-12-31) |
 | Later, in any order | 16, load sounds. 17, the three easter eggs adam approved. 8.5, 10.5 to 10.8, 18.1, 19.1 and 19.2. 11, 12 and 13. The project map (issue #45) |
