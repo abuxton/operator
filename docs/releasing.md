@@ -2,7 +2,7 @@
 
 How a finished `develop` becomes a version people can install. It follows the gitflow table in [docs/plans/README.md](plans/README.md#branches), and it is kept light because one person runs this project.
 
-**Status:** a plan. The workflow it relies on is job 10.9, which isn't built yet, and there has been no release. Gitflow and the free signing are adam's decisions. The rest is a proposal until adam has read it.
+**Status:** [the workflow](../.github/workflows/release.yml) is built, and has never run for a real tag. There has been no release. Gitflow and the free signing are adam's decisions. The rest is a proposal until adam has read it.
 
 ## Who does what
 
@@ -33,7 +33,7 @@ There is no calendar. A release is cut when `develop` has something worth having
 4. **Candidate.** Tag the branch `v0.2.0-rc.1`. The workflow makes a draft release with the Mac app.
 5. **Try it.** adam downloads the installer from the draft and uses it for a day. Fixes go into the release branch, each with a new candidate.
 6. **Final number.** Set `0.2.0`, commit, and wait for the checks. adam approves, and the pull request is merged into `main` with a merge commit.
-7. **Tag.** Tag that merge commit `v0.2.0`. The workflow builds again, from the tag, into a new draft.
+7. **Tag.** Tag that merge commit `v0.2.0`. The workflow runs again, from the tag, into a new draft.
 8. **Back into `develop`.** Merge `main` into `develop` by pull request, before publishing. A clone on `develop` can then get the release as soon as it hears of it.
 9. **Publish.** adam opens the installer from the final draft once, reads the notes, and presses Publish.
 10. **Homebrew.** Claude runs the script that updates the cask from the published release, and opens a pull request into `main` from `release/0.2.0-brew`. adam approves it. Until it is merged, people who use brew stay on the version before. The first time, this adds the cask.
@@ -92,11 +92,12 @@ This is built already (10.3).
 
 `git clone` gives `main`, which holds only documents until the first release. After that, the README tells people to stay on `main` unless they want the newest work.
 
-## What the workflow must do (10.9)
+## What the workflow does (10.9)
 
-- Start from a pushed `v*` tag only. Stop if the tag and `package.json` differ, if a final tag isn't on `main`, or if a candidate's tag isn't on its release branch.
-- Run the same checks as CI, from the same file, before building anything.
-- Mark a candidate's draft as a pre-release, so that publishing one by mistake announces nothing.
-- Make no "latest" decision and no publish step.
-- Give permission to write only to the job that fills the draft. Pin actions from outside GitHub to a commit.
-- Run twice for one tag without leaving two drafts.
+- Starts from a pushed `v*` tag only. Stops if the tag and `package.json` differ, if a final tag isn't on `main`, or if a candidate's tag isn't on its release branch or a hotfix branch.
+- Runs the same checks as CI, from the same file. The draft gets the very installer that those checks opened, not a second build.
+- Signs a record that this workflow built the file. [Installing](installing.md#checking-where-a-download-was-built) says how to check it. The record is public and permanent, also for a candidate.
+- Marks a candidate's draft as a pre-release, so that publishing one by mistake announces nothing.
+- Makes no "latest" decision and has no publish step.
+- Gives permission to write only to the job that fills the draft, which installs no packages. Every action is pinned to a commit, and packages' install scripts don't run. `scripts/workflows.test.mjs` checks all of this.
+- Run again for the same tag, it replaces the installer in the draft and keeps the notes. It never touches a published release. After a week the installer is gone from the run, so choose "Re-run all jobs" then, not only the last one.

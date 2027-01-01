@@ -65,6 +65,10 @@ What the app remembers by itself goes in `State` in `core/settings.ts`, not here
 
 `electron/updates.ts` asks GitHub for the latest release and `src/screens/Settings/About.tsx` shows the answer. Nothing is installed by itself. The version tag also shows the commit, from git in a clone and from the build in a packaged app, unless that commit has the version's own tag. UPDATE, for a clone, is checked by `electron/clone-update.ts` and done by `scripts/update-clone.mjs` once the app has closed; it only fast-forwards the current branch. `OPERATOR_RELEASE_URL` replaces GitHub's address while the app isn't packaged: point it at a file like `{"tag_name": "v9.0.0", "html_url": "https://github.com/abuxton/operator/releases/tag/v9.0.0"}` to see the notice.
 
+## Workflows and releases
+
+[docs/releasing.md](docs/releasing.md) says how a release is cut. `release.yml` runs `ci.yml` for a version tag and puts the Mac installer from that run in a draft; `scripts/release.mjs` has its checks. It never publishes. Name an action by its full commit, with the version as a comment, and install packages with `npm ci --ignore-scripts`; `scripts/workflows.test.mjs` fails otherwise. Don't rename the jobs `build` and `macOS`: branch protection asks for them by name.
+
 ## Adding a screen
 
 1. Add it to `SCREENS` in `src/shell/screens.ts`, and start it with `<ScreenHeader>`.
