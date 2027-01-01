@@ -86,7 +86,7 @@ Still open, for 18.4: whether `expires_at` moves each time a model is used.
 
 ## Job 18.4: `ollama/server`, live usage
 
-**Needs:** 18.2. **Files:** `plugins/ollama/{operator.plugin.json,index.ts,server.ts}` and test, `plugins/support.json`, `docs/supported-agents.md`
+**Needs:** 18.2. It can be built before 23.1, which then adds its requirements and document. **Files:** `plugins/ollama/{operator.plugin.json,index.ts,server.ts}` and test, `plugins/support.json`, `docs/supported-agents.md`
 
 adam said yes to this on 2027-01-01. It fits the contract as it is.
 
@@ -99,7 +99,7 @@ adam said yes to this on 2027-01-01. It fits the contract as it is.
 - `running` while a request is running or waiting. `idle` while a model is loaded. Otherwise `ended`. Without `/metrics`, a model whose `expires_at` has moved since the last scan was just used, if 18.0 shows that this works. Otherwise a loaded model is `idle`.
 - With the server off, there is nothing new and no error: PLUGINS says "Ollama's server isn't running." Earlier days stay.
 - **Settings**, in PLUGINS: `port`, of type `text`, 11434 by default **[adam]**. The address is always `127.0.0.1`. Anything but a whole number from 1 to 65535 is never used, and its message says which numbers work. The help says that `OLLAMA_HOST` is where Ollama's own port is set.
-- **Steps outside Operator**, shown as 20.4 describes: how to start the server, and how to update Ollama if `/metrics` is missing. Each has its command and its undo, such as `brew services start ollama` and `brew services stop ollama`. Check both on a Mac first.
+- **Requirements and changes**, as `requires` in the manifest (23.1): how to start the server, and how to update Ollama if `/metrics` is missing. Each has its command and its undo, such as `brew services start ollama` and `brew services stop ollama`. Check both on a Mac first.
 - `limits`: "Ollama doesn't say which program used it." "Another agent that uses an Ollama model is counted there and here." Without `/metrics`: "This version of Ollama doesn't report tokens."
 
 **Tests**

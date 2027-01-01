@@ -33,6 +33,7 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 19 | [Apple's model](19-apple-model.md) | 04, 20, 18 | v1 |
 | 21 | [Our own start-up, error and confirmation art](21-own-art.md) | 04, 05 | v1 |
 | 22 | [One config file, and a map of every default](22-config-file.md) | 04, 05 | v1 |
+| 23 | [A page for every plugin](23-plugin-pages.md) | 02, 20 | v1 |
 | 08 | [Organise and tidy sessions](08-session-actions.md) | 04, 06, 22 | v1 |
 | 09 | [Tokens and Activity screens](09-tokens-activity.md) | 04, 06, 22 | v1 |
 | 10 | [Installers and updates](10-release.md) | 04 | v1 |
@@ -56,7 +57,8 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 |---|---|
 | Now, side by side | 09. 18.0, 18.2 and 18.4, for Ollama's terminal chats and live usage. 10.2, packaging |
 | After 09 | 8.3 and 8.4, with the rest of issue #49 |
-| After 18.2 | 20.4, which shows what has to be done outside Operator. Then 19.4, for chats in Apple's `fm` |
+| After 18.2 | 23.1, the two standard files, for every plugin there is. Then, side by side: 23.2 and 23.3, the page, and 23.4, the guide for contributors |
+| After 23.4 | 19.4, for chats in Apple's `fm`, written by following that guide |
 | Last | 10.9, a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it |
 | First after the release | Skills: 14, then 15 (adam, 2026-12-31) |
 | Later, in any order | 16, load sounds. 17, the three easter eggs adam approved. 8.5, 10.5 to 10.8, 18.1, 19.1 and 19.2. 11, 12 and 13. The project map (issue #45) |

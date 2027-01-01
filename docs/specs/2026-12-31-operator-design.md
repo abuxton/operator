@@ -116,7 +116,7 @@ Imports go one way: `src`, `electron`, `plugin-host` and `plugins` may import `c
 
 ### 4.2 Words
 
-- **Package:** a folder with an `operator.plugin.json` manifest and one entry file. It runs in one process.
+- **Package:** a folder with an `operator.plugin.json` manifest, a `README.md` (4.11) and one entry file. It runs in one process.
 - **Agent plugin:** says who the agent is (name, sigil, colour, glyphs) and, if the agent has skills, finds and places them.
 - **Platform plugin:** finds one agent's sessions on one surface. It names its agent.
 - A package contributes one or more plugins. Each can be switched on or off by itself. A platform may belong to an agent from another package, so someone can add `claude/cloud` without touching the Claude package.
@@ -131,7 +131,7 @@ interface PluginManifest {
   contract: 1
   main?: string                   // relative path inside the package; not needed if it only names an agent
   contributes: (AgentContribution | PlatformContribution)[]   // at least one
-  access: { reads: string[]; writes: string[]; network: string[] }  // shown to the person
+  access: { reads: string[]; writes: string[]; network: string[]; env?: { name: string; use: string }[] }  // shown to the person
 }
 interface AgentContribution {
   kind: 'agent'
@@ -139,6 +139,7 @@ interface AgentContribution {
   name: string
   sigil: string                   // one printable character, unique among enabled agents
   glyphs?: string                 // 4 to 16 characters this agent's streams favour
+  requires?: Requirement[]        // for all its platforms
 }
 interface PlatformContribution {
   kind: 'platform'
@@ -148,7 +149,7 @@ interface PlatformContribution {
   name: string
   os?: ('darwin' | 'win32' | 'linux')[]   // absent means all
   settings?: SettingField[]
-  steps?: OutsideStep[]           // what the person has to do outside Operator (5.10)
+  requires?: Requirement[]        // for this platform (4.11)
 }
 interface SettingField {
   key: string
@@ -157,13 +158,16 @@ interface SettingField {
   type: 'text' | 'folder' | 'toggle'
   default?: string | boolean
 }
-interface OutsideStep {
+interface Requirement {
+  kind: 'install' | 'environment' | 'system'
   title: string
   why: string
   how: string
   command?: string                // one line, only ever copied
+  link?: string                   // https only
   undo: string                    // says so if there is no way back
   undoCommand?: string
+  optional?: true
 }
 ```
 
@@ -372,6 +376,16 @@ People should know which agents they can and can't use, and get help when they t
 The list for agents without a plugin is a data file in `plugins/`. The rest comes from the manifests. The PLUGINS screen and `docs/supported-agents.md` show the same list.
 
 A platform that can't run says which of five things is wrong: not installed, wrong system, no data yet, needs setup, or data in a form Operator can't read. Each has plain words and one next step. If the person has an agent Operator doesn't support, it says so by name. It checks only whether that agent's folder exists, and reads nothing in it.
+
+### 4.11 A plugin's page and its two files
+
+Each agent in PLUGINS has a page that shows what has to be installed for each client, any change to the computer, its settings, and a document, in the way VS Code shows an extension **[adam]**. Every plugin has the same structure: a document in a standard form, and JSON that Operator reads and uses **[adam]**. The details are **[call]**, built in ticket 23:
+
+- `operator.plugin.json` has every fact: clients, requirements, changes to the computer, settings, limits and access. Operator builds the page from it. Each fact is written once.
+- `README.md` explains what you see, how it works, what happens to your data, and what to do when something is wrong, always under those headings. A script adds the facts from the JSON, so it is complete on GitHub too.
+- A document is treated as if a stranger wrote it. HTML in it never runs, pictures don't load, and links open only in the browser and only to `https:`.
+- Every plugin in the repository has both files, the demo included, with no exception **[adam]**. The checks fail for one that hasn't. One from outside still works without a document, and its page says so.
+- There is documentation for people who want to add a plugin **[adam]**: a contributor's guide, a reference written from the schema, and a template that passes the same checks.
 
 ## 5. Look and feel
 
@@ -603,7 +617,7 @@ When Operator needs something changed on the person's computer or in their envir
 - **Every setting Operator has is in the app**, in SETTINGS or PLUGINS, and not only in the config file **[adam]**.
 - A setting that would record what people type is never suggested without saying so plainly.
 
-Job 20.4 builds the part that shows this.
+Ticket 23 builds the page that shows this.
 
 ## 6. Failure behaviour
 
