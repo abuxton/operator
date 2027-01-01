@@ -489,9 +489,10 @@ Pointing at or focusing any stream decodes that session **[adam]**: each stream 
 | 2 | Where it runs: terminal, desktop app, editor, cloud or in the background | A question mark |
 | 3 | Its state: working, waiting for the person, ready, or ended | What `status` tells, and no more |
 | 4 | What it is doing, such as reading, editing or running a command | A question mark |
-| 5 | How full its context is: a cup that fills up **[adam]** | A question mark |
+| 5 | How full its context is **[adam]**: a cup, empty below 50%, half filled from 50% and nearly full from 80%. The column's length shows it too | A question mark |
 
 - The marks stay still while the rain falls. Each has its session's own colour, and each column a slightly different tone, so they can be read without standing out **[adam]**. Only the rabbit is white. Letters are the default, and a setting shows icons instead **[adam]**. Icons are our own drawings, never a company's logo.
+- In a narrow window the columns give way in this order: where it runs, context, what it is doing, state. The agent always stays.
 - The counts of tools, files, subagents and skills lose their own columns. They are listed when the person points at the session.
 - **The white rabbit [adam]** is one white character, an upside-down R whose legs are the ears. It hops down through the columns of a session that is blocked until the person answers a question or gives a permission, and only then. A session that has finished its turn shows *ready*. The third mark is the same character, standing still, and with reduced motion that is all there is.
 - Nothing is guessed. A platform that can't tell whether a session waits never gets a rabbit.

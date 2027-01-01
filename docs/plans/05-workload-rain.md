@@ -170,7 +170,7 @@ adam chose this on 2027-01-01, with the rabbit only for a blocked session. It be
 
 **Tests**
 - A session with any number of tools and subagents has five streams, and so has one that reports nothing.
-- The cup shows empty, part full and nearly full, and the panel under the rain says the figure in words. A session without one shows as not known.
+- The cup changes at 50% and at 80% of the context. Opening the fifth column leads to the session's context. The panel under the rain says the figure in words. A session without one shows as not known.
 - A field that a plugin leaves out shows as not known, never as a guess.
 - The rabbit appears for a session that waits for a permission or an answer. It doesn't for one that has finished its turn, and it goes when the person has answered.
 - With reduced motion nothing hops, and the third mark still shows it.
