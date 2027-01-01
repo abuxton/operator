@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 /** Package ids and agent ids. */
 export const pluginId = z.string().regex(/^[a-z][a-z0-9-]{1,30}$/, 'use 2 to 31 lower-case letters, digits and dashes')
-const platformId = z.string().regex(/^[a-z][a-z0-9-]{1,30}\/[a-z0-9][a-z0-9-]{0,30}$/, 'use "<agent id>/<name>"')
+export const platformId = z.string().regex(/^[a-z][a-z0-9-]{1,30}\/[a-z0-9][a-z0-9-]{0,30}$/, 'use "<agent id>/<name>"')
 const name = z.string().trim().min(1).max(60)
 
 const settingField = z.object({
@@ -48,6 +48,7 @@ const agentContribution = z.object({
   icon: z.string().max(600).regex(/^M[MLHVCSQTAZmlhvcsqtaz0-9 ,.-]+$/, 'use the path of an SVG drawing').optional().describe('Its icon, for people who chose icons instead of letters: one SVG path in a box of 24 by 24, drawn as lines. Your own drawing, not a company\'s logo.'),
   glyphs: z.string().refine((text) => [...text].length >= 4 && [...text].length <= 16, 'use 4 to 16 characters').optional().describe('4 to 16 characters that its rain favours.'),
   requires: requires.describe('What all its platforms need.'),
+  noSkills: z.literal(true).optional().describe('Set it when the agent has no skills at all, and you have checked. Without this and without `listSkills`, Operator says that it doesn\'t know where they are.'),
 }).meta({ id: 'Agent' })
 
 const platformContribution = z.object({

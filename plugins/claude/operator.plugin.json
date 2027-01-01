@@ -50,13 +50,21 @@
           "undo": "Quit Claude, then move it from Applications to the Bin. What it saved stays in ~/Library/Application Support/Claude."
         }
       ],
-      "limits": ["It names and marks sessions that Claude Code lists, so it needs Claude Code switched on."]
+      "limits": [
+        "It names and marks sessions that Claude Code lists, so it needs Claude Code switched on.",
+        "Chat and Cowork use the skills in your claude.ai account. Operator sees only those that Claude Code has copied to this computer, and only claude.ai can change them."
+      ]
     }
   ],
   "access": {
     "reads": [
       "~/.claude/projects",
       "~/.claude/sessions",
+      "~/.claude/skills",
+      "~/.claude/settings.json",
+      "~/.claude/plugins",
+      ".claude/skills, .claude/settings.json and .claude/settings.local.json in your projects",
+      "/Library/Application Support/ClaudeCode/.claude/skills",
       "~/Library/Application Support/Claude/claude-code-sessions",
       "~/Library/Application Support/Claude/Local Storage"
     ],

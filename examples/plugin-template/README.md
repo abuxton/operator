@@ -6,6 +6,7 @@ Shows the sessions of an agent that doesn't exist. Copy this folder to start a p
 
 - Each session with its title, folder, model, number of prompts and last prompt.
 - The tokens of each day, under TOKENS and ACTIVITY.
+- The skills it would load, for every project and in each one.
 - A command that carries the session on in a terminal. Operator only copies it.
 
 ## How it works
@@ -52,6 +53,8 @@ They are in Operator, under PLUGINS.
 ### What it uses
 
 - Reads: `~/.plugin-template/sessions`
+- Reads: `~/.plugin-template/skills`
+- Reads: .plugin-template/skills in your projects
 - Variable: `PLUGIN_TEMPLATE_HOME`. The agent's data folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there.
 
 <!-- /facts -->

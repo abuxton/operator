@@ -1,9 +1,10 @@
 import {
-  activateArgs, PLATFORM_RESULTS, request,
+  activateArgs, AGENT_RESULTS, PLATFORM_RESULTS, request,
   type Description, type PluginModule, type PluginRuntime, type Port,
 } from '../core/contract'
 
 const PLATFORM_METHODS = Object.keys(PLATFORM_RESULTS)
+const AGENT_METHODS = Object.keys(AGENT_RESULTS)
 
 const mapValues = <T, R>(object: Record<string, T>, fn: (value: T) => R): Record<string, R> =>
   Object.fromEntries(Object.entries(object).map(([key, value]) => [key, fn(value)]))
@@ -27,24 +28,22 @@ export function serve(module: PluginModule, port: Port): void {
     }
     if (!runtime) throw new Error('The plugin has not started')
     if (method === 'describe') {
-      const methods = (platform: object) => PLATFORM_METHODS.filter((name) =>
-        name !== 'detect' && typeof (platform as Record<string, unknown>)[name] === 'function')
+      const having = (names: string[]) => (owner: object) => names.filter((name) =>
+        name !== 'detect' && typeof (owner as Record<string, unknown>)[name] === 'function')
       return {
-        agents: mapValues(runtime.agents ?? {}, () => []),
-        platforms: mapValues(runtime.platforms, methods),
+        agents: mapValues(runtime.agents ?? {}, having(AGENT_METHODS)),
+        platforms: mapValues(runtime.platforms, having(PLATFORM_METHODS)),
       } satisfies Description
     }
     if (method === 'dispose') return runtime.dispose?.()
 
-    const [platformId, ...rest] = args
-    const platforms = runtime.platforms as Record<string, unknown>
-    const platform = Object.hasOwn(platforms, String(platformId))
-      ? platforms[String(platformId)] as Record<string, (...args: unknown[]) => unknown>
-      : undefined
-    if (!platform || !PLATFORM_METHODS.includes(method) || typeof platform[method] !== 'function') {
-      throw new Error(`${String(platformId)} has no ${method}`)
+    const [id, ...rest] = args
+    const owners: Record<string, object> = AGENT_METHODS.includes(method) ? runtime.agents ?? {} : runtime.platforms
+    const owner = Object.hasOwn(owners, String(id)) ? owners[String(id)] as Record<string, (...args: unknown[]) => unknown> : undefined
+    if (!owner || ![...AGENT_METHODS, ...PLATFORM_METHODS].includes(method) || typeof owner[method] !== 'function') {
+      throw new Error(`${String(id)} has no ${method}`)
     }
-    return platform[method](...rest)
+    return owner[method](...rest)
   }
 
   port.onMessage((message) => {

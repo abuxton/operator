@@ -5,13 +5,14 @@ Fills Operator with 24 invented sessions, so you can try it, take pictures of it
 ## What you see
 
 - 24 sessions of a made-up agent, in every state, with invented titles, prompts, tokens and subagents.
+- Four invented skills: two of its own, one in a project and one from a plugin. `chart-maker` has something of everything that a review points out.
 - Some of them marked DESKTOP, to show how one client can add to the sessions of another.
 
 Your real sessions show beside them, unless you switch those agents off in PLUGINS.
 
 ## How it works
 
-The sessions are made when Operator starts, and nothing is behind them. The settings are there to show what each kind of setting looks like.
+The sessions are made when Operator starts, and nothing is behind them. The skills are real files in the demo's own folder inside Operator's data, and no agent looks there. The settings are there to show what each kind of setting looks like.
 
 Packaged copies of Operator leave this plugin out, so it only works from a clone.
 
@@ -62,7 +63,7 @@ Nothing.
 
 ## Your data
 
-It reads nothing and sends nothing. Operator doesn't add the demo's numbers to the daily ones it keeps. Tags and notes that you put on an invented session are saved in Operator's own folder, like any others.
+It reads nothing of yours and sends nothing. Operator doesn't add the demo's numbers to the daily ones it keeps. Tags and notes that you put on an invented session are saved in Operator's own folder, like any others.
 
 ## If something is wrong
 

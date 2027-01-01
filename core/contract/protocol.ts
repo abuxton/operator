@@ -7,7 +7,7 @@ export interface Port {
   onMessage(listener: (message: unknown) => void): void
 }
 
-/** Methods: `activate`, `describe`, `dispose`, and each platform method with the platform id as first argument. */
+/** Methods: `activate`, `describe`, `dispose`, and each method of an agent or a platform with its id as first argument. */
 export const request = z.object({ id: z.number(), method: z.string(), args: z.array(z.unknown()) })
 export const activateArgs = z.tuple([z.object({
   dataDir: z.string(),

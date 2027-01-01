@@ -36,7 +36,7 @@
     }
   ],
   "access": {
-    "reads": ["~/.plugin-template/sessions"],
+    "reads": ["~/.plugin-template/sessions", "~/.plugin-template/skills", ".plugin-template/skills in your projects"],
     "writes": [],
     "network": [],
     "env": [

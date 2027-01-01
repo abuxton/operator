@@ -9,6 +9,7 @@ Shows your Claude Code sessions, wherever you started them: a terminal, VS Code 
 - Its subagents, tools, files and skills.
 - Where it was used last, whose turn it is, and what it is doing now, such as editing a file or running a command.
 - A tag for where it was used: CLI, VS CODE, DESKTOP, PROJECT, CHAT, SDK or CLOUD.
+- The skills that Claude Code would load: your own, your projects', your organisation's, those of plugins that are switched on, and those of your claude.ai account. Skills built into Claude Code aren't files, so they don't show.
 - A command that carries the session on in a terminal. Operator only copies it.
 
 Claude Code deletes old transcripts by itself. Operator keeps the numbers of those sessions, which you can see under TOKENS and ACTIVITY, but not what was said.
@@ -63,11 +64,17 @@ They are in Operator, under PLUGINS.
 ### What it can't show
 
 - Claude desktop: It names and marks sessions that Claude Code lists, so it needs Claude Code switched on.
+- Claude desktop: Chat and Cowork use the skills in your claude.ai account. Operator sees only those that Claude Code has copied to this computer, and only claude.ai can change them.
 
 ### What it uses
 
 - Reads: `~/.claude/projects`
 - Reads: `~/.claude/sessions`
+- Reads: `~/.claude/skills`
+- Reads: `~/.claude/settings.json`
+- Reads: `~/.claude/plugins`
+- Reads: .claude/skills, .claude/settings.json and .claude/settings.local.json in your projects
+- Reads: `/Library/Application Support/ClaudeCode/.claude/skills`
 - Reads: `~/Library/Application Support/Claude/claude-code-sessions`
 - Reads: `~/Library/Application Support/Claude/Local Storage`
 - Variable: `CLAUDE_CONFIG_DIR`. Claude Code's data folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there.

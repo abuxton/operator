@@ -92,6 +92,46 @@ const MINUTE = 60_000
 beforeEach(() => { vi.useFakeTimers() })
 afterEach(() => { vi.useRealTimers() })
 
+describe('the methods of an agent', () => {
+  const answers = () => ({
+    describe: () => ({ agents: { acme: ['listSkills'] }, platforms: { 'acme/cli': ['scan'] } }),
+    listSkills: (_id: unknown, dirs: unknown) => dirs,
+  })
+
+  it('are listed and called while its package runs', async () => {
+    const { host, status, latest } = setUp([pkg('acme')], { answers: answers() })
+    host.start()
+    await expect(host.callAgent('acme', 'listSkills', [[]])).rejects.toThrow('acme is not running')
+    await wait(0)
+    expect(status('acme').methods).toEqual(['listSkills'])
+    expect(await host.callAgent('acme', 'listSkills', [['/repo']])).toEqual(['/repo'])
+    expect(latest().received).toContain('listSkills acme')
+    await expect(host.callAgent('acme/cli', 'listSkills', [[]])).rejects.toThrow('There is no agent acme/cli')
+  })
+
+  it('work when nothing of its sessions is found, and not once it is switched off', async () => {
+    const { host, status } = setUp([pkg('acme')], { answers: { ...answers(), detect: () => ({ available: false }) } })
+    host.start()
+    await wait(0)
+    expect(await host.callAgent('acme', 'listSkills', [[]])).toEqual([])
+    await host.setEnabled('acme', false)
+    await expect(host.callAgent('acme', 'listSkills', [[]])).rejects.toThrow('acme is switched off')
+    expect(status('acme').methods).toEqual([])
+  })
+
+  it('may take as long as a scan', async () => {
+    const { host, status } = setUp([pkg('acme')], { answers: { ...answers(), listSkills: () => hang } })
+    host.start()
+    await wait(0)
+    const asked = host.callAgent('acme', 'listSkills', [[]]).catch((error: Error) => error)
+    await wait(30_000)
+    expect(status('acme/cli').state).toBe('ready')
+    await wait(30_100)
+    expect(await asked).toBeInstanceOf(Error)
+    expect(status('acme/cli').state).toBe('stale')
+  })
+})
+
 describe('starting', () => {
   it('starts each package and reports it ready', async () => {
     const { host, status, latest } = setUp()
