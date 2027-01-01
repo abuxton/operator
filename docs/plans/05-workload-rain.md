@@ -150,7 +150,7 @@ Changed on 2026-12-31, after adam tried the app: the rain is continuous, and set
 
 Built on 2027-01-01 in PR 63, as adam asked after seeing wide gaps on a large screen. Spec section 5.2 says what it does.
 
-One thing to look at: in a cloud container without a graphics card, Downpour with 20 sessions took about 70 ms a frame, before and after this job, and the limit is 4 ms. Nobody has measured it on a Mac. Measure it there with `?rain-lab` before the first release. If it is over the limit there too, it gets its own fix.
+In a cloud container without a graphics card, Downpour with 20 sessions took about 70 ms a frame, before and after this job. On adam's Mac, `develop` takes about 2 ms in the rain lab, against a limit of 4 ms (measured on 2027-01-01), so it needs no fix.
 
 ## Job 5.8: Four marks, icons and the white rabbit
 
@@ -164,7 +164,7 @@ adam chose this on 2027-01-01, with the rabbit only for a blocked session. Spec 
 - Each bundled plugin fills in what it knows. Ollama knows where it runs and that a chat is open, and no more.
 - `toGroups` gives every session four streams. Counts of tools, files, subagents and skills stay in the decode panel, and each still opens its part of the session.
 - The setting for letters or icons, with its control in Settings.
-- The marks are explained in the app, where someone looking at the rain will find them.
+- MARKS, a button above the rain, explains every mark.
 - Each mark has words for a screen reader, and none relies on colour alone.
 
 **Tests**
@@ -174,7 +174,9 @@ adam chose this on 2027-01-01, with the rabbit only for a blocked session. Spec 
 - With reduced motion nothing hops, and the third mark still shows it.
 - Everything that could be opened from a stream before can still be opened, by keyboard too.
 
-**Done when:** tests pass, and on a real Mac a Claude session that shows a permission prompt gets its rabbit.
+- A session that waits for another reason, such as an open menu in Claude Code, shows as not known and gets no rabbit.
+
+**Done when:** tests pass, on a real Mac a Claude session that shows a permission prompt gets its rabbit, and the frame time there is still under 4 ms with 20 sessions.
 
 ## Task 5.6: Leave it running (person)
 

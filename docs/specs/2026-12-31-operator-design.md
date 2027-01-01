@@ -486,7 +486,7 @@ Pointing at or focusing any stream decodes that session **[adam]**: each stream 
 | Column | Says | When it isn't known |
 |---|---|---|
 | 1 | The agent. Its length is the share of the context window in use | Always known |
-| 2 | Where it runs: terminal, desktop app, editor or cloud | A question mark |
+| 2 | Where it runs: terminal, desktop app, editor, cloud or in the background | A question mark |
 | 3 | Its state: working, waiting for the person, ready, or ended | What `status` tells, and no more |
 | 4 | What it is doing, such as reading, editing or running a command | A question mark |
 
@@ -494,6 +494,7 @@ Pointing at or focusing any stream decodes that session **[adam]**: each stream 
 - The counts of tools, files, subagents and skills lose their own columns. They are listed when the person points at the session.
 - **The white rabbit [adam]** is one white character, an upside-down R whose legs are the ears. It hops down through the four columns of a session that is blocked until the person answers a question or gives a permission, and only then. A session that has finished its turn shows *ready*. The third mark is the same character, standing still, and with reduced motion that is all there is.
 - Nothing is guessed. A platform that can't tell whether a session waits never gets a rabbit.
+- Sessions are read every 10 seconds, so a rabbit can come or go that late.
 
 **The fill [adam]:** quieter rain fills the space around each session's streams, in both layouts, and the whole screen when there are no sessions. It has the session's colour, smaller characters, no bright heads and no marks, and it leaves the top row empty, so the sessions stand out. Background rain in Settings (`rainFill`) makes it denser, thinner or none.
 

@@ -153,7 +153,7 @@ A document is treated as written by a stranger, because one day it may be (11).
 
 ## Job 23.4: Documentation for contributors
 
-**Needs:** 23.1. **Files:** `CONTRIBUTING.md`, `docs/plugins/{guide,reference}.md`, `examples/plugin-template/`, `scripts/plugin-docs.mjs`, `README.md`, `CLAUDE.md`
+**Needs:** 23.1. **Files:** `CONTRIBUTING.md`, `docs/plugins/{guide,reference}.md`, `examples/plugin-template/`, `core/plugin-reference.ts` and test, `scripts/plugin-reference.mjs`, `README.md`, `CLAUDE.md`
 
 adam asked for this on 2027-01-01. It is for plugins that are added to this repository. Ticket 11 adds what plugins from outside need.
 
@@ -161,7 +161,7 @@ adam asked for this on 2027-01-01. It is for plugins that are added to this repo
 - `CONTRIBUTING.md`: how to run Operator with invented sessions, branches and pull requests, the checks that must pass, no real transcripts, names or paths, original artwork only, and which licence a contribution is under. It links to the guide.
 - `guide.md`: from an empty folder to sessions on screen and a pull request. What to find out first about an agent: where it keeps its data, in what form, and what it doesn't record. Then the two files, `detect`, `scan`, fixtures, the contract test kit, pointing the window tests at an empty folder, removing the agent from `support.json`, and the page as a person will see it.
 - It is plain about what reviewers look for: read only, no guesses, prompts never in a log, limits stated, and every change to the computer with its undo.
-- `reference.md`: every field of the JSON and every method. The field tables are written by `scripts/plugin-docs.mjs` from the schema, so each field has its description there, and `lint` fails when the page is out of date. Today the descriptions are comments in `core/contract/`, which a script can't read, so they move into the schema.
+- `reference.md`: every field of the JSON and every method. The field tables are written by `scripts/plugin-reference.mjs` from the schema, as part of `npm run docs:plugins`, so each field has its description there, and `lint` fails when the page is out of date. Today the descriptions are comments in `core/contract/`, which a script can't read, so they move into the schema.
 - `examples/plugin-template/`: both files, an `index.ts`, one fixture and its test, for an invented agent. `scripts/plugin-docs.mjs` takes a folder's name, so `lint` runs it on `examples/` too. It passes the same checks as a real plugin but isn't built into the app.
 - CLAUDE.md's "Adding a plugin" keeps the short version and points to the guide.
 
