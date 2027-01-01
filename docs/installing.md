@@ -26,6 +26,16 @@ Never turn Gatekeeper, the protection itself, off for Operator. It isn't needed.
 
 A new version is a new download, so macOS asks again.
 
+## Checking where a download was built
+
+You don't have to do this. Each release has a signed record of the file, which shows that it was built on GitHub from this repository's code, and not changed since. To check yours, with [GitHub's command-line tool](https://cli.github.com) signed in:
+
+```
+gh attestation verify ~/Downloads/Operator-Mac-0.1.0-arm64.dmg --repo abuxton/operator --signer-workflow abuxton/operator/.github/workflows/release.yml
+```
+
+This says where the file came from. It isn't Apple's check, so macOS still asks. The test installers from CI have no such record.
+
 ## Removing it
 
 Quit Operator, and move it from Applications to the Bin.
