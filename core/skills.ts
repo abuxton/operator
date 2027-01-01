@@ -26,7 +26,8 @@ export interface Skill extends Omit<SkillDef, 'refId' | 'files'> {
   places: string[]
   files: number
   review: ReviewState
-  facts: number
+  /** How many things are worth reading. Null when its files couldn't be read, which isn't the same as none. */
+  facts: number | null
 }
 
 /** What is known about an agent's skills. `unknown` is a plugin that doesn't say. */

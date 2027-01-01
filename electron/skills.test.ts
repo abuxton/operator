@@ -112,6 +112,17 @@ it('counts what is worth reading, and reads a skill\'s files again only when the
   expect((await skills.list()).skills.map(({ facts }) => facts)).toEqual([1, 1])
 })
 
+it("says so when a skill's files can't be read, which isn't the same as finding nothing", async () => {
+  put('own/a')
+  sources.acme = [{ dir: at('own'), scope: 'user' }]
+  const skills = create()
+  const answer = skills.callAgent.getMockImplementation()!
+  skills.callAgent.mockImplementation(async (id, method, args) => { if (method === 'readSkillFile') throw new Error('no'); return answer(id, method, args) })
+  expect((await skills.list()).skills).toMatchObject([{ facts: null }])
+  skills.callAgent.mockImplementation(answer)
+  expect((await skills.list()).skills).toMatchObject([{ facts: 0 }])
+})
+
 it('opens a skill, and remembers a review until the skill changes', async () => {
   put('own/a', '!`date`')
   sources.acme = [{ dir: at('own'), scope: 'user' }]

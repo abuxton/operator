@@ -49,6 +49,7 @@ const agentContribution = z.object({
   glyphs: z.string().refine((text) => [...text].length >= 4 && [...text].length <= 16, 'use 4 to 16 characters').optional().describe('4 to 16 characters that its rain favours.'),
   requires: requires.describe('What all its platforms need.'),
   noSkills: z.literal(true).optional().describe('Set it when the agent has no skills at all, and you have checked. Without this and without `listSkills`, Operator says that it doesn\'t know where they are.'),
+  skillsId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, 'use the name that npx skills has for it').optional().describe('The agent\'s name in `npx skills`, which installs skills for it: what `npx skills add --agent` takes. Use `universal` for an agent that reads `.agents/skills` and that the tool doesn\'t know. Without it, Operator can\'t install skills for the agent.'),
 }).meta({ id: 'Agent' })
 
 const platformContribution = z.object({
@@ -91,6 +92,7 @@ export const pluginManifest = z.object({
       ctx.addIssue({ code: 'custom', path: ['contributes', index, field], message })
     if (seen.has(item.id)) wrong('id', `"${item.id}" is used twice`)
     seen.add(item.id)
+    if (item.kind === 'agent' && item.noSkills && item.skillsId) wrong('skillsId', 'an agent without skills can\'t have one')
     if (item.kind === 'platform' && item.id.split('/')[0] !== item.agent) wrong('agent', `"${item.id}" belongs to another agent`)
   })
   if (!manifest.main && manifest.contributes.some((item) => item.kind === 'platform')) {

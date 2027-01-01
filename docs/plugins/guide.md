@@ -195,6 +195,7 @@ agents: {
 
 `projectFolders` gives a project's folder and those above it, up to its repository. If the agent looks only in the folder itself, leave it out. `pluginSkills` finds those in the agent's own plugins. List only what the agent would load: not a plugin that is switched off, and nothing that is only on offer.
 
+- **Operator can install skills for it.** Look for the agent in the [list of `npx skills`](https://github.com/vercel-labs/skills/blob/main/docs/agents.md), and give its name as `"skillsId"` in the manifest. If it isn't there but reads `.agents/skills`, use `universal`. Otherwise leave it out. That is all it takes: Operator runs the tool.
 - **It has no skills.** Check its documentation, then give the agent `"noSkills": true` in the manifest.
 - **You can't find out where they are.** Leave both out. Operator then says that it doesn't know.
 - **Only one of its clients loads them.** Leave them out, and say so in that platform's `limits`.

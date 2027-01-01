@@ -27,6 +27,7 @@ export const ACCESSIBLE = ['system', 'on', 'off'] as const
 export type Accessible = (typeof ACCESSIBLE)[number]
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+const programPath = z.string().max(1000).regex(/^$|^\/|^[A-Za-z]:[\\/]/).describe('the whole path of a program, or ""')
 const between = ({ min, max }: { min: number; max: number }) => z.number().min(min).max(max)
 
 /** Everything a person can set, apart from plugins. */
@@ -57,6 +58,7 @@ export interface Config {
   startAgent: string
   autoTags: AutoTagRule[]
   checkForUpdates: boolean
+  npxPath: string
 }
 
 /**
@@ -90,6 +92,7 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   startAgent: { schema: z.string(), default: 'all', about: 'The agent that SESSIONS, TOKENS and ACTIVITY show first, by its id, or "all". An id that is not on this computer counts as "all".' },
   autoTags: { schema: z.array(autoTagRule), default: [], about: 'Tags that sessions get from the folder they ran in, or any folder above it. Your own tags stay as they are.' },
   checkForUpdates: { schema: z.boolean(), default: true, about: 'Whether to ask GitHub once a day if there is a new version of Operator.' },
+  npxPath: { schema: programPath, default: '', about: 'Where `npx` is, which installs skills. Empty means that Operator looks for it. It comes with Node.js.' },
 }
 
 const NAMES = Object.keys(CONFIG) as (keyof Config)[]

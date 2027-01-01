@@ -32,6 +32,7 @@ const keyOf = ({ agent, def }: Listed) => `${agent}/${def.refId}`
 /** Every agent's skills, by the places they work in, and what is worth reading in them. */
 export function createSkills({ manifests, host, sessions, store, home }: Options) {
   let listed = new Map<string, Listed>()
+  let placeDirs = new Map<string, string>()
   /** What was found in each folder's files, for as long as they are the same. */
   const reviewed = new Map<string, { hash: string; facts: SkillFact[] }>()
 
@@ -138,15 +139,26 @@ export function createSkills({ manifests, host, sessions, store, home }: Options
       const skills: Skill[] = []
       for (const skill of all) {
         const { refId, files, ...def } = skill.def
-        const facts = await factsOf(skill).catch(() => [])
-        skills.push({ ...def, key: `${skill.agent}/${refId}`, agent: skill.agent, files: files.length, places: await placesOf(skill.def), review: store.stateOf(def), facts: facts.length + sameName(skill).length })
+        const facts = await factsOf(skill).catch(() => null)
+        skills.push({ ...def, key: `${skill.agent}/${refId}`, agent: skill.agent, files: files.length, places: await placesOf(skill.def), review: store.stateOf(def), facts: facts && facts.length + sameName(skill).length })
       }
+      placeDirs = new Map([...found.values()].map(({ id, dir }) => [id, dir]))
       for (const folderId of reviewed.keys()) if (!all.some(({ def }) => def.folderId === folderId)) reviewed.delete(folderId)
       return {
         places: [{ id: GLOBAL, name: 'GLOBAL', sessions: 0, added: false }, ...[...found.values()].map(({ id, name, dir, sessions: ran, added }) => ({ id, name, dir, sessions: ran, added }))],
         agents: asked.map(({ agent }) => agent),
         skills,
       }
+    },
+
+    /** The skill that a key stands for, as its plugin listed it last. */
+    defOf: (key: string): SkillDef => find(key).def,
+    /** The folder of a place. Undefined for `global`. */
+    dirOf(placeId: string): string | undefined {
+      if (placeId === GLOBAL) return undefined
+      const dir = placeDirs.get(placeId)
+      if (!dir) throw new Error('This project is no longer there')
+      return dir
     },
 
     /** Its files as they are now, and what is worth reading in them. */

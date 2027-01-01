@@ -18,6 +18,7 @@ import { ConfigFile } from './ConfigFile'
 import { KeptNotes } from './KeptNotes'
 import { KeptNumbers } from './KeptNumbers'
 import { MenuBar } from './MenuBar'
+import { Programs } from './Programs'
 import styles from './Settings.module.css'
 import { useConfigFile } from './useConfigFile'
 
@@ -174,6 +175,8 @@ export default function Settings() {
       <KeptNotes agents={agents} act={act} />
 
       <KeptNumbers act={act} />
+
+      <Programs npxPath={settings.npxPath} locked={locked} onChange={save} />
 
       <ConfigFile status={file} act={act} />
 

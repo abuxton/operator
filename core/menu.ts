@@ -12,7 +12,7 @@ export const SETTINGS_SECTIONS = {
   accessibility: 'Accessibility',
   colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display',
   'menu-bar': 'Menu bar', keyboard: 'Keyboard', 'folder-tags': 'Tags by folder', 'kept-notes': 'Your notes and tags',
-  'kept-numbers': 'Daily numbers', 'config-file': 'Config file', about: 'About',
+  'kept-numbers': 'Daily numbers', programs: 'Programs', 'config-file': 'Config file', about: 'About',
 } as const
 export type SettingsSection = keyof typeof SETTINGS_SECTIONS
 
