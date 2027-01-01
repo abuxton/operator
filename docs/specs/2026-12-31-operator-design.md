@@ -340,7 +340,7 @@ Operator doesn't call `npx skills` or an agent's own installer **[call]**: that 
 
 ### 4.10 Which agents, and what happens with the others
 
-v1 covers Claude CLI, Claude desktop, Copilot CLI, Ollama and Apple's on-device model **[adam]**. Claude cloud is left out of the first version **[adam]**. adam uses Apple's model through apfel, so that is what the plugin watches **[adam]**.
+v1 covers Claude CLI, Claude desktop, Copilot CLI, Ollama and Apple's on-device model **[adam]**. Claude cloud is left out of the first version **[adam]**. adam uses Apple's model through apfel, so that is what the plugin watches **[adam]**. adam works in a terminal wherever possible, apart from VS Code and Claude desktop **[adam]**, so for Ollama and apfel v1 covers chats in a terminal only **[call]**.
 
 People should know which agents they can and can't use, and get help when they try one that won't work **[adam]**. How it works is **[call]**:
 
@@ -349,9 +349,9 @@ People should know which agents they can and can't use, and get help when they t
 | Claude CLI | Works in v1 | |
 | Claude desktop | Limited, v1 | macOS only. It adds names and labels to sessions the CLI platform finds |
 | Copilot CLI | Works in v1 | |
-| Ollama app | Limited, v1 | No tokens or context use: the app doesn't record them |
+| Ollama app | Planned, after v1 | No tokens or context use: the app doesn't record them |
 | `ollama run` | Limited, v1 | Seen only while it runs and Operator is open. Ollama keeps no record of these chats |
-| apfel server | Limited, v1 | Requests and rough token counts. No prompts, and no way to tell which app asked |
+| apfel server | Planned, after v1 | Requests and rough token counts. No prompts, and no way to tell which app asked |
 | `apfel --chat` | Limited, v1 | Seen only while it runs. apfel saves no chats |
 | One-off `apfel` prompts | Can't | They leave no record |
 | Claude cloud | Planned | Needs an official way to list your own sessions (section 8) |

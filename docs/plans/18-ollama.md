@@ -1,39 +1,70 @@
-# 18: Ollama plugin
+# 18: Ollama in a terminal
 
 **Needs:** 04, 20. **Spec:** sections 4.4, 4.5, 4.10.
 
 ## Outcome
 
-Chats in the Ollama app appear as sessions with their folder, model, prompts and tools. An `ollama run` in a terminal shows as running while it runs.
+While a chat with `ollama run` is open in a terminal, it falls in the rain and is listed under SESSIONS, with its model, its folder and how long it has been open. Once closed, it stays in the list as ended.
 
 ## Approach
 
-Reviewed on 2027-01-01: **on hold**. The plan's main part, 18.1, reads the Ollama app's chats, and the one computer we have to try it on has no Ollama app, only Ollama in a terminal. We would be building it blind, for data adam doesn't have. What is left depends on how Ollama is used there:
+Rewritten on 2027-01-01. adam runs agents in a terminal wherever possible, with VS Code and Claude desktop as the exceptions **[adam]**. The first plan was mostly about the Ollama app, which isn't on the Mac we test on. So the terminal comes first, and the app moves to after the first version.
 
-- **With a coding agent**, as `ollama launch claude` does: those sessions already show under that agent. Nothing to build.
-- **By other programs, through its server:** its log may have a line for each request, as apfel's does. Nobody has looked yet. If it does, a new job like 19.1 fits better than 18.1 or 18.2.
-- **Chats with `ollama run`:** 18.2, which shows a model's name, and only while Operator is open. Little to see for the work.
-- **In the app, later on:** 18.1 as written. `node:sqlite` works in Electron 45.8.3, though a packaged build is still to be checked. Ollama changes its tables often, so look at a real database first.
-
-Until then the support list keeps both entries. They should say NOT YET, not PLANNED, if adam drops this from the first version.
-
-What Ollama records was read from its source and docs on 2026-12-31:
+What Ollama leaves behind, from its source and docs:
 
 | Where | What is there | What isn't |
 |---|---|---|
 | The app's SQLite database, in `~/Library/Application Support/Ollama` on macOS and `%LOCALAPPDATA%\Ollama` on Windows | Chats with title, folder and times. Messages with model and times. Tool calls | Tokens, context use, cost |
-| `~/.ollama/history` | The last prompts typed into `ollama run` | Times, replies, or which chat each belongs to |
+| `~/.ollama/history` | The last prompts typed into `ollama run` | Times, models, replies, or which chat each belongs to. It keeps the last 100 |
 | `GET /api/ps` on `127.0.0.1:11434` | Models loaded now, and when each unloads | Who is using them |
+| The server's log, `~/.ollama/logs/server.log` for the app's own server | By its docs, where to look when something fails. Probably a line for each request | Not checked: which model, which program asked, tokens |
+| The running process | That `ollama run <model>` is open, since when, and in which folder | What is said |
 
-So the app is a full platform, and the terminal is a limited one that only sees running processes. One app chat is one session.
+So a terminal chat can be seen while it is open and not read afterwards. That is thin but true, and it is what the home screen is for: what is running now. It is small enough for the first version, as the last agent work in it.
 
-`ollama launch claude` starts Claude Code with an Ollama model. Those sessions already appear under Claude, and stay there.
+`ollama launch claude` starts Claude Code with an Ollama model. Those sessions already appear under Claude, and stay there. What it starts for other agents shows when those agents have a plugin.
 
 ## Out of scope
 
-Reading the prompt history file: its lines can't be tied to a session. Tokens, until Ollama records them. Archiving or deleting chats: the database belongs to the app. Linux app data: there is no Linux app.
+Prompts and replies. The prompt history file: its lines have no time and can't be tied to a chat. One-off prompts, `ollama run <model> "…"`. Requests from other programs, until someone has read the server's log and found it useful. Windows, for now.
 
-## Job 18.1: `ollama/desktop`
+## Task 18.0: Look at a real terminal first (person, with Claude)
+
+On a Mac, open `ollama run` with a model, and the bare `ollama` command. Note how each looks in `ps`, and whether `lsof` gives the folder. Write down the form, never the contents. If bare `ollama` opens a chat too, 18.2 has to know it.
+
+## Job 18.2: `ollama/cli`
+
+**Needs:** 18.0. **Files:** `core/process-watch.ts` and test, `plugins/ollama/{operator.plugin.json,index.ts,cli.ts}` and test, `plugins/support.json`, `docs/supported-agents.md`
+
+**Build**
+- `core/process-watch.ts` knows no agent. Ticket 19 uses it too.
+  - `parseProcesses(output: string): { pid: number; startedAt: string; terminal: boolean; command: string }[]`, from `ps` for the person's own processes.
+  - `trackProcesses(previous, now)` keeps a process that has gone as `ended`, with the time it was last seen.
+  - `folderOf(pid)`, from `lsof`, asked once for each process. No answer means no folder.
+- Agent `ollama`, sigil `O`. Platform `ollama/cli`, surface `cli`, macOS and Linux. It has no network access.
+- Match `ollama run <model>` in a terminal, with options but no prompt. Keep only the model's name: the rest of a command line can hold a prompt, so it is dropped before anything is stored or logged.
+- `nativeId` is `run-<pid>-<start time>`. The title is the model's name, `kind` is `chat`, `badges` is `['CLI']`, `models` has the model, and `contextMissing` is `not-recorded`. There is no `continueCommand`: a closed chat can't be picked up again.
+- `running` while the process is there. Operator can't tell a working chat from a waiting one, and `limits` says so.
+- Ended chats are kept in the plugin's `dataDir` for 30 days.
+- `limits`: "Seen only while Operator's window is open." (Scans stop while it is hidden.) "Ollama records no prompts or tokens for these chats."
+
+**Tests**
+- The contract test kit passes.
+- `parseProcesses` handles paths with spaces. `ollama serve`, `ollama pull` and another program with "ollama" in its path aren't sessions.
+- A prompt in the arguments never reaches the record, the stored file or the log.
+- A reused pid with a new start time is a new session.
+- Operator closed and opened again during a chat finds the same session.
+- `ps` or `lsof` failing keeps the last sessions, marked stale, and starts no second copy.
+
+**Done when:** tests pass, and a real `ollama run` appears within 10 seconds and shows as ended after it closes.
+
+## Task 18.3: Try it (person)
+
+Use `ollama run` for a day with Operator open. Is a model's name and folder worth a stream?
+
+## Job 18.1: `ollama/desktop` (after the first version)
+
+Only once someone who uses the Ollama app can try it. Look at a real database before writing code: Ollama changes its tables often. `node:sqlite` works in Electron 45.8.3; a packaged build is still to be checked.
 
 **Files:** `plugins/ollama/{operator.plugin.json,index.ts,desktop.ts,db.ts}` and tests, `plugins/ollama/fixtures/make-db.ts`
 
@@ -59,25 +90,3 @@ Reading the prompt history file: its lines can't be tied to a session. Tokens, u
 - With `port` set to 11500, only 11500 is asked. With `0`, `70000`, `abc` or `example.com:80`, nothing is asked, and chats still show.
 
 **Done when:** tests pass, and only `plugins/ollama/`, `plugins/support.json`, `docs/supported-agents.md` and the empty folder in `e2e/app.ts` have changed.
-
-## Job 18.2: `ollama/cli`
-
-**Needs:** 18.1. **Files:** `plugins/ollama/cli.ts` and test, `core/process-watch.ts` and test
-
-**Build**
-- `core/process-watch.ts`: `parseProcesses(output: string): { pid: number; startedAt: string; command: string }[]`, and `trackProcesses(previous, now)`, which keeps a process that has gone as `ended`. It knows no agent. Ticket 19 uses it too.
-- Each scan runs `ps` for the person's own processes. Match an interactive `ollama run <model>`. Keep only the model's name: the rest of a command line can hold a prompt.
-- A session's `nativeId` is `run-<pid>-<start time>`. Its title is the model's name. Ended ones are kept in the plugin's `dataDir` for 30 days.
-- The support list says: seen only while Operator is open, and without prompts or tokens.
-- macOS and Linux only.
-
-**Tests**
-- `parseProcesses` handles paths with spaces, and `ollama serve` is not a session.
-- A prompt in the arguments never reaches the record or the log.
-- A reused pid with a new start time is a new session.
-
-**Done when:** tests pass, and a real `ollama run` appears within 10 seconds and shows as ended after it closes.
-
-## Task 18.3: Try it on your own chats (person)
-
-Compare Operator with the Ollama app. Is every chat there? Are the folders right?
