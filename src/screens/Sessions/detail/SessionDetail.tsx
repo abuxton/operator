@@ -97,9 +97,9 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
         </Section>
       )}
 
-      {!loaded && <p className={styles.dim}>Reading the session…</p>}
+      {session.can.detail && !loaded && <p className={styles.dim}>Reading the session…</p>}
       {loaded?.error && <p role="alert" className={styles.problem}>ERROR: {loaded.error}</p>}
-      {loaded && !loaded.error && !detail && <p role="status" className={styles.problem}>This session is no longer on disk.</p>}
+      {(gone || (session.can.detail && loaded && !loaded.error && !detail)) && <p role="status" className={styles.problem}>This session is no longer on disk.</p>}
       {detail && <FromDetail detail={detail} session={session} />}
     </aside>
   )
