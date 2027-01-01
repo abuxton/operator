@@ -50,7 +50,7 @@ Decided on 2026-12-31: **ad-hoc**, which needs no registered Apple developer acc
 
 **Build**
 - [How a release is cut](../releasing.md) says what happens, in which order and who does it. Build the workflow it describes, and correct that page where reality differs.
-- README for someone who has never seen the project: what it is, which agents it can watch, install steps with Open Anyway, and what it reads, keeps and sends. Screenshots are made with demo data only, never with real sessions. Its "Status" paragraph is out of date today.
+- README for someone who has never seen the project: what it is, which agents it can watch, install steps with Open Anyway, and what it reads, keeps and sends. Following spec section 5.10, the steps say why macOS warns, that Open Anyway is for this app only, and how to remove Operator and everything it keeps. Screenshots are made with demo data only, never with real sessions. Its "Status" paragraph is out of date today.
 - Release notes say what is limited and what hasn't been tried.
 
 **Checks**

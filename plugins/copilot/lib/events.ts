@@ -3,9 +3,10 @@
 // Copilot writes what happens in a session to session-state/<id>/events.jsonl. The current format is
 // described by schemas/session-events.schema.json inside the @github/copilot-<platform> package
 // (read at 1.0.129), but older sessions differ, so every field is checked before use.
-import type { SessionDetail } from '../../../core/contract'
+import type { SessionDetail, SessionRecord, SessionUsage } from '../../../core/contract'
 import { forEachLine, type ForEachLine } from './files'
 
+type ModelUsage = SessionUsage['byModel'][number]
 type Prompt = SessionDetail['userMessages'][number]
 type Subagent = NonNullable<SessionDetail['subagents']>[number]
 interface Uses { count: number; lastAt?: string }
@@ -42,6 +43,10 @@ export interface ParsedEvents {
   shutdown?: { timestamp: string; tokens: number; model?: string }
   /** Tokens taken by the instructions and the tools, before anything was said. */
   baseline?: number
+  /** Tokens of every request, a subagent's too. Undefined when Copilot wrote none down. */
+  usage?: SessionUsage
+  /** The same per local day. Input includes what was read from and written to the cache. */
+  daily?: SessionRecord['daily']
   files: string[]
   activity: { tools: Uses; files: Uses; skills: (Uses & { name: string })[] }
   subagents: (Subagent & { running: boolean; lastAt?: string })[]
@@ -68,6 +73,11 @@ const isoTime = (value: unknown): string | undefined => {
   return Number.isNaN(time) ? undefined : new Date(time).toISOString()
 }
 
+function localDay(iso: string): string {
+  const date = new Date(iso)
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+}
+
 /** The overview of a compaction's summary, or its start, in one short paragraph. */
 function extractOverview(summary?: string): string | undefined {
   if (!summary) return undefined
@@ -90,6 +100,10 @@ export async function parseEvents(file: string, readLines: ForEachLine = forEach
   const subagents = new Map<string, ParsedEvents['subagents'][number]>()
   /** What each task tool call was asked to do. */
   const tasks = new Map<string, string>()
+  const usedBy = new Map<string, ModelUsage>()
+  const days = new Map<string, { inputTokens: number; outputTokens: number }>()
+  /** The requests counted so far, by Copilot's own numbering. */
+  const counted = new Set<string>()
   let unanswered: Prompt[] = []
   let compactionStarted: string | undefined
   let limit: number | undefined
@@ -105,6 +119,29 @@ export async function parseEvents(file: string, readLines: ForEachLine = forEach
     if (!text(name)) return
     files.add(name as string)
     parsed.activity.files.lastAt = at ?? parsed.activity.files.lastAt
+  }
+  const countUsage = (usage: Json, day?: string) => {
+    const { sourceSessionId, sequence } = object(usage.accounting)
+    if (sequence !== undefined) {
+      // A checkpoint can repeat what is in the file already.
+      const request = `${sourceSessionId} ${sequence}`
+      if (counted.has(request)) return
+      counted.add(request)
+    }
+    const [input, output, read, written] = [usage.inputTokens, usage.outputTokens, usage.cacheReadTokens, usage.cacheWriteTokens]
+      .map((tokens) => positive(tokens) ?? 0)
+    if (!input && !output) return
+    const model = text(usage.model) ?? 'unknown'
+    const sum = usedBy.get(model) ?? { model, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 }
+    usedBy.set(model, sum)
+    // Copilot's input includes the cache. The contract wants them apart.
+    sum.inputTokens += Math.max(0, input - read - written)
+    sum.outputTokens += output
+    sum.cacheReadTokens += read
+    sum.cacheCreationTokens += written
+    if (!day) return
+    const before = days.get(day) ?? { inputTokens: 0, outputTokens: 0 }
+    days.set(day, { inputTokens: before.inputTokens + input, outputTokens: before.outputTokens + output })
   }
   const setBaseline = ({ systemTokens, toolDefinitionsTokens }: Json) => {
     if (typeof systemTokens === 'number' && typeof toolDefinitionsTokens === 'number') {
@@ -192,6 +229,8 @@ export async function parseEvents(file: string, readLines: ForEachLine = forEach
       // One request to a model. Its input is the whole context it was sent.
       case 'session.usage_record': {
         const usage = object(data.usage)
+        const used = isoTime(event.occurredAt) ?? at ?? parsed.startedAt
+        countUsage(usage, used && localDay(used))
         const tokens = positive(usage.inputTokens)
         if (!tokens) return
         if (owner) {
@@ -267,6 +306,15 @@ export async function parseEvents(file: string, readLines: ForEachLine = forEach
   parsed.agentTypes = [...agentTypes]
   parsed.models = [...models]
   parsed.files = [...files]
+  if (usedBy.size) {
+    const byModel = [...usedBy.values()].sort((a, b) => b.outputTokens - a.outputTokens)
+    const sum = (part: Exclude<keyof ModelUsage, 'model' | 'costUSD'>) => byModel.reduce((total, model) => total + model[part], 0)
+    parsed.usage = {
+      inputTokens: sum('inputTokens'), outputTokens: sum('outputTokens'), cacheReadTokens: sum('cacheReadTokens'), cacheCreationTokens: sum('cacheCreationTokens'),
+      byModel,
+    }
+    parsed.daily = [...days].map(([date, tokens]) => ({ date, ...tokens })).sort((a, b) => a.date.localeCompare(b.date))
+  }
   parsed.activity.files.count = files.size
   parsed.activity.skills = [...skills].map(([name, uses]) => ({ name, ...uses }))
   parsed.subagents = [...subagents.values()]
