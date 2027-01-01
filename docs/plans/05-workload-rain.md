@@ -164,7 +164,8 @@ adam chose this on 2027-01-01, with the rabbit only for a blocked session. Spec 
 - Each bundled plugin fills in what it knows. Ollama knows where it runs and that a chat is open, and no more.
 - `toGroups` gives every session four streams. Counts of tools, files, subagents and skills stay in the decode panel, and each still opens its part of the session.
 - The setting for letters or icons, with its control in Settings.
-- MARKS, a button above the rain, explains every mark.
+- MARKS, a button above the rain, explains every mark. Ticket 24 moves this into the help panel.
+- The letter at the top has the session's own colour, and each column a slightly different tone, so it can be read without standing out **[adam]**. Only the rabbit is white.
 - Each mark has words for a screen reader, and none relies on colour alone.
 
 **Tests**

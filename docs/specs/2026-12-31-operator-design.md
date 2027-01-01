@@ -490,7 +490,7 @@ Pointing at or focusing any stream decodes that session **[adam]**: each stream 
 | 3 | Its state: working, waiting for the person, ready, or ended | What `status` tells, and no more |
 | 4 | What it is doing, such as reading, editing or running a command | A question mark |
 
-- The marks stay still while the rain falls. Letters are the default, and a setting shows icons instead **[adam]**. Icons are our own drawings, never a company's logo.
+- The marks stay still while the rain falls. Each has its session's own colour, and each column a slightly different tone, so they can be read without standing out **[adam]**. Only the rabbit is white. Letters are the default, and a setting shows icons instead **[adam]**. Icons are our own drawings, never a company's logo.
 - The counts of tools, files, subagents and skills lose their own columns. They are listed when the person points at the session.
 - **The white rabbit [adam]** is one white character, an upside-down R whose legs are the ears. It hops down through the four columns of a session that is blocked until the person answers a question or gives a permission, and only then. A session that has finished its turn shows *ready*. The third mark is the same character, standing still, and with reduced motion that is all there is.
 - Nothing is guessed. A platform that can't tell whether a session waits never gets a rabbit.
@@ -642,6 +642,16 @@ When Operator needs something changed on the person's computer or in their envir
 - A setting that would record what people type is never suggested without saying so plainly.
 
 Ticket 23 builds the page that shows this.
+
+### 5.11 Keyboard and help
+
+`?` or `h` opens a help panel over any screen. The screens have hot keys, and the rain can be steered from the keyboard **[adam]**. The rest is **[call]**, built in ticket 24:
+
+- The panel says what the screen shows, which keys work there and what the marks mean. A button opens it too.
+- `1` to `6` open the screens. In the rain, arrows choose a session and a column, Enter opens it, `r` goes to the next session that waits for the person, and `m` switches the layout.
+- Single keys never act while someone types or holds Cmd, Ctrl or Alt, and a setting turns them off for people whose screen reader or speech control needs those keys.
+- No key deletes, clears or saves anything.
+- One list of keys drives the app, the panel and `docs/keyboard.md`.
 
 ## 6. Failure behaviour
 

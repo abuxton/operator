@@ -84,13 +84,13 @@ interface Requirement {
 
 ## Job 23.2: Show a document safely
 
-**Needs:** 23.1. **Files:** `core/plugin-doc.ts`, `src/screens/Plugins/Document.tsx` and tests, `core/api.ts`, `electron/plugin-setup.ts`, `electron/plugins/`, `package.json`
+**Needs:** 23.1. **Files:** `core/read-document.ts`, `src/screens/Plugins/Document.tsx` and tests, `core/api.ts`, `electron/plugin-setup.ts`, `electron/plugins/`, `package.json`
 
 A document is treated as written by a stranger, because one day it may be (11).
 
 **Build**
 - A new call, `plugins.document(packageId)`, gives the text. The window sends an id, never a path. Only `README.md` in that package's own folder is read, not through a link to another place, and no more than 100 KB.
-- `readDocument(text)` in `core` uses `marked`'s lexer only, and returns a list of our own types: headings, paragraphs, lists, tables, code, bold, italics, inline code and links. Anything else, HTML and pictures included, becomes plain text or is left out. The facts part is left out too: the page shows those live.
+- `readDocument(text)` in `core/read-document.ts`, a file of its own so that the main process doesn't load `marked`, uses `marked`'s lexer only, and returns a list of our own types: headings, paragraphs, lists, tables, code, bold, italics, inline code and links. Anything else, HTML and pictures included, becomes plain text or is left out. The facts part is left out too: the page shows those live.
 - `Document.tsx` draws them with React elements. Nothing uses `dangerouslySetInnerHTML`.
 - A link opens in the browser, `https:` only, through the existing `openExternal`. Its address shows on hover and on keyboard focus. Links to other files, and any other kind, are plain text.
 - The facts part is found by the marks that `core/plugin-doc.ts` already has. `lint` checks bundled documents only, so `readDocument` copes with any text.
