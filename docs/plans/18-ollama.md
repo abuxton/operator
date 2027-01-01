@@ -20,6 +20,8 @@ What Ollama leaves behind, from its source and docs:
 | The server's log, `~/.ollama/logs/server.log` for the app's own server | By its docs, where to look when something fails. Probably a line for each request | Not checked: which model, which program asked, tokens |
 | The running process | That `ollama run <model>` is open, since when, and in which folder | What is said |
 
+Nothing here touches what 09 is building, so it can run beside it.
+
 So a terminal chat can be seen while it is open and not read afterwards. That is thin but true, and it is what the home screen is for: what is running now. It is small enough for the first version, as the last agent work in it.
 
 `ollama launch claude` starts Claude Code with an Ollama model. Those sessions already appear under Claude, and stay there. What it starts for other agents shows when those agents have a plugin.

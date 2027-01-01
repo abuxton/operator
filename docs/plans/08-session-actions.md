@@ -8,9 +8,10 @@ Any session, from any agent, can be tagged, noted, pinned, renamed and shown in 
 
 ## Approach
 
-Reviewed on 2027-01-01 against what is built. Still wanted, and mostly smaller than it looks: `electron/meta-store.ts` already saves tags, notes, pins and names with a queue and leaves damaged files alone, sessions already carry them, search already looks in tags, and both agents already say which folders may be shown. What is missing is the calls and the controls.
+8.1 and 8.2 were built on 2027-01-01, in PR 52. What is left was reviewed the same day:
 
-Showing a folder and deleting a transcript were one job. They are now two, because only one of them can lose work. Build in this order: 8.1, 8.2, 8.3, 8.4, 8.5.
+- **8.3 and 8.4** are still wanted: adam chose both. They change Settings, as 9.4 and 9.5 do, so they come after 09. The warning that stays beside a broken config file (issue #49) is fixed with them.
+- **8.5, archive and delete,** is proposed for after the first release. It is the only thing planned for the first version that can lose someone's work, nobody has seen how the Claude desktop app takes it, and nobody has asked for it. Without it, the first version never changes an agent's files, which is easy to promise and to check.
 
 Tags, notes, pins and names belong to the core and work the same for every agent, with no plugin code. Archive and delete touch an agent's files, so each platform does its own and refuses when a session is running.
 
@@ -97,7 +98,7 @@ adam chose this from gridwatch's settings (2026-12-31).
 
 **Done when:** tests pass, and the agents' own folders are byte-for-byte unchanged.
 
-## Job 8.5: Archive and delete
+## Job 8.5: Archive and delete (proposed for after the first release)
 
 **Needs:** 8.1. **Files:** `plugins/claude/cli.ts`, `plugins/copilot/cli.ts`, `core/api.ts` and tests, `src/screens/Sessions/`
 
