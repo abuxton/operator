@@ -67,7 +67,7 @@ Private repositories. Updating installed skills. Installing whole plugins. Searc
 - The final button says exactly what will happen: "INSTALL FOR CLAUDE, GLOBALLY". Agent names come from manifests.
 - If there are `runs-on-load`, `hooks`, `allowed-tools` or `script` facts, the button stays off until the person has ticked "I've read what this skill can run".
 - Installing marks that version REVIEWED. The detail view shows source, commit and date, linking to that commit.
-- REMOVE uses the capsules confirmation and names the folder. For a project skill it adds: "This project's repository may track this folder."
+- REMOVE uses the confirmation dialog and names the folder. For a project skill it adds: "This project's repository may track this folder."
 
 **Tests**
 - Playwright, from a local folder to `demo`: install, see it in GLOBAL as REVIEWED, remove, and it's gone.

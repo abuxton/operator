@@ -1,0 +1,25 @@
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body, #root { height: 100%; }
+:root { scrollbar-color: var(--op-border) transparent; scrollbar-width: thin; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--op-bg);
+  color: var(--op-text);
+  font: calc(15px * var(--op-text-scale))/1.5 var(--op-font);
+}
+h1, h2, p { margin: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+/* Accessible mode makes it thicker. */
+:focus-visible { outline: var(--op-focus, 2px) solid var(--op-accent-text); outline-offset: 2px; }
+input { font: inherit; }
+pre { font-family: var(--op-font); }
+
+:root[data-scanlines='on'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.22)) 0 1px, transparent 1px 3px);
+}

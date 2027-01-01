@@ -10,7 +10,7 @@ Operator is a fun desktop app for monitoring agent workload **[adam]**. It shows
 
 It keeps what worked in gridwatch and changes two things **[adam]**:
 
-1. **Theme.** The look is The Matrix, leaning hard into its 2000-era aesthetic. Each screen loads as tumbling characters, and there are ASCII renders throughout.
+1. **Theme.** adam asked for a Matrix theme that leans hard into the 2000-era aesthetic. Operator does that with its own designs: falling code on an old terminal, with art from telephone switchboards. Each screen loads as tumbling characters, and there are ASCII renders throughout.
 2. **Plugins.** Each agent is a plugin. Each platform an agent runs on (CLI, desktop, cloud) can be a plugin.
 
 ### Why plugins
@@ -37,14 +37,14 @@ adam: "We also don't need everything gridwatch does." This split is a proposal *
 | Sessions list, detail, search and filters | MCP servers and agent definitions, as one read-only screen | Light-cycle race |
 | Live status, tokens, context use, compactions, cost | Insights (AI feedback on prompts) | Editing skill files, exporting skills |
 | Subagents and files changed | Transfer between sessions | Skills graph and orchestrator builder |
-| Activity heatmap | Auto-tag rules by folder | LSP servers |
-| Tags, notes, pins, rename | Recorded desktop messages and the `gridwatch-claude` command | Switching MCP servers and skills on or off |
-| Archive, delete, show in folder | Importing gridwatch's tags and notes | Starting MCP servers to list their tools |
+| Activity heatmap | | LSP servers |
+| Tags, notes, pins, rename, auto-tag rules by folder **[adam]** | Recorded desktop messages and the `gridwatch-claude` command | Switching MCP servers and skills on or off |
+| Show in folder | Archive and delete sessions **[adam]**. Importing gridwatch's tags and notes | Starting MCP servers to list their tools |
 | UI scale, density, update check | | Trusted-folder management, rewind snapshots |
 
 ### Non-goals
 
-- Starting, stopping or steering agents. Operator observes. The only changes it makes to an agent's files are archiving and deleting sessions, and, after v1, installing and removing skills.
+- Starting, stopping or steering agents. Operator observes. The first version never changes an agent's files. Later, the only changes are archiving and deleting sessions, and installing and removing skills.
 - Sync between machines, accounts, or an Operator server.
 
 ### Anti-goals
@@ -79,13 +79,13 @@ Three additions **[call]**:
 
 - `zod`, because data from plugins has to be checked at runtime, and the TypeScript types can be derived from the same schemas.
 - `@playwright/test` (development only), to smoke-test the real Electron window.
-- An OFL-licensed font covering half-width katakana (U+FF66 to U+FF9F), bundled locally, because JetBrains Mono has none.
+- Two sets of rain characters, chosen in Settings **[adam]**. **Katakana**, the default, is ordinary half-width katakana (U+FF66 to U+FF9F) and digits from DotGothic16, an OFL-licensed font bundled locally. **Switchboard** is our own drawn set: jacks, cords and switches, with digits and code punctuation. No lettering is taken from the film.
 
 ### Licence
 
 gridwatch is MIT, © 2026 Faesel Saeed. Ported code must keep that notice, so the repo carries `THIRD_PARTY_NOTICES.md` with the full MIT text, and each ported file starts with `// Ported from gridwatch (MIT, © 2026 Faesel Saeed).` Operator itself is assumed to be MIT **[call]**.
 
-All artwork and copy is original. The repo contains no film stills, logos, quotes, sound or fonts from the film.
+All artwork and copy is original. The repo contains no film stills, logos, quotes, sound or fonts from the film, and doesn't redraw its code, props, characters or scenes.
 
 ## 4. Architecture
 
@@ -116,7 +116,7 @@ Imports go one way: `src`, `electron`, `plugin-host` and `plugins` may import `c
 
 ### 4.2 Words
 
-- **Package:** a folder with an `operator.plugin.json` manifest and one entry file. It runs in one process.
+- **Package:** a folder with an `operator.plugin.json` manifest, a `README.md` (4.11) and one entry file. It runs in one process.
 - **Agent plugin:** says who the agent is (name, sigil, colour, glyphs) and, if the agent has skills, finds and places them.
 - **Platform plugin:** finds one agent's sessions on one surface. It names its agent.
 - A package contributes one or more plugins. Each can be switched on or off by itself. A platform may belong to an agent from another package, so someone can add `claude/cloud` without touching the Claude package.
@@ -131,7 +131,7 @@ interface PluginManifest {
   contract: 1
   main?: string                   // relative path inside the package; not needed if it only names an agent
   contributes: (AgentContribution | PlatformContribution)[]   // at least one
-  access: { reads: string[]; writes: string[]; network: string[] }  // shown to the person
+  access: { reads: string[]; writes: string[]; network: string[]; env?: { name: string; use: string }[] }  // shown to the person
 }
 interface AgentContribution {
   kind: 'agent'
@@ -139,6 +139,7 @@ interface AgentContribution {
   name: string
   sigil: string                   // one printable character, unique among enabled agents
   glyphs?: string                 // 4 to 16 characters this agent's streams favour
+  requires?: Requirement[]        // for all its platforms
 }
 interface PlatformContribution {
   kind: 'platform'
@@ -148,6 +149,7 @@ interface PlatformContribution {
   name: string
   os?: ('darwin' | 'win32' | 'linux')[]   // absent means all
   settings?: SettingField[]
+  requires?: Requirement[]        // for this platform (4.11)
 }
 interface SettingField {
   key: string
@@ -156,7 +158,20 @@ interface SettingField {
   type: 'text' | 'folder' | 'toggle'
   default?: string | boolean
 }
+interface Requirement {
+  kind: 'install' | 'environment' | 'system'
+  title: string
+  why: string
+  how: string
+  command?: string                // one line, only ever copied
+  link?: string                   // https only
+  undo: string                    // says so if there is no way back
+  undoCommand?: string
+  optional?: true
+}
 ```
+
+Beside it, each plugin has a `README.md` with fixed headings (`core/plugin-doc.ts`). The facts in it are written from the manifest. Every plugin in this repository has both files, and `requires` on each platform, even if it is empty: `lint` fails otherwise. The host accepts a manifest without the new fields.
 
 `access` is a declaration, not a sandbox. Utility processes have the person's full file and network access. The UI says so for external packages.
 
@@ -170,6 +185,7 @@ interface PluginContext {
   dataDir: string                 // private, writable, one per package
   settings(platformId: string): Record<string, string | boolean>
   log(level: 'info' | 'warn' | 'error', message: string): void
+  unreadable(platformId: string, count: number): void  // sessions the latest scan had to skip
 }
 interface PluginRuntime {
   agents?: Record<string, AgentRuntime>
@@ -177,7 +193,9 @@ interface PluginRuntime {
   dispose?(): Promise<void>
 }
 interface PlatformRuntime {
-  detect(): Promise<{ available: boolean; reason?: string }>
+  // problem: 'not-installed' | 'no-data' | 'needs-setup' | 'unreadable'
+  // available with a reason: it works, but what it reads is off right now
+  detect(): Promise<{ available: boolean; reason?: string; problem?: PlatformProblem }>
   scan?(): Promise<SessionRecord[]>
   annotate?(nativeIds: string[]): Promise<Record<string, SessionAnnotation>>
   detail?(nativeId: string): Promise<SessionDetail | null>
@@ -197,6 +215,8 @@ type ActionResult = { ok: true } | { ok: false; error: string }
 
 **Capabilities are the methods present.** The host reports which optional methods exist and the UI shows a control only when its method does. There is no separate list to keep in step, and no `if (agent === …)`.
 
+**OFFLINE.** A platform that is available and still gives a `reason`, such as a server that isn't running while its earlier days show, is OFFLINE in PLUGINS, with that reason. It keeps its sessions. The host asks `detect` again after each scan, so this changes by itself.
+
 `settings()` returns the values at start-up. Saving a platform's settings restarts its package.
 
 A platform must have `scan` or `annotate`. `scan` is for a platform that owns sessions. `annotate` is for one that knows more about sessions another platform found: Claude desktop starts sessions whose transcripts live in the CLI's folder.
@@ -215,7 +235,7 @@ interface SessionRecord {
   createdAt: string               // ISO 8601
   updatedAt: string
   status: 'running' | 'idle' | 'ended' | 'unknown'
-  kind: 'coding' | 'research' | 'review'
+  kind: 'coding' | 'research' | 'review' | 'chat'  // chat: work with a model that isn't coding
   lastPrompt?: string
   promptCount: number
   toolsUsed: string[]
@@ -225,9 +245,11 @@ interface SessionRecord {
   context?: { peak: number; initial?: number; window?: number; estimated: boolean }
   contextMissing?: 'pruned' | 'not-recorded'
   usage?: SessionUsage            // gridwatch's SessionCost shape; cumulative for the session
-  daily?: { date: string; inputTokens: number; outputTokens: number }[]  // local days, 'YYYY-MM-DD'
+  // Local days, 'YYYY-MM-DD'. The second form is for agents that record only a rough total.
+  daily?: ({ date: string; inputTokens: number; outputTokens: number } | { date: string; totalTokens: number; estimated: true })[]
   threads?: ThreadRecord[]        // what is going on inside it (section 5.2)
   badges?: string[]               // short, upper case, at most 12 characters each
+  continueCommand?: string        // one line to type in a terminal to carry on with it
 }
 interface ThreadRecord {
   id: string                      // unique within the session
@@ -249,7 +271,15 @@ The core turns records into sessions:
 - **Annotations** fill a missing title, add badges and add the platform. They never overwrite.
 - **Title shown:** the person's rename, then the record's title, then the annotation's title, then the first line of `lastPrompt`, then `UNTITLED`.
 
+Agents delete old sessions: Claude Code does after 30 days by default. So Operator keeps each session's daily numbers, without titles or prompts, in its own data folder **[call]** (job 9.5).
+
 The core owns tags, notes, pins and renames for every agent, in `<userData>/meta/<agent>/<nativeId>.json`. Agents' own files are never edited to store them. This removes gridwatch's two metadata paths.
+
+**Tags** show the agent and where a session ran **[adam]**. The UI adds the agent's name. The plugin says where, as badges: CLI, DESKTOP, VS CODE, SDK or CLOUD. It names only what it knows.
+
+**Continuing a session** **[adam]**: `continueCommand` is shown whole, to copy. Operator never runs it. The plugin quotes any folder name in it, and gives no command when the name can't be pasted safely.
+
+For the marks (section 5.2), a record gains optional fields for where the session runs, whether it waits for the person, and what it is doing. Job 5.8 settles their form. Like everything here, they are left out when the plugin doesn't know.
 
 `status` is `running` only when there is evidence, such as a live process id. A platform that can't tell says `unknown`; the UI doesn't guess.
 
@@ -276,6 +306,8 @@ New: the renderer refers to things only by session key or `refId`. It never send
 Chromium's spell checker is off, because it downloads dictionaries. Every window shares that session, the walls included.
 
 Operator makes no network requests except the update check, fetching a skill the person asked to review, and whatever a plugin declares in `access.network`.
+
+Today each plugin process inherits the app's whole environment, so it could read any key in it. Before secrets or outside plugins arrive, a plugin gets a short fixed list, plus the variables its manifest names (ticket 11 or 12, whichever is built first).
 
 ### 4.9 Skills
 
@@ -326,6 +358,42 @@ Operator doesn't call `npx skills` or an agent's own installer **[call]**: that 
 
 **Removing them.** Only from the person's own and project folders, after a confirmation that shows the folder. If the entry is a link to a shared folder, only the link is removed.
 
+### 4.10 Which agents, and what happens with the others
+
+v1 covers Claude CLI, Claude desktop, Copilot CLI, Ollama and Apple's on-device model **[adam]**. Claude cloud is left out of the first version **[adam]**. Apple's model is watched at its source, in Apple's own `fm` tool, and not only through apfel, which adam also uses **[adam]**. adam works in a terminal wherever possible, apart from VS Code and Claude desktop **[adam]**, so v1 covers terminal chats for both **[call]**, and live usage of Ollama's server **[adam]**.
+
+People should know which agents they can and can't use, and get help when they try one that won't work **[adam]**. How it works is **[call]**:
+
+| Agent and platform | Status | What is missing, and why |
+|---|---|---|
+| Claude CLI | Works in v1 | |
+| Claude desktop | Limited, v1 | macOS only. It adds names and labels to sessions the CLI platform finds |
+| Copilot CLI | Works in v1 | |
+| Ollama app | Planned, after v1 | No tokens or context use: the app doesn't record them |
+| `ollama run` | Limited, v1 | Seen only while it runs and Operator is open. Ollama keeps no record of these chats |
+| Ollama server | Limited, v1 | Loaded models, requests and tokens, kept as daily totals by Operator. No way to tell which program asked. Requests and tokens need Ollama 0.41, which isn't out yet |
+| apfel server | Planned, after v1 | Requests and rough token counts. No prompts, and no way to tell which app asked |
+| `apfel --chat` | Planned, after v1 | Seen only while it runs. apfel saves no chats |
+| One-off `apfel` prompts | Can't | They leave no record |
+| Claude cloud | Planned | Needs an official way to list your own sessions (section 8) |
+| Apple's `fm chat` | Limited, v1 | macOS 27 only. It saves chats in `~/.fm/sessions`. They have no tokens, and no times for single messages |
+| Other apps that use Apple's model | Can't | No record of it was found that Operator could read |
+| Codex CLI, Gemini CLI, Cursor, OpenCode | Not yet | Nobody has checked what they record |
+
+The list for agents without a plugin is a data file in `plugins/`. The rest comes from the manifests. The PLUGINS screen and `docs/supported-agents.md` show the same list.
+
+A platform that can't run says which of five things is wrong: not installed, wrong system, no data yet, needs setup, or data in a form Operator can't read. Each has plain words and one next step. If the person has an agent Operator doesn't support, it says so by name. It checks only whether that agent's folder exists, and reads nothing in it.
+
+### 4.11 A plugin's page and its two files
+
+Each agent in PLUGINS has a page that shows what has to be installed for each client, any change to the computer, its settings, and a document, in the way VS Code shows an extension **[adam]**. Every plugin has the same structure: a document in a standard form, and JSON that Operator reads and uses **[adam]**. The details are **[call]**, built in ticket 23:
+
+- `operator.plugin.json` has every fact: clients, requirements, changes to the computer, settings, limits and access. Operator builds the page from it. Each fact is written once.
+- `README.md` explains what you see, how it works, what happens to your data, and what to do when something is wrong, always under those headings. A script adds the facts from the JSON, so it is complete on GitHub too.
+- A document is treated as if a stranger wrote it. HTML in it never runs, pictures don't load, and links open only in the browser and only to `https:`.
+- Every plugin in the repository has both files, the demo included, with no exception **[adam]**. The checks fail for one that hasn't. One from outside still works without a document, and its page says so.
+- There is documentation for people who want to add a plugin **[adam]**: a contributor's guide, a reference written from the schema, and a template that passes the same checks.
+
 ## 5. Look and feel
 
 ### 5.1 Layout
@@ -334,8 +402,8 @@ A constant sidebar, as normal **[adam]**. Labels are plain words, so the app is 
 
 ```
 ┌──────────────┬────────────────────────────────────────────────┐
-│ OPERATOR     │ ﾊ  ｦ   7    ﾘ  ﾂ     ﾅ   ｷ  0    ﾓ   ﾆ    ｻ    │ rain strip
-│              │ 9  ﾗ   ﾎ    ｱ  3     ﾃ   ﾏ  ｹ    ﾒ   1    ｴ    │
+│ OPERATOR     │ o  +   7    =  /     :   x  0    #   -    %    │ rain strip
+│              │ 9  <   >    *  3     ;   |  {    }   1    ~    │
 │ ▌RAIN        ├────────────────────────────────────────────────┤
 │  SESSIONS    │  SESSIONS                 4 running · 212 all  │
 │  TOKENS      │ ┌────────────────────────────────────────────┐ │
@@ -350,7 +418,7 @@ A constant sidebar, as normal **[adam]**. Labels are plain words, so the app is 
 
 ### 5.2 Rain
 
-**Each stream is a link to a UI element [adam].** There are no decorative streams. A screen registers its elements as targets:
+**Each stream is a link to a UI element [adam].** The only rain that isn't one is the quiet fill around sessions on the RAIN screen, and pointing at that picks the session it surrounds. A screen registers its elements as targets:
 
 ```ts
 interface StreamTarget {
@@ -359,7 +427,7 @@ interface StreamTarget {
   weight: number                  // 0 to 1: brightness and length
   speed: number                   // 0 to 1
   accent?: string                 // default: the palette's rain colour
-  glyphs?: string                 // default: katakana and digits
+  glyphs?: string                 // default: the set chosen in Settings
   activate(): void                // open it, or scroll to it and focus it
 }
 ```
@@ -385,14 +453,19 @@ Which streams a session has is a proposal **[call]**:
 | Files | All files changed | Files, in the session's detail | A file changed in the last minute | Number of files |
 | Subagent | Each subagent running or finished in the last 10 minutes | That subagent, in the session's detail | It is running | Its tool calls |
 | Skill | Each skill used, most recent first | That skill in SKILLS; in v1, the session's detail | It was used in the last minute | Times used |
+| About | A fact about the session: project, branch, model, prompts or status | The session | The session is running | Fixed |
+
+Every session falls as at least three streams **[call]**, because adam wants a session to run over several. A quiet one is filled up with About streams, in the order given.
+
+The marks here stand in for whichever set is chosen.
 
 ```
   one session, busy          another, ended
  ┌───────────────┐          ┌─────┐
-  ﾊ  7  ﾂ  ﾘ  ｦ               ｷ
-  ﾗ  ｱ  3  ﾅ  ﾎ               ﾓ
-  ｹ  ﾒ  ﾆ     ｻ               1
-  ﾏ     ｴ
+  o  7  /  =  +               x
+  <  *  3  :  >               #
+  {  }  -     %               1
+  |     ~
   C  ⚒  ≡  ◊  ✦               G
  main │  │  │  └ skill        main
     tools │  └ subagent
@@ -400,27 +473,50 @@ Which streams a session has is a proposal **[call]**:
 ```
 
 - A session's streams stay together, in the order above, with an empty column between sessions. They share the agent's colour, with the main stream brightest.
-- Brightness is how recently the stream did something. An ended session shrinks to its main stream, which doesn't move.
+- Brightness is how recently the stream did something. An ended session drops its tools, files, subagents and skills. Ended and stale sessions drizzle: they fall slowly, but never stop **[call]**.
 - At most 8 streams per session: main, tools, files, then up to 5 subagents and skills, most recent first. When the window is short of columns, skills go first, then subagents, files and tools. Sessions are left out only when each has just its main stream.
-- A plugin that reports no `threads` still gets a main stream.
+- A plugin that reports no `threads` still gets a main stream and two About streams.
 
 - Each stream repeats its trail, with a gap of about a quarter of its length, over a faint resting column. One drop per stream looked empty in the prototype.
 
-Hovering or focusing any stream freezes that session's group and decodes it: each stream spells its own label downwards, and a panel of fixed height below gives the session's title, agent, platform and context use, with a button for each stream. Clicking follows the stream's link. On touch, the first tap decodes and the second opens.
+Pointing at or focusing any stream decodes that session **[adam]**: each stream spells its own label downwards while the rain goes on falling, and a panel of fixed height below gives the session's title, agent, platform and context use, with a button for each stream. What a click does depends on the layout (below). On touch, the first tap decodes and the second counts as the click.
+
+**Five marks [adam, being built]:** every session becomes exactly five columns, and the mark at the top of each says one thing. This replaces the table above once it is merged. adam chose it from a [moving mock-up](https://claude.ai/artifact/Q2MsrP79NmV2BGcgNMvqia):
+
+| Column | Says | When it isn't known |
+|---|---|---|
+| 1 | The agent | Always known |
+| 2 | Where it runs: terminal, desktop app, editor, cloud or in the background | A question mark |
+| 3 | Its state: working, waiting for the person, ready, or ended | What `status` tells, and no more |
+| 4 | What it is doing, such as reading, editing or running a command | A question mark |
+| 5 | How full its context is **[adam]**: a cup, empty below 50%, half filled from 50% and nearly full from 80%. The column's length shows it too | A question mark |
+
+- **The order is random [adam]:** each session has its five columns in an order of its own, so the marks don't line up into a pattern. A setting puts them in the order above, led by the agent. A session keeps its order for as long as it is there **[call]**, so nothing jumps when sessions are read again.
+- The marks stay still while the rain falls. Each has its session's own colour, and each column a slightly different tone, so they can be read without standing out **[adam]**. Only the rabbit is white. Letters are the default, and a setting shows icons instead **[adam]**. Icons are our own drawings, never a company's logo.
+- In a narrow window the columns give way in this order: where it runs, context, what it is doing, state. The agent always stays.
+- The counts of tools, files, subagents and skills lose their own columns. They are listed when the person points at the session.
+- **The white rabbit [adam]** is one white character, an upside-down R whose legs are the ears. It hops down through the columns of a session that is blocked until the person answers a question or gives a permission, and only then. A session that has finished its turn shows *ready*. The state mark is the same character, standing still, and with reduced motion that is all there is.
+- Nothing is guessed. A platform that can't tell whether a session waits never gets a rabbit.
+- Sessions are read every 10 seconds, so a rabbit can come or go that late.
+
+**The fill [adam]:** quieter rain fills the space around each session's streams, in both layouts, and the whole screen when there are no sessions. It has the session's colour, smaller characters, no bright heads and no marks, and it leaves the top row empty, so the sessions stand out. Background rain in Settings (`rainFill`) makes it denser, thinner or none.
 
 **Two layouts, chosen from the [prototype](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) [adam]:**
 
-- **Downpour:** all sessions side by side, floor to ceiling, like the film.
+- **Downpour:** all sessions side by side, floor to ceiling.
 - **Monitors:** a wall of framed screens, one per session, with its title below. Running sessions get larger screens.
 
-**Start-up [adam]:** the app boots into Downpour and, after one cycle, settles into Monitors.
+**The rain is continuous [adam].** The app opens in Downpour, and it falls until the person does something:
 
-1. The boot sequence (section 5.3) ends in Downpour.
-2. One cycle passes: 6 seconds, about one full fall of the slowest running stream **[call]**. If no data has arrived by then, Downpour continues until it has.
-3. Over 1.3 seconds each group glides to its place, slightly staggered. Its frame and title fade in once it lands. The streams never stop falling.
-4. It stays in Monitors.
+- Pointing at a session spells it out in place, while its rain keeps falling.
+- A click in Downpour opens Monitors, with that session lit. A click in Monitors opens the session.
+- Escape, or DOWNPOUR, goes back to the rain.
 
-This happens once per launch. Coming back to RAIN later goes straight to the layout last in use. The person can switch layouts at any time, and choosing one, or pressing Escape, ends the start-up at once. Decoding a group during Downpour holds the move until they let go. A setting keeps Downpour instead. With reduced motion, the app opens in Monitors.
+**Forever, or for a while [adam].** A setting, THE RAIN FALLS, says whether Downpour settles into Monitors by itself. *Forever* is the default **[call]**. *For a while* settles after 6 seconds, 30 seconds, 1 minute or 5 minutes, starting at 6 seconds. The count starts over while someone reads a session, and stops while the window is hidden. This replaces the first idea, where the app always settled after one cycle.
+
+When the layout changes, each group glides to its place over 1.3 seconds, slightly staggered, and its frame and title fade in once it lands. The streams never stop falling.
+
+Each screen has its own layout until Operator closes, and every launch opens in the rain **[call]**. With reduced motion, it opens in Monitors.
 
 **Screen size [adam]:** both layouts are worked out from the space there is, and again whenever it changes. No sizes are fixed for particular devices. The widths below are the window's, after UI scale.
 
@@ -439,23 +535,25 @@ A monitor is at least 96×78 px. When they don't all fit, ended sessions become 
 **Several monitors.** Sessions are split across the monitors, and each one appears on one screen only **[adam]**. The rest of this list is **[call]**:
 
 - With one screen in use, the main window shows every session.
-- USE ALL SCREENS, on RAIN, opens a wall on every other screen: rain only, edge to edge, with no sidebar. It is off until asked for, because covering someone's screens unasked is rude. Then it is remembered.
+- ALL SCREENS, in the help on RAIN, opens a wall on every other screen: rain only, edge to edge, with no sidebar. It is off until asked for, because covering someone's screens unasked is rude. Then it is remembered.
 - The main window takes a share like any wall. Running sessions are spread evenly, and bigger areas take more. A session stays on its screen while both exist.
 - The main window keeps its share while it shows another screen, such as SESSIONS, so looking around doesn't reshuffle the walls. SESSIONS always lists every session.
-- The header counts everything and says how many are here: `9 RUNNING · 4 ON THIS SCREEN`.
-- The main window and the walls run the start-up together.
-- Clicking a stream on a wall opens it in the main window. Escape closes that wall, and its sessions move to the others.
+- The panel below the rain counts everything and says how many are here: `9 RUNNING · 4 ON THIS SCREEN`.
+- Each wall has its own layout, and settles by the same setting.
+- In a wall's Monitors, clicking a stream opens it in the main window. Escape goes back to the rain, and from there closes that wall, and its sessions move to the others.
 - Unplugging a screen moves its sessions to the others, the main window included. Plugging it back in brings its wall back.
 
-A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
+RAIN has no bar of its own: the rain fills the window. Its controls, DOWNPOUR, MONITORS, ALL SCREENS and REFRESH, are at the top of the help and show only while it is open **[adam]**. The panel below the rain shows sessions running, tokens today and how many sessions didn't fit, while no session is being read **[call]**. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
 
-**Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target, row)`, so this needs no engine change (ticket 13).
+**Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target)`. Ticket 13 adds the row to it.
+
+**Patterns [adam, later]:** recognising patterns in the rain that give away data about a session. It has no ticket yet. Ticket 13 is the natural place to start, because both decide what the characters say.
 
 ### 5.3 ASCII
 
-ASCII renders appear throughout **[adam]**: a boot sequence (at most 2 s, once per launch, any key skips), a header for each screen, empty states, errors, loading, and the two-capsule confirmation for destructive actions. Bars, sparklines and the activity heatmap are block characters. Recharts is used only for the token chart over time.
+ASCII renders appear throughout **[adam]**: a boot sequence (at most 2 s, once per launch, any key skips), a header for each screen, empty states, errors, loading, and a breaker-switch confirmation for destructive actions. Bars, sparklines and the activity heatmap are block characters. Recharts is used only for the token chart over time.
 
-Each piece is a `.txt` file in `src/ascii/art/`, at most 80 columns by 16 rows, shown through one component that hides it from screen readers and supplies a text alternative.
+There are three kinds. The start-up is an old-school operator's cord switchboard **[adam]**, line art seen from the front, with plugs rising on their cords (`src/ascii/cord-board.ts`). Headers, empty states and confirmations are small solid models that turn slowly, drawn as characters (`src/ascii/solids.ts`). Errors, loading and stale data are still art in `src/ascii/art/*.txt`, at most 80 columns by 16 rows. The subjects come from telephone switchboards (ticket 21). All of it goes through components that hide the art from screen readers and supply a text alternative.
 
 ### 5.4 Colour
 
@@ -464,6 +562,7 @@ The colours are adjustable, because not everyone loves electric green **[adam]**
 - **Presets:** Phosphor (green, the default), Amber, Ice (cyan), Ultraviolet, Ember (red), Bone (near-white). Picking one sets the accent and background and clears any agent colours you chose.
 - **Custom:** pick any accent and any background. The preset then shows as Custom, and agent colours you chose stay. One function derives every other colour from those two. A light background gives dark text and turns the glow off.
 - **Per agent:** the first agent takes the accent itself, and the others take shades either side of it, so they follow when the accent changes. Those shades skip red, because it means an error. Each agent can be given its own colour, and MATCH AGENTS TO THE ACCENT clears those choices.
+- **Rain characters:** Katakana (the default) or Switchboard **[adam]**. The change shows at once, everywhere there is rain.
 - **Effects:** glow, rain speed and rain density as sliders, scanlines on or off, falling rain on or off, and a button that plays the start-up again.
 
 Changes apply live, without a restart. Text always meets 4.5:1 contrast with its background: if the chosen accent would fail, text uses an adjusted shade and the settings page says so. Errors and warnings keep their own colours, chosen to differ from the accent, and always have a word or symbol as well.
@@ -480,7 +579,7 @@ adam asked for sounds from the film. Its audio is copyrighted and this repo is p
 |---|---|---|
 | Boot | A dial-up style handshake that drops into a low hum | 2.6 s with the hum's tail; fades out if boot is skipped |
 | A screen loads | Glassy drops fall with the rain, then lock as the screen resolves. Each screen falls to its own note | 0.9 s of falling, then the lock |
-| Downpour settles into Monitors | A relay clack as each session lands, at most 12 | The glide, 1.3 s |
+| Downpour turns into Monitors | A relay clack as each session lands, at most 12 | The glide, 1.3 s |
 
 - These are the [prototype's](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) sounds. On by default at a moderate volume, with a mute button in the sidebar and a volume in Settings.
 - Nothing sounds for refreshes, for agents starting or stopping, or while the window is hidden. This is decoration, not an alert.
@@ -501,7 +600,70 @@ Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket ye
 - With "reduce motion" set in the system, or rain off, screens appear at once and the strip and RAIN screen are still.
 - Canvases are hidden from screen readers. Each strip and RAIN stream has a real button, reachable with one Tab and then the arrow keys.
 - Colour is never the only signal.
+- Ticket 25 checks all of this against WCAG 2.2, levels A and AA, as W3C's guidance reads it for desktop software **[adam asked for the review]**. What can't be met without changing the look is covered by one setting, accessible mode. By default it follows the computer's request for more contrast. The result is in [docs/accessibility.md](../accessibility.md). Operator says what was tested, and doesn't call itself compliant beyond that **[call]**.
 - Rain draws at 30 frames per second at most, stops when the window is hidden, and has a median frame cost under 4 ms at 1440×900 on a 2× display, on an Apple silicon Mac. Each wall is its own window with the same budget.
+
+### 5.8 Easter eggs
+
+adam asked for three **[adam]**: something when you type or say that you need guns, lots of them; something with a red pill and a blue pill; and a white rabbit. They come after the live rain and don't hold up v1 **[call]**. Ticket 17 has the detail.
+
+They are nods to the film, not copies: our own drawings, movement and words, and no restaged scenes, for the same reason as the load sounds. adam agreed what each one does **[adam]**. The details are **[call]**:
+
+- **The phrase:** the rain lets go of its characters and they pile up as ASCII equipment, from foam-dart blasters to rubber ducks, until the window is full. Saying it aloud waits for voice control.
+- **Two fuses, for the red and blue pills:** our own design, amber and violet, because the pills are a prop from the film. Amber shows every label and detail at once. Violet swaps the rain for a calm one made of sample data, marked as such, but never hides an error.
+- **White rabbit:** it hops through a session that is waiting for you (section 5.2, job 5.8). What is left for ticket 17 is a rarer visit, to a session that finished without you seeing it or is nearly out of context.
+
+### 5.9 The config file
+
+One file holds everything the person can set, and a second lists every setting with its default **[adam]**. How it works is my proposal **[call]**, built in ticket 22.
+
+- `config.json` is in `~/.config/operator/` on macOS and Linux, and `%APPDATA%\Operator\` on Windows. `OPERATOR_CONFIG_DIR` moves it. It holds only what the person changed, plugins included.
+- `config.defaults.json` beside it lists every setting with its default, what it can be and what it does. Operator rewrites it, so it always matches the version that is running. `config.schema.json` gives editors the explanations and allowed values.
+- There is one source for all of this: the `CONFIG` map in `core/config.ts`. A new setting is one entry there.
+- What the app remembers for itself, such as which screens have a wall, is in `state.json` in the app's data folder.
+- The file and the Settings screen are two ways to change the same thing. An edit in one shows in the other at once.
+- A missing setting uses its default. A wrong one uses its default too, and Settings says so. Operator never overwrites a file it can't read.
+- No secrets go in the file.
+
+**Secrets**, such as API keys. A person can have one read from an environment variable, so that it isn't saved in the config **[adam]**. Nothing in the first version needs a secret, so this is built with the first feature that does, probably in ticket 12. The details are a proposal **[call]**:
+
+- A plugin asks for one with a setting of type `secret`. For each, the person chooses an environment variable or the system's keychain.
+- `config.json` holds only the variable's name: `"token": { "env": "MY_TOKEN" }`. A plain value there is refused, with a message that says where it belongs.
+- No variable is used unless the person names it, even a well-known one: using someone's key can cost them money.
+- Settings shows FOUND or NOT FOUND, never the value. An app opened from the Dock or a menu doesn't see variables set in a shell, so NOT FOUND says that too.
+- The value goes only to the plugin that asked. It never reaches the window, a log, or any file Operator writes, apart from the encrypted one for the keychain choice.
+
+### 5.10 Changes outside Operator
+
+When Operator needs something changed on the person's computer or in their environment, it is open about it and helps as much as it can **[adam]**. How that works is **[call]**:
+
+- **Say it first.** What changes, why Operator needs it, and what happens without it. This is in the app, where the person meets the need, and not only in the docs.
+- **Help.** The exact command to copy, or the exact place in the system's settings. Then CHECK AGAIN, which says what it found.
+- **Say how to undo it**, or that there is no known way.
+- **Never silently.** Operator doesn't change environment variables, shell files, system settings, services or another program's settings. It doesn't run `sudo`. The person does those, or doesn't.
+- **What Operator does itself** happens only after a button that says what it will do: UPDATE for a clone today, installing skills later.
+- **Every setting Operator has is in the app**, in SETTINGS or PLUGINS, and not only in the config file **[adam]**.
+- A setting that would record what people type is never suggested without saying so plainly.
+
+Ticket 23 builds the page that shows this.
+
+### 5.11 Keyboard and help
+
+`?` or `h` opens a help panel over any screen. The screens have hot keys, and the rain can be steered from the keyboard **[adam]**. The rest is **[call]**, built in ticket 24:
+
+- The panel says what the screen shows, which keys work there and what the marks mean. A button opens it too.
+- `1` to `6` open the screens. In the rain, arrows choose a session and a column, Enter opens it, `r` goes to the next session that waits for the person, and `m` switches the layout.
+- Single keys never act while someone types or holds Cmd, Ctrl or Alt, and a setting turns them off for people whose screen reader or speech control needs those keys.
+- No key deletes, clears or saves anything.
+- One list of keys drives the app, the panel and `docs/keyboard.md`.
+
+### 5.12 The Mac's menus and menu bar
+
+The Mac's own menus hold the settings, the screens, the rain's controls and the help, and an icon at the right of the menu bar shows when a session waits for the person **[adam]**. The rest is **[call]**, built in ticket 26:
+
+- A menu item does what its control in the window does, and adds nothing. Its keys come from the one list of keys (5.11).
+- The icon is our own drawing: quiet rain, or the rabbit's upside-down R when a session waits, with a number when more than one does **[adam]**. It never moves.
+- Its menu shows no session names unless the person asks for them in SETTINGS, where the icon can also be switched off.
 
 ## 6. Failure behaviour
 
@@ -511,9 +673,13 @@ Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket ye
 | No agent data on this machine | An ASCII empty state listing what each plugin looked for |
 | A screen is unplugged | Its wall closes and its sessions move to the screens that are left, the main window included. |
 | One plugin crashes | Its sessions stay, marked STALE. Others are unaffected. PLUGINS shows the error. |
-| A corrupt transcript | That session is skipped and counted in PLUGINS as "1 unreadable" |
+| An agent we don't support is installed | PLUGINS names it and says why it can't be watched yet |
+| An agent changed how it stores data | "This version stores its data in a way Operator can't read", with a link to report it. Other agents are unaffected. |
+| A corrupt transcript | That session is skipped and written to the plugin's log. From ticket 20 it is also counted in PLUGINS as "1 unreadable" |
 | A very large history | The window stays responsive. Sessions appear when the scan ends. |
 | Archiving or deleting a running session | Refused: "This session is still running." |
+| A wrong or unknown setting in `config.json` | That setting uses its default. Settings names it and says what it takes. |
+| `config.json` isn't valid JSON | The last good settings stay, or the defaults at start-up. Settings gives the line, and saves nothing until it is fixed. |
 | Two enabled agents share a sigil | The later package is refused, with the reason in PLUGINS |
 
 ## 7. Testing
@@ -525,5 +691,5 @@ Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket ye
 
 ## 8. Open questions
 
-1. **Claude cloud sessions.** Anthropic's docs describe `claude --teleport`, an interactive picker, and a Compliance API for organisations. No documented way for one person to list their own cloud sessions from a program was found on 2026-12-31. Ticket 12 starts with a short investigation, and adam decides from its result.
-2. **Signing.** macOS builds start ad-hoc signed, as gridwatch PR #48 does. Notarising needs a paid Apple Developer account, which is adam's choice (ticket 10).
+1. **Claude cloud sessions** (not in v1 **[adam]**)**.** Anthropic's docs describe `claude --teleport`, an interactive picker, and a Compliance API for organisations. No documented way for one person to list their own cloud sessions from a program was found on 2026-12-31. Ticket 12 starts with a short investigation, and adam decides from its result.
+2. **Signing.** Settled: macOS builds are ad-hoc signed, with no registered Apple developer account **[adam]**, as gridwatch PR #48 does. So Electron's own updater can't be used on macOS. The first releases are for Apple silicon Macs only, installed with Homebrew from this repository **[adam]** or from the release page. Windows, perhaps through Chocolatey, and Linux come much later **[adam]**. A clone updates from a button **[adam]**. Doing the same for an installed app has to be tried on a Mac first (ticket 10).

@@ -1,0 +1,38 @@
+import type { KeyPlace } from '../../core/keys'
+
+const RAIN: [string, string][] = [
+  ['A group of columns', 'One session. Each column has its own mark on top, and pointing at the group spells them out.'],
+  ['Speed', 'Fast is working now. Slow is waiting or idle, and a drizzle has ended.'],
+  ['Brightness', 'Bright did something just now. It fades the longer a session is quiet.'],
+  ['Length', 'What it’s doing gets longer with more tool calls, and the context column with how much of it is used. The others don’t change.'],
+  ['The dim rain behind', 'Only fills the space. Background rain in Settings changes how much there is.'],
+]
+
+/** What the person is looking at on each screen, in plain words. */
+export const ABOUT: Record<KeyPlace, [string, string][]> = {
+  rain: RAIN,
+  wall: RAIN,
+  sessions: [
+    ['The order', 'Your pinned sessions, then the running ones, then the rest.'],
+    ['STALE', 'The plugin couldn’t read this session again, so you see it as it last was.'],
+    ['Opening one', 'Shows its tools, files and subagents, your tags and note, and, where its agent has one, the command that continues it.'],
+  ],
+  tokens: [
+    ['Input and output', 'Input is what was sent to the models, cache included. Output is what they wrote. The two are never added up.'],
+    ['~', 'An estimate, from an agent that doesn’t count exactly.'],
+    ['No day', 'The agent counted these, but its files don’t say when they were used, so they aren’t in the chart.'],
+    ['Cost and models', 'For whole sessions, also when only part of one is in the range.'],
+  ],
+  activity: [
+    ['The calendar', 'One mark for each day, a column for each week. A fuller mark is a day with more sessions.'],
+    ['No longer on disk', 'The agent deleted the session. Operator remembers its numbers, but never its title or your prompts.'],
+  ],
+  plugins: [
+    ['Agents and platforms', 'An agent is a tool such as a coding assistant. A platform is a place it runs, such as the terminal. Each has its own switch. Choose an agent’s name for its page.'],
+    ['LIMITED', 'Operator works with it, but can’t show everything. The plugin says what is missing.'],
+  ],
+  settings: [
+    ['Accessible mode', 'Still rain, stronger colours and lines, and larger targets. It can follow your computer’s own contrast setting.'],
+    ['Saving', 'Every change is saved at once, in config.json. You can edit that file too, and Operator follows.'],
+  ],
+}

@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  # The release runs the same checks.
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the checks of the commit before it. Every other run is in a group of its own.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # A pull request is built from a merge that only GitHub has. The app shows this commit instead. Empty for anything else.
+  OPERATOR_COMMIT: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        # A package's install script could run anything. None that we use needs one.
+        run: npm ci --ignore-scripts
+
+      - name: Security audit
+        # High+ advisories fail the build; allowlist with reasons in audit-ci.jsonc
+        run: npx audit-ci --config audit-ci.jsonc
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check and build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Window tests
+        # Without -noreset, the virtual screen restarts each time its last window closes, and refuses the next one meanwhile.
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" npm run test:e2e
+
+      - name: Package
+        run: npx electron-builder --dir --publish never
+
+      - name: Check the packaged app
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" npm run test:package
+
+  desktop:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest, installers: release/*/*.dmg }
+          - { name: Windows, os: windows-latest, installers: release/*/*-Setup.exe }
+    runs-on: ${{ matrix.os }}
+    # Only the Mac version is released, so a failure on Windows is worth knowing but stops nothing.
+    continue-on-error: ${{ matrix.name == 'Windows' }}
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Type check and build
+        id: build
+        run: npm run build
+
+      # Each check runs even if an earlier one failed, so one run shows everything.
+      - name: Unit tests
+        run: npm test
+
+      - name: Window tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run test:e2e
+
+      - name: Build the installers
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npx electron-builder --publish never
+        env:
+          # electron-builder doesn't sign in pull requests, to protect certificates. Ours has none to protect.
+          CSC_FOR_PULL_REQUEST: true
+
+      - name: Check the packaged app
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run test:package
+
+      # To try on a real computer, and gone after a week. The release workflow takes the Mac one from here, by this name.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Operator ${{ matrix.name }}, not a release
+          path: ${{ matrix.installers }}
+          retention-days: 7
+          if-no-files-found: error

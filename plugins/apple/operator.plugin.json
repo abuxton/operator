@@ -1,0 +1,72 @@
+{
+  "id": "apple",
+  "name": "Apple's model",
+  "version": "1.0.0",
+  "contract": 1,
+  "main": "index.js",
+  "contributes": [
+    { "kind": "agent", "id": "apple", "name": "Apple's model", "sigil": "A", "icon": "M4 4H20V16H12L7 20V16H4ZM9 13L12 7L15 13M10 11H14", "glyphs": "APLEｱｯﾌﾙ[]" },
+    {
+      "kind": "platform",
+      "id": "apple/fm",
+      "agent": "apple",
+      "surface": "cli",
+      "name": "Apple's fm chat",
+      "os": ["darwin"],
+      "requires": [
+        {
+          "kind": "install",
+          "title": "macOS 27 on a Mac with Apple silicon",
+          "why": "The fm command comes with it. Older versions of macOS and Macs with an Intel processor don't have it, so there are no chats to show.",
+          "how": "Open System Settings, General, Software Update. To see whether you have fm already, run this.",
+          "command": "fm --help",
+          "undo": "There is nothing to undo if you have macOS 27. Going back to an older macOS means erasing the Mac and installing that again."
+        },
+        {
+          "kind": "system",
+          "title": "Apple Intelligence switched on",
+          "why": "The model that fm talks to is part of it. Without it, fm can't answer.",
+          "how": "Open System Settings, Apple Intelligence & Siri, and switch on Apple Intelligence. The Mac then downloads the model, which can take a while.",
+          "undo": "Switch it off in the same place."
+        },
+        {
+          "kind": "system",
+          "title": "Apple's terms for fm",
+          "why": "fm may refuse to start until someone has agreed to them on this Mac. If fm chat opens, skip this.",
+          "how": "Run this, read the terms, and type yes if you agree. It asks for your password, because it counts for everyone who uses this Mac. You are agreeing with Apple, not with Operator.",
+          "command": "sudo fm license",
+          "undo": "Apple describes no way to take it back."
+        },
+        {
+          "kind": "system",
+          "title": "A first chat",
+          "why": "Operator shows the chats that fm saves, so there has to be one. fm saves every chat in ~/.fm/sessions, with everything that was said in it.",
+          "how": "Run this, ask something, and wait for the answer. Type /quit to leave.",
+          "command": "fm chat",
+          "undo": "Delete the chat's file in ~/.fm/sessions. This shows that folder in Finder.",
+          "undoCommand": "open ~/.fm/sessions"
+        }
+      ],
+      "settings": [
+        {
+          "key": "dataDir",
+          "label": "Data folder",
+          "help": "Empty means ~/.fm, where fm always keeps its chats. Choose another only to look at a copy of them. Chats in a copy have no command to carry on.",
+          "type": "folder"
+        }
+      ],
+      "limits": [
+        "Tokens, context and the time of each message don't show, because fm doesn't record them.",
+        "The folder shows only for a chat that was open while Operator was. With several open at once, only ones opened with --resume have it.",
+        "Nothing says which saved chat is open, unless it was opened with --resume. So RUNNING goes to the ones that changed last.",
+        "Operator can't tell a chat that is answering from one that is waiting for you.",
+        "Questions asked with fm respond don't show, because fm doesn't save them by itself."
+      ]
+    }
+  ],
+  "access": {
+    "reads": ["~/.fm/sessions", "The list of your running programs", "The folder each open fm chat runs in"],
+    "writes": [],
+    "network": []
+  }
+}

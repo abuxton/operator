@@ -1,0 +1,139 @@
+.wide { max-width: 1680px; }
+.wide ul { margin: 0; padding: 0; list-style: none; }
+.dim { color: var(--op-text-dim); }
+.problem { color: var(--op-error); overflow-wrap: anywhere; }
+
+.button { min-height: 36px; padding: 0 14px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }
+.button:not([aria-disabled='true']):hover { background: var(--op-accent); color: var(--op-on-accent); }
+.button[aria-disabled='true'] { border-color: var(--op-border); color: var(--op-text-dim); cursor: default; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; }
+.filters label { display: grid; gap: 2px; }
+.filters label > span { font-size: calc(12px * var(--op-text-scale)); color: var(--op-text-dim); }
+.filters input, .filters select, .inputs input, .notes {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--op-text-dim);
+  border-radius: 0;
+  background: var(--op-panel);
+  color: var(--op-text);
+  font: inherit;
+}
+.filters input::placeholder, .inputs input::placeholder, .notes::placeholder { color: var(--op-text-dim); }
+.search { flex: 1 1 260px; }
+.tagFilter { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 6px 8px; }
+.tagFilter button { min-height: 32px; padding: 0 10px; }
+.tagFilter button:hover { background: var(--op-panel-hover); }
+.tagFilter button[aria-pressed='true'] { border-color: var(--op-accent); background: var(--op-accent); color: var(--op-on-accent); }
+.more { color: var(--op-accent-text); }
+/* The person's own words, which the # and the accent set apart from an agent's tags. */
+.mine { padding: 0 6px; border: 1px solid var(--op-border); color: var(--op-accent-text); font-size: calc(12px * var(--op-text-scale)); overflow-wrap: anywhere; }
+
+.layout { display: grid; gap: var(--op-gap); align-items: start; }
+.list { container-type: inline-size; }
+/* Without room for the bar, the figure says it. */
+@container (max-width: 24em) { .context i { display: none; } }
+.list:focus, .detail:focus { outline: none; }
+.list:focus-visible, .detail:focus-visible { outline: 1px solid var(--op-accent-text); }
+.empty { padding: 24px 0; overflow-wrap: anywhere; }
+.empty ul { margin: 12px 0 20px; }
+.pages { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: var(--op-text-dim); }
+
+.row {
+  display: grid;
+  grid-template:
+    'status sigil title context ago' auto
+    '. . where where where' auto / 9.5em 1.5em minmax(0, 1fr) 13em 5.5em;
+  align-items: center;
+  gap: 0 12px;
+  width: 100%;
+  min-height: calc(var(--op-row) + 14px);
+  padding: 6px 12px;
+  border-top: 1px solid var(--op-border);
+  text-align: start;
+}
+.row:hover { background: var(--op-panel-hover); }
+.row[aria-expanded='true'] { background: var(--op-panel); box-shadow: inset 3px 0 var(--op-accent); }
+.row:focus-visible { outline-offset: -2px; }
+.row[data-stale='true'] .title { color: var(--op-text-dim); }
+.status { grid-area: status; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); white-space: nowrap; }
+.status i { font-style: normal; }
+.status[data-status='running'] { color: var(--op-accent-text); font-weight: 700; text-shadow: 0 0 calc(var(--op-glow) * 12px) var(--op-accent); }
+.status[data-status='idle'] { color: var(--op-text); }
+.sigil { grid-area: sigil; font-size: calc(18px * var(--op-text-scale)); }
+.title { grid-area: title; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.where { grid-area: where; display: flex; gap: 8px; min-width: 0; overflow: hidden; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); white-space: nowrap; }
+.place { overflow: hidden; text-overflow: ellipsis; }
+.gone { flex-shrink: 0; font-style: italic; }
+.tags { display: flex; flex-shrink: 0; gap: 8px; }
+.fromFolder { position: relative; border-style: dashed; border-color: var(--op-text-dim); color: var(--op-text); }
+.fromFolderHint { margin-bottom: 12px; font-size: calc(12px * var(--op-text-scale)); }
+/* Only for screen readers. */
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.myTags { display: flex; gap: 8px; min-width: 0; overflow: hidden; }
+.myTags span { flex-shrink: 0; }
+.myTags .mine { max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
+.context { grid-area: context; text-align: end; white-space: nowrap; }
+.context i, .meter { font-style: normal; color: var(--op-accent-text); }
+.ago { grid-area: ago; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); text-align: end; white-space: nowrap; }
+.badge { flex-shrink: 0; padding: 0 6px; border: 1px solid var(--op-border); color: var(--op-text); font-size: calc(12px * var(--op-text-scale)); }
+.badge[data-badge='PINNED'] { border-color: var(--op-accent-text); color: var(--op-accent-text); }
+.badge[data-badge='STALE'] { border-color: var(--op-warning); color: var(--op-warning); }
+
+/* In em, so larger text gets this layout sooner. */
+@container (max-width: 45em) {
+  .row {
+    grid-template:
+      'sigil title title ago' auto
+      'sigil where where where' auto
+      'sigil status context context' auto / 1.5em minmax(0, 9.5em) minmax(0, 1fr) auto;
+  }
+  .where, .tags, .myTags { flex-wrap: wrap; row-gap: 4px; }
+  .tags { flex-shrink: 1; }
+}
+
+.detail { padding: 16px; border: 1px solid var(--op-border); background: var(--op-panel); overflow-wrap: anywhere; scroll-margin-top: 12px; }
+.detail h2 { margin: 12px 0; font-size: calc(18px * var(--op-text-scale)); }
+.detail h3 { margin: 0 0 6px; font-size: calc(14px * var(--op-text-scale)); color: var(--op-accent-text); }
+.detail section { margin: 20px 0 0; }
+.detail li { padding: 6px 0; border-top: 1px solid var(--op-border); }
+.detail li:first-child { border-top: 0; }
+.detail .button { margin-top: 6px; }
+.detailTop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.detailTop .button { margin: 0; }
+.actions { display: flex; gap: 8px; margin-left: auto; }
+.name { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.name .button, .inputs .button { flex-shrink: 0; margin: 0; }
+.field { margin: 12px 0; }
+.field label { color: var(--op-text-dim); font-size: calc(12px * var(--op-text-scale)); }
+.field p { margin: 4px 0 0; font-size: calc(13px * var(--op-text-scale)); }
+.inputs { display: flex; gap: 8px; }
+.inputs input { flex: 1; min-width: 0; }
+.notes { display: block; max-height: 50vh; padding: 8px 10px; resize: vertical; field-sizing: content; }
+.detail .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.detail .chips li { display: flex; align-items: stretch; padding: 0; border: 0; }
+.chips .mine { padding: 4px 8px; }
+.chips button { min-width: 28px; border: 1px solid var(--op-border); border-left: 0; }
+.chips button:hover { background: var(--op-accent); color: var(--op-on-accent); }
+.file { text-align: start; overflow-wrap: anywhere; user-select: text; }
+.file:hover { color: var(--op-accent-text); text-decoration: underline; }
+.detail dl { margin: 0; }
+.detail dl div { display: flex; gap: 12px; }
+.detail dt { flex: 0 0 7.5em; color: var(--op-text-dim); }
+.detail dd { margin: 0; user-select: text; }
+.command { display: block; padding: 8px 10px; border: 1px solid var(--op-border); background: var(--op-bg); user-select: text; }
+.prose { white-space: pre-wrap; user-select: text; }
+.chart { margin: 8px 0 4px; overflow: hidden; color: var(--op-accent-text); line-height: 1.1; }
+.scroll { overflow-x: auto; }
+.detail table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--op-text-scale)); }
+.detail th, .detail td { padding: 4px 0 4px 12px; text-align: end; }
+.detail th:first-child { padding-left: 0; font-weight: 400; text-align: start; }
+.detail thead th { color: var(--op-text-dim); font-weight: 400; }
+
+/* Beside the list when both fit, and above it when they don't. */
+@media (min-width: 1080px) {
+  .layout[data-open='true'] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .layout[data-open='true'] .list { grid-area: 1 / 1; }
+  .detail { grid-area: 1 / 2; position: sticky; top: 12px; max-height: calc(100vh - 150px); overflow-y: auto; }
+}

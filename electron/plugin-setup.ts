@@ -1,0 +1,193 @@
+import { mkdirSync } from 'node:fs'
+import { mkdir, readFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import path from 'node:path'
+import { app, BrowserWindow, dialog, shell } from 'electron'
+import { z } from 'zod'
+import type { OperatorEvent } from '../core/api'
+import { autoTagsFor } from '../core/auto-tags'
+import type { ReadConfig } from '../core/config'
+import { goneFromDisk, uncheckedCount } from '../core/history'
+import { metaPatch } from '../core/session-meta'
+import { parseSupport } from '../core/support'
+import type { ConfigStore } from './config-store'
+import { openHistoryStore } from './history-store'
+import { handle } from './ipc'
+import { openMetaStore } from './meta-store'
+import { checkValues, valuesOf } from './plugin-settings'
+import { discover } from './plugins/discover'
+import { pluginDocument } from './plugins/document'
+import { createHostManager } from './plugins/host-manager'
+import { pluginList } from './plugins/list'
+import { otherAgents } from './plugins/others'
+import { spawnPlugin } from './plugins/spawn'
+import { createReveal } from './reveal'
+import { createSessionStore, type SessionStore } from './session-store'
+import { hasTray } from './tray'
+
+interface Plugins {
+  agents: { id: string; name: string }[]
+  sessions: SessionStore
+  start(): void
+}
+
+const BUNDLED = path.join(import.meta.dirname, 'plugins')
+
+export type FoundPlugins = Awaited<ReturnType<typeof discover>>
+
+export async function findPlugins(): Promise<FoundPlugins> {
+  // The demo's invented sessions would be confusing next to real ones, so it has to be asked for.
+  const found = await discover([BUNDLED], process.env.OPERATOR_DEMO === '1' ? [] : ['demo'])
+  for (const { folder, reason } of found.refused) console.error(`Plugin ${folder} was refused: ${reason}`)
+  return found
+}
+
+/** Prepares the plugins, answers the windows' questions about them, and returns the agents, their sessions and what starts them. */
+export async function setUpPlugins(
+  { packages, refused }: FoundPlugins,
+  config: ConfigStore,
+  userData: string,
+  window: () => BrowserWindow | null,
+  send: (event: OperatorEvent) => void,
+): Promise<Plugins> {
+  const metaFolder = path.join(userData, 'meta')
+  const meta = await openMetaStore(metaFolder)
+  const historyFolder = path.join(userData, 'history')
+  const history = await openHistoryStore(historyFolder)
+  const fieldsOf = (platformId: string) => packages.flatMap(({ manifest }) => manifest.contributes)
+    .flatMap((item) => (item.kind === 'platform' && item.id === platformId ? item.settings ?? [] : []))
+  const valuesIn = (settings: ReadConfig['plugins']['settings'], id: string) => valuesOf(fieldsOf(id), settings[id], homedir())
+  const host = createHostManager({
+    packages,
+    disabled: config.plugins().off,
+    platform: process.platform,
+    dataDir: (id) => {
+      const dir = path.join(userData, 'plugin-data', id)
+      mkdirSync(dir, { recursive: true })
+      return dir
+    },
+    settings: (id) => valuesIn(config.plugins().settings, id),
+    spawn: spawnPlugin,
+  })
+  const sessions = createSessionStore({
+    host, meta,
+    folderTags: (cwd) => autoTagsFor(cwd, config.get().autoTags, { platform: process.platform, home: homedir() }),
+    isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
+    isWatched: () => hasTray(config.get()),
+  })
+  const reveal = createReveal({ sessions, home: homedir(), show: (file) => shell.showItemInFolder(file) })
+  sessions.onChange(() => send('sessions.changed'))
+  sessions.onScan((platform, startedAt) => {
+    // Invented sessions are not worth keeping, and stale ones were kept when they were fresh.
+    history.record(sessions.list().filter(({ agent, platforms, stale }) => agent !== 'demo' && !stale && platforms[0] === platform), startedAt)
+    send('plugins.changed')
+  })
+  host.onChange(() => send('plugins.changed'))
+
+  const packageOf = (pluginId: string) => {
+    const found = packages.find(({ manifest }) => manifest.contributes.some(({ id }) => id === pluginId))
+    if (!found) throw new Error(`There is no plugin ${pluginId}`)
+    return found.manifest.id
+  }
+
+  let applied: Promise<void> = Promise.resolve()
+  /** Makes the running plugins match a change, whether it was made in PLUGINS or in the file. Only those that changed restart. */
+  async function apply({ plugins: before }: ReadConfig, { plugins: after }: ReadConfig): Promise<void> {
+    const missing = (from: string[], list: string[]) => new Set(from.filter((id) => !list.includes(id)))
+    for (const id of missing(after.off, before.off)) await host.setEnabled(id, false)
+    const restart = packages.filter(({ manifest }) => manifest.contributes.some(({ kind, id }) =>
+      kind === 'platform' && JSON.stringify(valuesIn(before.settings, id)) !== JSON.stringify(valuesIn(after.settings, id))))
+    for (const { manifest } of restart) await host.retry(manifest.id)
+    for (const id of missing(before.off, after.off)) await host.setEnabled(id, true)
+    // A plugin that is off shows its settings too.
+    if (JSON.stringify(before) !== JSON.stringify(after)) send('plugins.changed')
+  }
+  config.onChange((before, after) => {
+    if (JSON.stringify(before.config.autoTags) !== JSON.stringify(after.config.autoTags)) sessions.reread()
+    applied = applied.then(() => apply(before, after)).catch((error) => console.error('Could not apply the plugin settings:', error))
+  })
+
+  const none = z.tuple([])
+  const id = z.string().max(300)
+  handle('sessions.list', none, () => sessions.list())
+  handle('sessions.detail', z.tuple([id]), (key) => reveal.readDetail(key))
+  handle('sessions.refresh', none, () => sessions.refresh())
+  handle('sessions.setMeta', z.tuple([id, metaPatch]), (key, patch) => sessions.setMeta(key, patch))
+  handle('sessions.reveal', z.tuple([id, z.int().nonnegative().optional()]), (key, fileIndex) => reveal.reveal(key, fileIndex))
+  handle('sessions.folderGone', z.tuple([id]), (key) => reveal.folderGone(key))
+  handle('notes.get', none, () => ({ folder: metaFolder, counts: meta.counts() }))
+  handle('notes.show', none, async () => {
+    await mkdir(metaFolder, { recursive: true })
+    const problem = await shell.openPath(metaFolder)
+    if (problem) throw new Error(problem)
+  })
+  handle('notes.clear', z.tuple([id.optional()]), async (agent) => {
+    try {
+      await meta.clear(agent)
+    } finally {
+      sessions.reread()
+      // Notes of sessions that aren't listed went too.
+      send('sessions.changed')
+    }
+  })
+  handle('history.get', none, () => {
+    const all = [history.sessions(), sessions.list(), pluginList(host.status(), sessions.info, refused).plugins] as const
+    return { began: history.began, folder: historyFolder, sessions: goneFromDisk(...all), unchecked: uncheckedCount(...all) }
+  })
+  handle('history.clear', none, async () => {
+    await history.clear()
+    send('sessions.changed')
+  })
+  handle('plugins.list', none, () => pluginList(host.status(), sessions.info, refused))
+  handle('plugins.others', none, async () => otherAgents(
+    parseSupport(JSON.parse(await readFile(path.join(BUNDLED, 'support.json'), 'utf8'))), packages.map(({ manifest }) => manifest), homedir()))
+  handle('plugins.setEnabled', z.tuple([id, z.boolean()]), async (pluginId, on) => {
+    packageOf(pluginId)
+    await config.setEnabled(pluginId, on)
+    await applied
+  })
+  handle('plugins.document', z.tuple([id]), (packageId) => {
+    const found = packages.find(({ manifest }) => manifest.id === packageId)
+    if (!found) throw new Error(`There is no package ${packageId}`)
+    return pluginDocument(found.dir)
+  })
+  handle('plugins.retry', z.tuple([id]), (packageId) => host.retry(packageId))
+  handle('plugins.saveSettings', z.tuple([id, z.record(id, z.union([z.string().max(1000), z.boolean()]))]), async (platformId, values) => {
+    checkValues(fieldsOf(platformId), values)
+    await config.setValues(platformId, values)
+    await applied
+  })
+  handle('plugins.chooseFolder', z.tuple([id, id]), async (platformId, key) => {
+    const win = window()
+    if (!win || fieldsOf(platformId).find((field) => field.key === key)?.type !== 'folder') throw new Error('That is not a folder setting')
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'showHiddenFiles'] })
+    if (canceled) return
+    await config.setValues(platformId, { [key]: filePaths[0] })
+    await applied
+  })
+
+  // Give each plugin a moment to finish, so quitting leaves no process behind, and save the last words of a note.
+  let stopped = false
+  app.on('will-quit', (event) => {
+    if (stopped) return
+    event.preventDefault()
+    sessions.stop()
+    void Promise.allSettled([host.stop(), history.close(), meta.settled()]).then(() => {
+      stopped = true
+      // Electron ignores a quit asked for while it is still handling this one.
+      setImmediate(() => app.quit())
+    })
+  })
+  app.on('browser-window-created', (_event, created) => {
+    created.on('restore', () => void sessions.refresh())
+    created.on('show', () => void sessions.refresh())
+  })
+  return {
+    agents: packages.flatMap(({ manifest }) => manifest.contributes.flatMap((item) => (item.kind === 'agent' ? [{ id: item.id, name: item.name }] : []))),
+    sessions,
+    start() {
+      host.start()
+      sessions.start()
+    },
+  }
+}

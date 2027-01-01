@@ -1,0 +1,39 @@
+# Which agents Operator can watch
+
+<!-- Written by `npm run docs:agents` from the plugins and plugins/support.json. Change those, not this page. -->
+
+PLUGINS, in the app, shows the same list, and says which of these are on your computer.
+
+## Works now
+
+Each name leads to what it needs, what it reads and what to do if something is wrong.
+
+| Agent | Status | What to know |
+|---|---|---|
+| [Apple's fm chat](../plugins/apple/README.md) | LIMITED | macOS only. Tokens, context and the time of each message don't show, because fm doesn't record them. The folder shows only for a chat that was open while Operator was. With several open at once, only ones opened with --resume have it. Nothing says which saved chat is open, unless it was opened with --resume. So RUNNING goes to the ones that changed last. Operator can't tell a chat that is answering from one that is waiting for you. Questions asked with fm respond don't show, because fm doesn't save them by itself. |
+| [Claude Code](../plugins/claude/README.md) | WORKS |  |
+| [Claude desktop](../plugins/claude/README.md) | LIMITED | macOS only. It names and marks sessions that Claude Code lists, so it needs Claude Code switched on. |
+| [Copilot CLI](../plugins/copilot/README.md) | WORKS |  |
+| [Ollama in a terminal](../plugins/ollama/README.md) | LIMITED | macOS and Linux only. It names the model of a chat opened with ollama run. One opened from Ollama's own menu shows as "Ollama menu or chat", because nothing tells which it is. A chat is seen only while Operator's window is open, or its icon is in a Mac's menu bar. Prompts and tokens don't show, because Ollama keeps no record of them for each chat. Operator can't tell a chat that is answering from one that is waiting, so every open chat is RUNNING. |
+| [Ollama server](../plugins/ollama/README.md) | LIMITED | macOS and Linux only. Requests and tokens need Ollama 0.41 or later. Before that, only the models in use show. Totals start when Operator first looks. What was used while Operator was closed counts on the day it looks again. Ollama doesn't say which program used it, and what another agent does with an Ollama model counts there and here. Requests to Ollama's cloud models aren't counted. Each time Operator looks at the loaded models, Ollama adds a line to its own log. |
+
+## No plugin yet
+
+| Agent | Status | Why | What to do instead |
+|---|---|---|---|
+| Ollama app | PLANNED | It comes after the first version. Its chats will show without token counts, because the app doesn't record any. |  |
+| apfel server (Apple's on-device model) | PLANNED | It comes after the first version. Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither. |  |
+| apfel chat (Apple's on-device model) | PLANNED | It comes after the first version. It will show only while it runs, because apfel saves no chats. |  |
+| One-off apfel prompts (Apple's on-device model) | CAN'T | They finish in seconds and leave no record. Checked on 2026-12-31. | Use the apfel server once Operator can watch it. It keeps a log. |
+| Claude Code in the cloud | PLANNED | It comes after the first version. Anthropic documents no way yet for a program to list your own cloud sessions. | See them at claude.ai/code. |
+| Other apps that use Apple's on-device model | CAN'T | No record of it was found that Operator could read. Checked on 2027-01-01. | Chat in the terminal with fm chat, which saves its chats. |
+| Codex CLI | NOT YET | Nobody has checked what Operator could read from it. |  |
+| Gemini CLI | NOT YET | Nobody has checked what Operator could read from it. |  |
+| Cursor | NOT YET | Nobody has checked what Operator could read from it. |  |
+| OpenCode | NOT YET | Nobody has checked what Operator could read from it. |  |
+
+PLANNED is on the way. NOT YET means that it may be possible, but nobody has looked. CAN'T means that someone has, and it leaves nothing to read.
+
+For these agents Operator checks only whether their folder or program is there. It never opens it.
+
+If yours isn't here, [ask for it](https://github.com/abuxton/operator/issues/new?title=Agent%20support%3A%20).

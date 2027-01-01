@@ -1,0 +1,14 @@
+.chart { height: 260px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 8px; padding: 0; list-style: none; }
+.swatch { display: inline-block; width: 10px; height: 10px; }
+.tooltip { padding: 8px 12px; border: 1px solid var(--op-text-dim); background: var(--op-panel); font-size: calc(13px * var(--op-text-scale)); }
+.tooltip p:first-child { color: var(--op-text-dim); }
+
+.details { margin-top: 8px; }
+.details summary { width: max-content; padding: 6px 0; color: var(--op-accent-text); cursor: pointer; }
+.scroll { max-height: 320px; overflow: auto; }
+.details table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--op-text-scale)); font-variant-numeric: tabular-nums; }
+.details th, .details td { padding: 4px 0 4px 16px; border-top: 1px solid var(--op-border); text-align: end; }
+.details th:first-child { padding-left: 0; text-align: start; }
+.details th { font-weight: 400; }
+.details thead th { border-top: 0; color: var(--op-text-dim); }

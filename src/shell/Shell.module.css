@@ -1,0 +1,126 @@
+.shell {
+  display: grid;
+  grid-template: 'title title' auto 'sidebar content' minmax(0, 1fr) / 208px minmax(0, 1fr);
+  height: 100%;
+}
+
+/* Divided by the UI scale, because the window buttons macOS draws here don't scale with the page. */
+.titlebar {
+  grid-area: title;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(36px / var(--op-scale, 1));
+  padding-left: 16px;
+  border-bottom: 1px solid var(--op-border);
+  -webkit-app-region: drag;
+}
+.titlebar[data-platform='darwin'] { padding-left: calc(80px / var(--op-scale, 1)); }
+
+.name { color: var(--op-accent-text); font-weight: 700; letter-spacing: 0.14em; text-shadow: 0 0 calc(var(--op-glow) * 14px) var(--op-accent); }
+.name { visibility: hidden; font-size: 13px; }
+
+.controls { display: flex; height: 100%; -webkit-app-region: no-drag; }
+.controls button { width: 44px; color: var(--op-text-dim); }
+.controls button:hover { background: var(--op-panel-hover); color: var(--op-text); }
+.controls button:focus-visible { outline-offset: -2px; }
+
+.sidebar {
+  grid-area: sidebar;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--op-border);
+}
+.brand { padding: 20px 16px 18px; }
+.brand pre { font-size: 5.6px; }
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Shrinks in a short window, so every screen stays in reach. */
+  flex: 0 1 var(--op-row);
+  min-height: 28px;
+  padding: 0 16px;
+  color: var(--op-text-dim);
+  text-align: start;
+}
+.item[data-first='bottom'] { margin-top: auto; }
+.item i { width: 20px; font: 400 20px/1 var(--op-font-glyph); text-align: center; }
+.item:hover { background: var(--op-panel-hover); color: var(--op-text); }
+.item[aria-current] { background: var(--op-accent); color: var(--op-on-accent); }
+.item[aria-current] .label { font-weight: 700; }
+.item:focus-visible { outline-offset: -2px; }
+.item kbd { margin-left: auto; font: inherit; font-size: calc(12px * var(--op-text-scale)); }
+.item[aria-current]:focus-visible { outline-color: var(--op-on-accent); outline-offset: -4px; }
+
+/* Small, because it is only for looking up. A newer version makes it stand out. */
+.version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  flex: none;
+  padding: 8px 16px;
+  border-top: 1px solid var(--op-border);
+  color: var(--op-text-dim);
+  font-size: calc(12px * var(--op-text-scale));
+  text-align: start;
+}
+.version b { font-weight: 400; }
+.version:hover { background: var(--op-panel-hover); color: var(--op-text); }
+.version:focus-visible { outline-offset: -2px; }
+.build { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+.newer { padding: 0 6px; background: var(--op-accent); color: var(--op-on-accent); font-weight: 700; }
+
+.content { grid-area: content; overflow: hidden; }
+.content:focus { outline: none; }
+.help { grid-area: content; display: grid; z-index: 3; justify-self: end; width: 420px; max-width: 100%; overflow: hidden; }
+/* The rain fits any space, so it makes room. Other screens stay as they are, under the panel. */
+@media (min-width: 901px) { .content[data-beside='true'] { padding-right: 420px; } }
+
+.reload { margin-top: 16px; min-height: var(--op-row); padding: 0 16px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }
+.reload:hover { background: var(--op-panel-hover); }
+
+/* Narrower: icons only. The label stays the button's name and appears as a tooltip. */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 56px minmax(0, 1fr); }
+  .name { visibility: visible; }
+  .brand { display: none; }
+  .item { justify-content: center; padding: 0; }
+  .item kbd { display: none; }
+  .version { justify-content: center; padding: 8px 0; font-size: calc(11px * var(--op-text-scale)); text-align: center; }
+  .build { display: none; }
+  .newer { padding: 0 2px; }
+  .label {
+    position: absolute;
+    left: calc(100% + 8px);
+    z-index: 1;
+    padding: 4px 10px;
+    border: 1px solid var(--op-border);
+    background: var(--op-panel);
+    color: var(--op-text);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* The pointer can go on to the label, over the gap between them. */
+  .label::before { content: ''; position: absolute; inset: 0 0 0 -9px; z-index: -1; }
+  .item:hover .label, .item:focus-visible .label { opacity: 1; pointer-events: auto; }
+  :root[data-tips='off'] .item .label { opacity: 0; pointer-events: none; }
+}
+
+/* Narrowest: a row of icons along the top. */
+@media (max-width: 560px) {
+  .shell { grid-template: 'title' auto 'sidebar' auto 'content' minmax(0, 1fr) / minmax(0, 1fr); }
+  .sidebar { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--op-border); }
+  .item { flex: 1; min-height: var(--op-row); }
+  .item[data-first='bottom'] { margin-top: 0; }
+  .version { width: 56px; border-top: 0; border-left: 1px solid var(--op-border); }
+  .label { left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
+  .label::before { inset: -7px 0 0; }
+  /* Keep the first and the last tooltip inside the window, the last also before the version tag is there. */
+  .item:nth-child(1 of .item) .label { left: 0; transform: none; }
+  .item:nth-last-child(1 of .item) .label { left: auto; right: 0; transform: none; }
+}

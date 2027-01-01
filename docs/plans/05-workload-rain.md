@@ -4,7 +4,7 @@
 
 ## Outcome
 
-The home screen is a full window of falling code in which each agent session is a group of streams: the conversation, its tools, its files, its subagents and its skills. At a glance the person sees who is busy and with what. The app boots into the full downpour, settles into a wall of monitors, and fits any window and any number of screens.
+The home screen is a full window of falling code in which each agent session is a group of streams: the conversation, its tools, its files, its subagents and its skills. At a glance the person sees who is busy and with what. The app boots into a downpour that never stops, turns into a wall of monitors on a click or after a while, and fits any window and any number of screens.
 
 ## Approach
 
@@ -14,7 +14,7 @@ The [prototype](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) shows the loo
 
 ## Out of scope
 
-Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or screensaver version. The prototype's Depth layout. Choosing which sessions go on which screen. The SKILLS screen: until 14, a skill stream opens its session.
+Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or screensaver version. The prototype's Depth layout. Choosing which sessions go on which screen. The SKILLS screen: until 14, a skill opens its session.
 
 ## Job 5.1: Sessions to groups of streams
 
@@ -23,19 +23,19 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 **Build**
 - `toGroups(sessions: Session[], now: number, opts: { windowHours: number }): StreamGroup[]`
 - `interface StreamGroup { key: string; agent: string; stale: boolean; streams: WorkloadStream[] }`
-- `interface WorkloadStream { id: string; kind: 'main' | ThreadRecord['kind']; label: string; speed: number; length: number; brightness: number; link: { to: 'session'; key: string; anchor?: string } | { to: 'skill'; name: string; agent: string } }`
+- `interface WorkloadStream { id: string; kind: 'main' | 'about' | ThreadRecord['kind']; label: string; speed: number; length: number; brightness: number; link: { to: 'session'; key: string; anchor?: string } | { to: 'skill'; name: string; agent: string } }`
 - Included: running at any age, or active in the last `windowHours` (default 24, a setting).
-- Which streams a group has, their order, and the limit of 8: spec section 5.2.
-- Main `speed`: running 1, idle 0.25, unknown 0.1, ended 0. Other streams: 1 when they fall by the rules in the spec, else 0.1, or 0 when the session has ended. All are 0 when stale.
+- Which streams a group has, their order, the least of 3 and the most of 8: spec section 5.2.
+- Main `speed`: running 1, idle 0.25, unknown 0.1, ended 0.05. Other streams: 1 when they fall by the rules in the spec, else 0.1. About streams fall like the main one. All are 0.05 when stale.
 - Main `length`: context use from 0.15 to 1; with no figure, 0.3. Others: `min(1, 0.15 + log10(count + 1) / 3)`.
 - `brightness`: 1 when active in the last minute, falling evenly to 0.25 at the edge of the window. Main is never dimmer than its group's other streams.
 - `workloadSummary(sessions, now): { running: number; tokensToday: number | null; covers: string[] }`. `tokensToday` is `null` if no session has `daily`. `covers` lists the agents that do.
 
 **Tests**
-- A running session with tools, files, 2 subagents and 1 skill gives 6 streams in the spec's order. Once ended, it gives 1.
+- A running session with tools, files, 2 subagents and 1 skill gives 6 streams in the spec's order. Once ended, it gives a main stream and 2 About streams.
 - 9 subagents and 3 skills give 8 streams, with the most recent 5 of the 12.
 - A subagent that finished 9 minutes ago is there. At 11 minutes it isn't.
-- No `threads`: one main stream.
+- No `threads`: a main stream and 2 About streams.
 - A session exactly 24 hours old is included. An `updatedAt` in the future gives brightness 1.
 - "Today" is the local day.
 
@@ -71,7 +71,8 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 **Needs:** 5.2. **Files:** `src/screens/Rain/*.tsx`, `src/rain/engine.ts`, `e2e/workload.spec.ts`
 
 **Build**
-- Full content area. Header: `4 RUNNING · 1.2M TOKENS TODAY`, naming the agents covered when not every agent on screen reports tokens. Agent names come from manifests. A switch between DOWNPOUR and MONITORS.
+- Full content area. (Job 24.5 later moved the header's controls into the help, and its figures below the rain.) Header: `4 RUNNING · 1.2M TOKENS TODAY`, naming the agents covered when not every agent on screen reports tokens. Agent names come from manifests. A switch between DOWNPOUR and MONITORS.
+- This replaces the stand-in RAIN screen from 03. It keeps calling `useStreamTargets(targets, { ready, strip: false })`.
 - The engine's `live` mode takes its positions from a `Layout` instead of repeating targets.
 - The head of a main stream is the agent's sigil. Other heads are the kind marks in the spec's sketch, added to the bundled font or drawn by us if it lacks them.
 - Hover, focus, click, touch and the decode panel, including where it goes in a short window: spec section 5.2. The rest of the screen dims while a group is decoded.
@@ -79,7 +80,9 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 - A stream that starts, stops or appears does so smoothly over about a second. A resize slides groups over 250 ms, starting from wherever they are.
 - `+12 MORE` links to SESSIONS.
 - RAIN is the screen the app opens on.
-- No sessions: the empty art and the plugins' reasons.
+- No sessions: our own drawing for RAIN, and the plugins' reasons.
+- A setting, RAIN CHARACTERS, in Settings under Colours: KATAKANA, the default and unchanged from 03, or SWITCHBOARD, our own drawn marks with digits and code punctuation. It is saved, applies at once to every kind of rain and to every window, and an unknown saved value falls back to katakana.
+- The demo plugin's projects get plain invented names.
 
 **Tests**
 - Playwright with `demo`: the busiest demo session shows as many stream buttons as `toGroups` gives it. Its files stream opens its detail at the files section.
@@ -88,26 +91,29 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 - A touch tap decodes, and a second one opens.
 - With reduced motion, nothing moves and every stream can still be opened.
 - Hiding the window stops the frame loop.
+- A new install shows katakana. Choosing SWITCHBOARD changes the rain without a reload, and it is still chosen after a restart.
 
 **Done when:** it stays under the frame budget with 20 sessions of 6 streams for 10 minutes, and memory doesn't keep growing.
 
-## Job 5.4: Start in Downpour, settle into Monitors
+## Job 5.4: Rain that never stops, or settles after a while
 
-**Needs:** 5.3. **Files:** `core/rain-startup.ts` and test, `src/screens/Rain/`, `core/settings.ts`
+**Needs:** 5.3. **Files:** `core/rain-settle.ts` and test, `src/rain/useRainLayout.ts`, `src/screens/Rain/`, `core/settings.ts`
+
+Changed on 2026-12-31, after adam tried the app: the rain is continuous, and settling is a setting.
 
 **Build**
-- `createStartup(opts: { cycleMs: number; settleMs: number; keepDownpour: boolean; reducedMotion: boolean })`, a small state machine: `downpour`, `settling`, `done`. Inputs: `tick(dtMs)`, `dataReady()`, `hold(on: boolean)`, `skip(layout?: 'downpour' | 'monitors')`. Output: the current layout, or a blend and its progress.
-- `CYCLE_MS = 6000` and `SETTLE_MS = 1300` are named constants in one place, because taste may change them.
-- Sequence, skipping, holding and the once-per-launch rule: spec section 5.2. The state lives in the main process, so a reload or a second window doesn't start it again.
-- Settings: "After start-up: settle into Monitors / stay in Downpour", and the layout last in use.
+- `createSettleTimer(seconds: number)` with `tick(dtMs, waiting): boolean`. Only drawn frames count, so a hidden window waits. `waiting` starts the count over.
+- `useRainLayout(chosen, choose, waiting): RainLayout`. The chosen layout, or else Downpour, or Monitors when nothing may move.
+- Clicks, Escape and what decoding does in each layout: spec section 5.2.
+- Settings: `rainSettles` (default off) and `rainSettleAfter` in seconds (default 6), shown as THE RAIN FALLS: FOREVER / FOR A WHILE, then 6 seconds, 30 seconds, 1 minute or 5 minutes.
+- Each screen keeps its own layout until Operator closes. It isn't saved.
 
 **Tests**
-- Data at 1 s: settling begins at 6 s and is done at 7.3 s. Data at 9 s: settling begins at 9 s.
-- Held from 5 s to 8 s: settling begins at 8 s.
-- Escape at 2 s goes to Monitors at once. Choosing DOWNPOUR at 2 s stays there.
-- Reduced motion starts at `done` in Monitors.
+- With the setting off, Downpour is still falling long after 6 s.
+- With it on, Monitors comes at 6 s. Reading a session starts the count over.
 - Time while the window is hidden doesn't count.
-- Playwright: start, wait for Monitors, go to SESSIONS and back: Monitors, with no Downpour.
+- Clicking in Downpour opens Monitors with that session lit. Clicking there opens the session. Escape goes back to the rain.
+- Reduced motion starts in Monitors and never settles.
 
 **Done when:** the streams visibly keep falling through the move, with no blank or jumped frame.
 
@@ -140,6 +146,61 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 
 **Done when:** tests pass, and Task 5.6 has been done on real screens. CI has only one, so this can't be proved there.
 
+## Job 5.7: Fill the space around sessions
+
+Built on 2027-01-01 in PR 63, as adam asked after seeing wide gaps on a large screen. Spec section 5.2 says what it does.
+
+In a cloud container without a graphics card, Downpour with 20 sessions took about 70 ms a frame, before and after this job. On adam's Mac, `develop` takes about 2 ms in the rain lab, against a limit of 4 ms (measured on 2027-01-01), so it needs no fix.
+
+## Job 5.8: Five marks, icons and the white rabbit
+
+**Needs:** 5.7, 23.1. **Files:** `core/contract/`, `core/workload.ts`, `core/config.ts`, `src/rain/`, `src/screens/{Rain,Settings}/`, `plugins/*/`, and their tests
+
+adam chose this on 2027-01-01, with the rabbit only for a blocked session. It began as four marks. The fifth, for context, was adam's choice the same day, knowing that wider sessions mean fewer on a small screen. Spec section 5.2 has the columns and the rules.
+
+**Build**
+- First, check on a real Mac what Claude and Copilot note while they wait for a permission, wait for an answer, work, and have finished a turn. Print field names, states and counts only, never prompts, titles or folders.
+- The manifest gains an optional icon beside an agent's `sigil`. Session records gain optional fields for where it runs, whether it waits for the person, and what it is doing. All are optional, so the contract stays at version 1.
+- Each bundled plugin fills in what it knows. Ollama knows where it runs and that a chat is open, and no more.
+- `toGroups` gives every session five streams. Counts of tools, files, subagents and skills stay in the decode panel, and each still opens its part of the session.
+- The setting for letters or icons, with its control in Settings.
+- MARKS, a button above the rain, explains every mark. Ticket 24 moves this into the help panel.
+- The letter at the top has the session's own colour, and each column a slightly different tone, so it can be read without standing out **[adam]**. Only the rabbit is white.
+- Each mark has words for a screen reader, and none relies on colour alone.
+
+**Tests**
+- A session with any number of tools and subagents has five streams, and so has one that reports nothing.
+- The cup changes at 50% and at 80% of the context. Opening the fifth column leads to the session's context. The panel under the rain says the figure in words. A session without one shows as not known.
+- A field that a plugin leaves out shows as not known, never as a guess.
+- The rabbit appears for a session that waits for a permission or an answer. It doesn't for one that has finished its turn, and it goes when the person has answered.
+- With reduced motion nothing hops, and the state mark still shows it.
+- Everything that could be opened from a stream before can still be opened, by keyboard too.
+
+- A session that waits for another reason, such as an open menu in Claude Code, shows as not known and gets no rabbit.
+
+**Done when:** tests pass, on a real Mac a Claude session that shows a permission prompt gets its rabbit, and the frame time there is still under 4 ms with 20 sessions.
+
+## Job 5.9: The columns in a random order
+
+**Needs:** 5.8, and 24.3 if that is in first. **Files:** `core/workload.ts` and test, `core/config.ts`, `src/rain/`, `src/screens/{Rain,Settings}/`, the help panel, and tests
+
+adam asked for this on 2027-01-01: a random order makes the marks more subtle. It is the default, and a setting brings back the fixed order, led by the agent.
+
+**Build**
+- The order is worked out from the session's key. So each session has its own, and it is the same after a reading, in the other layout, on another screen and after a restart.
+- A setting with two choices, random and fixed, with its control in Settings. A change shows at once.
+- The tones that tell columns apart stay with what a column says, not with its place.
+- In a narrow window the same columns give way as in the fixed order.
+- The arrows follow the order on screen. The panel under the rain and the help panel keep the fixed order, because that is where people learn the marks. Help says that the order in the rain is random when it is.
+
+**Tests**
+- The same session has the same order every time, and 100 sessions use many different orders.
+- Every session still has all five columns, once each.
+- With the fixed order, everything is as in 5.8.
+- A rabbit still hops through all five, and its still mark is where that session's state is.
+
+**Done when:** tests pass.
+
 ## Task 5.6: Leave it running (person)
 
-Use it for a working day with your other screens connected. Unplug and reconnect one. Is it clear at a glance who is busy? Do the streams of one session read as one thing? Is 6 seconds of Downpour right? Does splitting sessions across screens work when you're looking for one?
+Use it for a working day with your other screens connected. Unplug and reconnect one. Is it clear at a glance who is busy? Do the streams of one session read as one thing? Is the rain right falling forever, or do you want it to settle? Does splitting sessions across screens work when you're looking for one?

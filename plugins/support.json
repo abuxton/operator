@@ -1,0 +1,75 @@
+[
+  {
+    "id": "ollama/desktop",
+    "name": "Ollama app",
+    "status": "planned",
+    "why": "It comes after the first version. Its chats will show without token counts, because the app doesn't record any.",
+    "looksFor": ["~/Library/Application Support/Ollama", "~/AppData/Local/Ollama"]
+  },
+  {
+    "id": "apple/apfel-server",
+    "name": "apfel server (Apple's on-device model)",
+    "status": "planned",
+    "why": "It comes after the first version. Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither.",
+    "looksFor": ["/opt/homebrew/bin/apfel"]
+  },
+  {
+    "id": "apple/apfel",
+    "name": "apfel chat (Apple's on-device model)",
+    "status": "planned",
+    "why": "It comes after the first version. It will show only while it runs, because apfel saves no chats.",
+    "looksFor": ["/opt/homebrew/bin/apfel"]
+  },
+  {
+    "id": "apple/apfel-one-off",
+    "name": "One-off apfel prompts (Apple's on-device model)",
+    "status": "cannot",
+    "why": "They finish in seconds and leave no record.",
+    "instead": "Use the apfel server once Operator can watch it. It keeps a log.",
+    "looksFor": ["/opt/homebrew/bin/apfel"],
+    "checked": "2026-12-31"
+  },
+  {
+    "id": "claude/cloud",
+    "name": "Claude Code in the cloud",
+    "status": "planned",
+    "why": "It comes after the first version. Anthropic documents no way yet for a program to list your own cloud sessions.",
+    "instead": "See them at claude.ai/code."
+  },
+  {
+    "id": "apple-other-apps",
+    "name": "Other apps that use Apple's on-device model",
+    "status": "cannot",
+    "why": "No record of it was found that Operator could read.",
+    "instead": "Chat in the terminal with fm chat, which saves its chats.",
+    "checked": "2027-01-01"
+  },
+  {
+    "id": "codex",
+    "name": "Codex CLI",
+    "status": "not-yet",
+    "why": "Nobody has checked what Operator could read from it.",
+    "looksFor": ["~/.codex"]
+  },
+  {
+    "id": "gemini",
+    "name": "Gemini CLI",
+    "status": "not-yet",
+    "why": "Nobody has checked what Operator could read from it.",
+    "looksFor": ["~/.gemini"]
+  },
+  {
+    "id": "cursor",
+    "name": "Cursor",
+    "status": "not-yet",
+    "why": "Nobody has checked what Operator could read from it.",
+    "looksFor": ["~/.cursor"]
+  },
+  {
+    "id": "opencode",
+    "name": "OpenCode",
+    "status": "not-yet",
+    "why": "Nobody has checked what Operator could read from it.",
+    "looksFor": ["~/.local/share/opencode"]
+  }
+]

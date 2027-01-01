@@ -1,0 +1,60 @@
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 0;
+  min-height: calc(var(--op-row) + 16px);
+  border-top: 1px solid var(--op-border);
+}
+
+.choices { display: flex; align-items: center; }
+.choices button {
+  min-height: var(--op-row);
+  min-width: var(--op-row);
+  padding: 0 14px;
+  border: 1px solid var(--op-border);
+  color: var(--op-accent-text);
+}
+.choices button + button { border-left: 0; }
+.choices button:hover:enabled:not([aria-pressed='true']) { background: var(--op-panel-hover); }
+.choices button[aria-pressed='true'] { background: var(--op-accent); color: var(--op-on-accent); font-weight: 700; }
+.choices button:disabled { color: var(--op-text-dim); cursor: default; }
+.choices output { width: 5em; text-align: center; }
+
+.problem { margin: 12px 0; color: var(--op-error); overflow-wrap: anywhere; }
+
+.field b:not(.newer) { font-size: calc(18px * var(--op-text-scale)); }
+.field input[type='color'] { width: 64px; height: 44px; padding: 3px; border: 1px solid var(--op-text-dim); background: none; cursor: pointer; }
+.field input[type='color']:disabled { cursor: default; }
+.field input[type='range'] { width: min(240px, 45vw); height: 44px; accent-color: var(--op-accent); }
+.field input[type='checkbox'] { width: 24px; height: 24px; accent-color: var(--op-accent); }
+
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.presets button { min-height: 76px; padding: 10px; border: 1px solid var(--op-border); text-align: start; }
+.presets button[aria-pressed='true'] { outline: 2px solid currentColor; outline-offset: 2px; }
+.presets i { display: block; overflow: hidden; font: 20px/1.2 var(--op-font-glyph); letter-spacing: 3px; white-space: nowrap; }
+
+.hint { margin-bottom: 10px; color: var(--op-text-dim); }
+.adjusted { color: var(--op-warning); }
+.action { min-height: var(--op-row); margin-top: 12px; padding: 0 16px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }
+.action:hover { background: var(--op-accent); color: var(--op-on-accent); }
+.action:disabled { background: none; color: var(--op-text-dim); cursor: default; }
+
+/* Switches off the controls in it without being a box itself. */
+.lock { display: contents; }
+.lock:disabled input, .lock:disabled .presets button { opacity: 0.5; cursor: default; }
+.path { overflow-wrap: anywhere; min-width: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.rules { margin: 0; padding: 0; list-style: none; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
+.tags span { padding: 0 6px; border: 1px dashed var(--op-text-dim); font-size: calc(12px * var(--op-text-scale)); overflow-wrap: anywhere; }
+.field b.missing:not(.newer) { color: var(--op-warning); font-size: inherit; }
+.choices input { flex: 1 1 15em; min-width: 0; min-height: var(--op-row); padding: 0 10px; border: 1px solid var(--op-text-dim); border-right: 0; border-radius: 0; background: var(--op-panel); color: var(--op-text); font: inherit; }
+.choices input::placeholder { color: var(--op-text-dim); }
+.build { color: var(--op-text-dim); overflow-wrap: anywhere; }
+.explain { flex: 1 1 280px; }
+.newer { color: var(--op-accent-text); }
+.problems { margin: 8px 0; padding-left: 20px; color: var(--op-warning); overflow-wrap: anywhere; }
+.toProblems { color: inherit; text-decoration: underline; }

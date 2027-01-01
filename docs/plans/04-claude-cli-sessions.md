@@ -19,7 +19,7 @@ Claude desktop (07). Tags, notes, rename, archive and delete (08). Charts beyond
 **Files:** `plugins/claude/lib/{transcripts,files,config-dir}.ts` and tests, `plugins/claude/__fixtures__/`
 
 **Build**
-- Port from gridwatch: `electron/claude-sessions.ts`, `electron/claude-session-files.ts`, `electron/claude-settings.ts` (`validateClaudeDir` only), and `forEachLine`, `fileFingerprint` and `mapWithConcurrency` from `electron/main.ts`. Bring their tests and fixtures.
+- Port from gridwatch: `electron/claude-sessions.ts`, `electron/claude-session-files.ts`, and `forEachLine`, `fileFingerprint` and `mapWithConcurrency` from `electron/main.ts`. Bring their tests and fixtures. `validateClaudeDir` isn't needed: `detect()` reports a wrong folder.
 - Replace the module-level folder override with a parameter: `claudeDir({ setting?: string; env?: string; home: string }): string`, in the order setting, `CLAUDE_CONFIG_DIR`, `~/.claude`.
 - Add `daily: { date; inputTokens; outputTokens }[]` to the parse result. Each API request counts on its local calendar day. Input includes cache reads and writes. A request whose lines share a message id counts once.
 - Add `threads` (spec section 4.5). Tools: the number of calls and the time of the last. Files: the number changed and the time of the last edit. Skill: one per skill used, with its count and last use; first confirm in a transcript of your own how Claude Code records a skill being used, then write an invented fixture in that shape.
@@ -61,11 +61,12 @@ Claude desktop (07). Tags, notes, rename, archive and delete (08). Charts beyond
 **Needs:** 4.2. **Files:** `src/screens/Sessions/{SessionsScreen,SessionRow,Filters}.tsx`, `core/session-filter.ts` and test, `src/shell/useSessions.ts`
 
 **Build**
-- Row: status mark and word, sigil, title, repository or folder, branch, badges, context bar with a percentage (`~` when estimated), time since last activity, STALE when it is.
+- Row: status mark and word, sigil, title, repository, or the folder when the agent records no repository (Claude Code doesn't), branch, badges, context bar with a percentage (`~` when estimated), time since last activity, STALE when it is.
 - Newest activity first, with running sessions above the rest. 20 per page.
 - Filters: text, agent, platform, status, kind. Agent and platform choices come from the loaded plugins and appear only when there are two or more.
 - `filterSessions(sessions: Session[], f: SessionFilter): Session[]`. Text matches title, last prompt, repository, folder, branch and tags. Every word must match, ignoring case.
 - Each visible row is a rain target: weight from how recent it is, speed from status, accent and glyphs from its agent. Activating one opens it.
+- The screen passes `{ ready: false }` to `useStreamTargets` until the first snapshot arrives, or a plugin says why there is none.
 - Empty states: no data anywhere (from each plugin's reason), and no match for the filters, with a CLEAR FILTERS button.
 
 **Tests**
@@ -92,11 +93,11 @@ Claude desktop (07). Tags, notes, rename, archive and delete (08). Charts beyond
 - Opening B while A's detail is still loading never shows A's data under B's title.
 - `detail` returning `null` shows "This session is no longer on disk."
 
-**Done when:** a real session's figures match what gridwatch shows for the same session.
+**Done when:** a real session's figures match what gridwatch shows for the same session, except output tokens. Those can be higher here: gridwatch counts only the first line of each message, and this takes the largest figure.
 
 ## Task 4.5: Check it against real data (person)
 
-Run it next to gridwatch for a day. Compare the session count, titles, context percentage and cost of a few sessions, and report differences.
+Run it next to gridwatch for a day. Compare the session count, titles, context percentage and cost of a few sessions, and report differences. Higher output tokens are expected (4.4).
 
 ## Watch for
 

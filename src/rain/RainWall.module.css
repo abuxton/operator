@@ -1,0 +1,42 @@
+.wall { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.wall canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wall canvas[data-fill] { transition: opacity 0.4s; }
+.wall[data-gliding='true'] canvas[data-fill] { opacity: 0; }
+.sessions { position: absolute; inset: 0; }
+.note { position: absolute; top: 12px; left: 50%; z-index: 1; max-width: calc(100% - 24px); padding: 4px 14px; transform: translateX(-50%); border: 1px solid var(--op-border); background: var(--op-panel); color: var(--op-text); pointer-events: none; }
+.note:empty { visibility: hidden; }
+
+.session { position: absolute; color: var(--agent, var(--op-accent)); }
+.session[data-frame='true'] { border: 1px solid color-mix(in srgb, currentColor 45%, transparent); }
+.session[data-frame='true'][data-status='ended'] { border-color: color-mix(in srgb, currentColor 22%, transparent); }
+:root[data-accessible='on'] .session[data-frame='true'] { border-color: color-mix(in srgb, currentColor 80%, transparent); }
+.session[data-picked='true'] { border-color: currentColor; }
+
+/* The session itself is under its other streams, title included. */
+.main { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+.main span {
+  flex: 1;
+  height: 24px;
+  /* An agent's own colour could be hard to read, so only its sigil has it. */
+  color: var(--op-text);
+  padding: 0 6px;
+  overflow: hidden;
+  font-size: calc(13px * var(--op-text-scale));
+  line-height: 24px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.main b { color: var(--agent, var(--op-accent-text)); }
+.session[data-frame='true'] .main span { border-top: 1px solid color-mix(in srgb, currentColor 45%, transparent); text-align: start; }
+.session[data-form='title'] .main span { border-top: 0; }
+.session[data-picked='true'] .main span { background: var(--op-accent); color: var(--op-on-accent); }
+.session[data-picked='true'] .main b { color: inherit; }
+.stream { position: absolute; top: 0; }
+.stream[data-picked='true'] { background: color-mix(in srgb, currentColor 14%, transparent); }
+.main:focus-visible, .stream:focus-visible { outline-offset: -2px; }
+
+/* Frames and titles wait until their streams have landed. */
+.session { transition: opacity 0.3s; }
+.wall[data-gliding='true'] .session { opacity: 0; transition: none; }
+.wall[data-gliding='true'] .session:focus-within { opacity: 1; }

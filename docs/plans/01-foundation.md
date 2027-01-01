@@ -17,7 +17,7 @@ Rain, ASCII and palettes (03). Plugins (02). Installers (10).
 ## Task 1.0: Prepare the repository (person)
 
 - Make sure `main` exists and holds these documents.
-- Protect `main`: require a pull request and the `build` check, once job 1.1 has created that check.
+- Protect `main` and `develop`: require a pull request and the `build` check, once job 1.1 has created that check.
 
 ## Job 1.1: Scaffold, checks and CI
 
@@ -28,7 +28,7 @@ Rain, ASCII and palettes (03). Plugins (02). Installers (10).
 - Scripts: `dev`, `build`, `typecheck` (`tsc --noEmit`), `lint`, `test`, `test:e2e`.
 - ESLint `no-restricted-imports` for each direction in spec section 4.1, and `react-hooks` rules as gridwatch sets them.
 - `core/boundary.ts`: `findAgentNames(files: { path: string; text: string }[], agentIds: string[]): { path: string; line: number; name: string }[]`. The test runs it over the real tree with ids from `plugins/*/operator.plugin.json`, leaving out `demo`.
-- CI: Node 22, `npm ci`, audit, lint, typecheck, build, unit tests, on pull requests and pushes to `main`. One job named `build`.
+- CI: Node 22, `npm ci`, audit, lint, typecheck, build, unit tests, on every pull request, and on pushes to `main` and `develop`. One job named `build`.
 - `CLAUDE.md`: the "Rules for every job" from `docs/plans/README.md`, the folder map and the scripts.
 
 **Tests**
@@ -64,7 +64,7 @@ Rain, ASCII and palettes (03). Plugins (02). Installers (10).
 - `screens.ts` exports `SCREENS: { id: ScreenId; label: string; group: 'main' | 'bottom'; component: LazyExoticComponent }[]`, with the ids `rain`, `sessions`, `tokens`, `activity`, `plugins`, `settings`. Unbuilt screens show their label.
 - The sidebar follows the widths in spec section 5.2: full, icons only, then a row of icons. Icons keep their accessible name and show a tooltip.
 - Sidebar items are real `<button>` elements with `aria-current="page"`. Cmd/Ctrl+1 to 6 select screens in order.
-- Settings live in `<userData>/settings.json`, not `localStorage`, so the main process can read them. `core/settings.ts` has the zod schema and `parseSettings(raw: unknown): Settings`. An invalid field falls back to its own default and the rest are kept.
+- Settings live in `<userData>/settings.json` (ticket 22 moves them to `config.json`), not `localStorage`, so the main process can read them. `core/settings.ts` has the zod schema and `parseSettings(raw: unknown): Settings`. An invalid field falls back to its own default and the rest are kept.
 - First settings: UI scale (0.8 to 1.35, default 1, in steps of 0.05, applied as Electron's zoom factor) and density (`compact`, `default`, `comfortable`).
 - `atomicWriteJson(file, data)`: write a temporary file, then rename.
 - `ScreenBoundary` catches render errors for one screen. The sidebar keeps working.
