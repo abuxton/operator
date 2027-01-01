@@ -6,7 +6,7 @@ import { detectFolder, FileCache, forEachLine, isOpen, mapWithConcurrency, readT
 import { logStart, mergeLogs, parseLog, type LogTokens } from './lib/logs'
 import { createSaved, parseGridwatch } from './lib/saved'
 import { resolveTokens, type TokenStats } from './lib/tokens'
-import { clientBadges, parseRewindFiles, parseWorkspace, resumeCommand } from './lib/workspace'
+import { clientBadges, placeOf, parseRewindFiles, parseWorkspace, resumeCommand } from './lib/workspace'
 
 const AT_ONCE = 8
 const IDLE_FOR = 10 * 60_000
@@ -102,8 +102,10 @@ export function createCli({ dir, home, dataDir, log, unreadable: tellUnreadable,
     // The workspace isn't always written again when the session goes on.
     const updated = Math.max(Date.parse(workspace.is.updatedAt ?? createdAt), mtimeMs)
     const status = await isOpen(folder) ? 'running' : Date.now() - updated < IDLE_FOR ? 'idle' : 'ended'
+    const { turn, doing } = status === 'running' ? events : {}
     return {
       nativeId: id,
+      where: placeOf(clients), turn, doing,
       title, cwd, repository, branch, createdAt, status,
       updatedAt: new Date(updated).toISOString(),
       kind: events.research ? 'research' : events.agentTypes.includes('code-review') ? 'review' : 'coding',

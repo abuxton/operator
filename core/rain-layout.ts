@@ -38,7 +38,7 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 const BAND_HEIGHT = 130
 const LEAST_HEIGHT = 60
 /** The order in which streams give way when there are too few columns. */
-const GIVE_WAY: WorkloadStream['kind'][] = ['about', 'skill', 'subagent', 'files', 'tools']
+const GIVE_WAY: WorkloadStream['kind'][] = ['where', 'doing', 'state']
 
 /** Splits these sizes, in order, into rows of at most `most`. */
 function pack(sizes: number[], most: number): number[] {

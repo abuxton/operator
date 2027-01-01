@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import type { SessionLink } from '../../core/api'
 import { blend, EMPTY_LAYOUT, layoutDownpour, layoutMonitors, sameLayout, TITLE_HEIGHT, type Area, type Layout, type Placed, type RainLayout } from '../../core/rain-layout'
 import { sessionLink, type StreamGroup, type WorkloadStream } from '../../core/workload'
+import { AgentMark } from '../shell/AgentMark'
 import type { AgentLook } from '../shell/usePlugins'
 import { useLook } from '../theme/look'
 import { drawLive } from './draw-live'
@@ -21,7 +22,7 @@ const DECODE_MS = 450
 /** How much later the last session sets off than the first, when the whole layout changes. */
 const STAGGER = 0.5
 
-const KIND: Record<WorkloadStream['kind'], string> = { main: 'conversation', tools: 'tools', files: 'files', about: 'about the session', subagent: 'subagent', skill: 'skill' }
+const KIND: Record<WorkloadStream['kind'], string> = { main: 'conversation', where: 'where it runs', state: 'state', doing: 'what it’s doing' }
 
 interface Props {
   groups: StreamGroup[]
@@ -85,6 +86,8 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
   }, [target, gliding])
   const fillCost = useRef(0)
 
+  const waiting = useMemo(() => groups.filter((group) => group.waiting).map(({ key }) => key), [groups])
+
   const canvas = useRainCanvas(moving, (ctx, _width, _height, dt) => {
     const started = performance.now()
     const now = move.current
@@ -100,7 +103,7 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
     const done = now.elapsed >= now.lasts
     now.shown = done ? now.to : blend(now.from, now.to, now.elapsed / now.lasts, now.lasts > RESIZE_MS ? STAGGER : 0)
     if (done && gliding) setGliding(false)
-    drawLive(ctx, live.current, now.shown, atlas, agents, hot, decoded.current)
+    drawLive(ctx, live.current, now.shown, atlas, agents, hot, decoded.current, moving ? waiting : [])
     onCost?.(performance.now() - started + fillCost.current)
   })
 
@@ -176,7 +179,7 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
               style={stream.kind === 'main' ? undefined : streamPlace(place, slot)}
               tabIndex={stop?.key === group.key && stop.stream === stream.id ? 0 : -1}
               aria-label={stream.kind === 'main'
-                ? [stream.label, agents.get(group.agent)?.name, group.status, group.stale && 'stale'].filter(Boolean).join(', ')
+                ? [stream.label, agents.get(group.agent)?.name, group.status, group.stale && 'stale', group.waiting && 'waiting for you'].filter(Boolean).join(', ')
                 : `${stream.label}, ${KIND[stream.kind]}`}
               onPointerMove={(event) => {
                 if (isPointing(event) && !(picked?.key === group.key && picked.stream === stream.id)) onPick({ key: group.key, stream: stream.id })
@@ -189,7 +192,7 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
               onBlur={(event) => { if (event.currentTarget.isConnected) focused.current = null }}
               onClick={(event) => click(event, group, stream)}>
               {stream.kind === 'main' && (
-                <span aria-hidden="true"><b>{agents.get(group.agent)?.sigil ?? '?'}</b> {stream.label}{group.stale && ' (STALE)'}</span>
+                <span aria-hidden="true"><b><AgentMark {...agents.get(group.agent)} /></b> {stream.label}{group.stale && ' (STALE)'}</span>
               )}
             </button>
           ))}

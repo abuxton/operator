@@ -37,7 +37,7 @@ const demo: PluginModule = {
           // Every third session was started from the desktop app.
           annotate: async (nativeIds) => Object.fromEntries(nativeIds
             .filter((nativeId) => Number(nativeId.slice(-2)) % 3 === 1)
-            .map((nativeId) => [nativeId, { title: `Desktop chat ${nativeId.slice(-2)}`, badges: ['DESKTOP'] }])),
+            .map((nativeId) => [nativeId, { title: `Desktop chat ${nativeId.slice(-2)}`, badges: ['DESKTOP'], where: 'desktop' as const }])),
         },
       },
     }

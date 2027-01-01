@@ -6,7 +6,8 @@ Shows your GitHub Copilot sessions from the terminal, and the ones from VS Code 
 
 - Each session with its title, folder, repository, branch, models, prompts, tools and, where Copilot recorded them, tokens and context.
 - Whether it is running now. IDLE means that it isn't open, but something happened in the last 10 minutes.
-- Its subagents, tools, files and skills, each as a stream of its own.
+- Its subagents, tools, files and skills.
+- Where it was used last, whose turn it is, and what it is doing now, such as editing a file or running a command.
 - A tag for where it was used: CLI or VS CODE.
 - A command that carries the session on in a terminal. Operator only copies it.
 

@@ -26,6 +26,8 @@ interface Uses { count: number; lastAt?: string }
 
 export type ForEachLine = (file: string, onLine: (line: string) => void) => Promise<boolean>
 
+type Doing = NonNullable<SessionRecord['doing']>
+
 export interface ParsedClaudeSession {
   id: string
   cwd: string
@@ -34,6 +36,9 @@ export interface ParsedClaudeSession {
   claudeVersion?: string
   /** The apps it was used from, by Claude Code's own names for them, in first-use order. */
   entrypoints: string[]
+  lastEntrypoint?: string
+  /** The latest tool that hasn't answered yet, by what it does. */
+  pending?: Doing
   createdAt?: string
   updatedAt?: string
   lastPrompt?: string
@@ -186,6 +191,10 @@ function downsample(points: TokenDataPoint[]): TokenDataPoint[] {
 
 const FILE_EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 const AGENT_TOOLS = new Set(['Agent', 'Task'])
+const READING_TOOLS = new Set(['Read', 'Grep', 'Glob', 'LS', 'NotebookRead', 'WebFetch', 'WebSearch'])
+const COMMAND_TOOLS = new Set(['Bash', 'PowerShell'])
+const doingWith = (tool: string): Doing =>
+  (FILE_EDIT_TOOLS.has(tool) ? 'editing' : READING_TOOLS.has(tool) ? 'reading' : COMMAND_TOOLS.has(tool) ? 'running' : AGENT_TOOLS.has(tool) ? 'helpers' : 'tool')
 
 // Only these top-level line types are parsed; everything else is skipped before JSON.parse
 // (api-request-blob and similar lines can be very large).
@@ -329,6 +338,8 @@ export async function parseClaudeTranscript(
     const key = name.slice(0, 150)
     skills.set(key, { count: (skills.get(key)?.count ?? 0) + 1, lastAt })
   }
+  /** Tools that haven't answered yet, by the id of their call. */
+  const pending = new Map<unknown, Doing>()
   let aiTitle: string | undefined
   let customTitle: string | undefined
   let legacySummary: string | undefined
@@ -385,6 +396,7 @@ export async function parseClaudeTranscript(
     if (typeof e.cwd === 'string' && e.cwd && !s.cwd) s.cwd = e.cwd
     if (typeof e.gitBranch === 'string' && e.gitBranch) s.branch = e.gitBranch
     if (typeof e.version === 'string' && e.version) s.claudeVersion = e.version
+    if (typeof e.entrypoint === 'string') s.lastEntrypoint = e.entrypoint
     if (typeof e.entrypoint === 'string' && !s.entrypoints.includes(e.entrypoint)) s.entrypoints.push(e.entrypoint)
 
     switch (e.type) {
@@ -435,8 +447,10 @@ export async function parseClaudeTranscript(
           typedCommand = undefined
           return
         }
+        if (Array.isArray(content)) for (const b of content) if (b?.type === 'tool_result') pending.delete(b.tool_use_id)
         const text = userText(content)
         if (!text) return
+        pending.clear()
         typedCommand = /^\/(\S+)/.exec(text)?.[1]
         const um = { content: text, timestamp: ts }
         s.userMessages.push(um)
@@ -462,6 +476,7 @@ export async function parseClaudeTranscript(
           for (const b of m.content) {
             if (!b || b.type !== 'tool_use' || typeof b.name !== 'string') continue
             tools.add(b.name)
+            pending.set(b.id, doingWith(b.name))
             s.toolCalls++
             s.activity.tools.lastAt = ts ?? s.activity.tools.lastAt
             const input = b.input && typeof b.input === 'object' ? b.input : {}
@@ -486,6 +501,7 @@ export async function parseClaudeTranscript(
   })
   if (!complete) return null
 
+  s.pending = [...pending.values()].at(-1)
   s.title = customTitle || aiTitle || legacySummary
   s.toolsUsed = Array.from(tools)
   s.agentTypes = Array.from(agents)

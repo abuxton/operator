@@ -75,6 +75,8 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 `core/workload.ts` turns sessions into groups of streams, `core/rain-layout.ts` says where they go, `src/rain/live.ts` moves them and `src/rain/RainWall.tsx` puts buttons over them. It opens in Downpour and stays there; a click, the MONITORS button or the settle setting (`src/rain/useRainLayout.ts`) goes to Monitors. Each window has its own layout. A wall is the same page opened with `?wall=<id>`; `electron/walls.ts` decides which screens have one and `core/rain-walls.ts` which sessions each gets. An event goes to every window, not only the main one.
 
+Every session has four streams, each with a mark on top: its agent, where it runs, its state and what it's doing. `core/marks.ts` has their words and `src/rain/icons.ts` their drawings. What a plugin doesn't report shows as not known. The white rabbit (`src/rain/rabbit.ts`) hops only through a session with `turn: 'waiting'`, so a plugin reports that only for a question or a permission.
+
 ## TOKENS and ACTIVITY
 
 `core/stats.ts` does every sum, over sessions on disk and remembered ones together; the screens only draw (`src/screens/useCounted.ts` brings them both). Tokens per day come from `daily`, so they fit any range. Cost and models are for whole sessions, and the screen says so. An agent's own total can be more than its days add up to. Its session files don't show when the rest was used, so those tokens have no day: they count only in a range that holds the whole session, and the screen says how many there are. Input and output are never added up, and a figure that not every session has says how many it covers.

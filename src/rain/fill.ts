@@ -4,7 +4,7 @@ import type { Painter } from './draw'
 import { behindDrop, hash, noise } from './engine'
 
 /** How much taller than wide a character is. */
-const TALL = 1.16
+export const TALL = 1.16
 const PAD = 4
 
 /** The rows that fill a place from top to bottom, above its title. */

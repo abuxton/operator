@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { blend, EMPTY_LAYOUT, fillBetween, layoutDownpour, layoutMonitors, sameLayout, type Area, type Layout } from './rain-layout'
 import type { StreamGroup, WorkloadStream } from './workload'
 
-const KINDS: WorkloadStream['kind'][] = ['main', 'tools', 'files', 'subagent', 'subagent', 'skill', 'skill', 'skill']
+const KINDS: WorkloadStream['kind'][] = ['main', 'where', 'state', 'doing']
 const group = (index: number, status: StreamGroup['status'], streams: number): StreamGroup => ({
-  key: `s${index}`, agent: 'acme', status, stale: false, activeAt: index,
+  key: `s${index}`, agent: 'acme', status, stale: false, activeAt: index, waiting: false, parts: [],
   streams: KINDS.slice(0, streams).map((kind, i) => ({
     id: `${kind}${i}`, kind, label: kind, speed: 1, length: 0.5, brightness: 1, link: { to: 'session', key: `s${index}` },
   })),
@@ -72,13 +72,14 @@ describe('Downpour', () => {
     expect(bands(1200)).toBe(1)
   })
 
-  it('leaves out skills first, and no session while another has more than its main stream', () => {
+  it('leaves out where it runs first, its state last, and no session while another has more than its main stream', () => {
     const kinds = (width: number) => {
       const layout = layoutDownpour(some(20, 20), area(width, 230), 1)
       return { hidden: layout.hiddenSessions, kinds: new Set(layout.groups.flatMap(({ streamIds }) => streamIds.map((id) => id.replace(/\d/, '')))) }
     }
-    expect(kinds(1500).kinds.has('skill')).toBe(true)
-    expect(kinds(1200)).toEqual({ hidden: 0, kinds: new Set(['main', 'tools', 'files', 'subagent']) })
+    expect(kinds(1100).kinds.has('where')).toBe(true)
+    expect(kinds(900)).toEqual({ hidden: 0, kinds: new Set(['main', 'state', 'doing']) })
+    expect(kinds(620)).toEqual({ hidden: 0, kinds: new Set(['main', 'state']) })
     expect(kinds(420)).toEqual({ hidden: 0, kinds: new Set(['main']) })
     const tight = kinds(120)
     expect(tight.hidden).toBeGreaterThan(0)

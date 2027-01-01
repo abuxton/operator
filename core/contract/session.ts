@@ -23,6 +23,9 @@ const tokens = {
   cacheCreationTokens: amount,
 }
 
+/** Where it runs. `editor` is inside one, such as VS Code, and `server` works with no window of its own. */
+const where = z.enum(['terminal', 'desktop', 'editor', 'cloud', 'server'])
+
 /** Totals for the whole session so far. */
 const sessionUsage = z.object({
   totalCostUSD: amount.optional(),
@@ -52,6 +55,14 @@ export const sessionRecord = z.object({
   createdAt: time,
   updatedAt: time,
   status: z.enum(['running', 'idle', 'ended', 'unknown']),
+  where: where.optional(),
+  /**
+   * For a session that is open: whose turn it is. `waiting` is only for one that can't go on without the person, because of a
+   * question or a permission. `ready` has finished its turn. Leave it out when the agent doesn't say.
+   */
+  turn: z.enum(['working', 'waiting', 'ready']).optional(),
+  /** What it is doing now, if that is known. `helpers` is waiting for its subagents, and `tool` using any other tool. */
+  doing: z.enum(['reading', 'editing', 'running', 'thinking', 'helpers', 'tool']).optional(),
   /** `chat` is for work with a model that isn't coding. */
   kind: z.enum(['coding', 'research', 'review', 'chat']),
   lastPrompt: z.string().optional(),
@@ -78,7 +89,7 @@ export const sessionRecord = z.object({
   continueCommand: z.string().regex(/^\P{Cc}+$/u, 'use one line').optional(),
 })
 
-export const sessionAnnotation = z.object({ title: z.string().optional(), badges: badges.optional() })
+export const sessionAnnotation = z.object({ title: z.string().optional(), badges: badges.optional(), where: where.optional() })
 
 export const sessionDetail = z.object({
   userMessages: z.array(z.object({ content: z.string(), model: z.string().optional(), timestamp: z.string().optional() })),

@@ -46,6 +46,8 @@ const agentContribution = z.object({
   id: pluginId,
   name,
   sigil: z.string().regex(/^[\p{L}\p{N}\p{P}\p{S}]$/u, 'use one printable character'),
+  /** Its icon, as one SVG path in a box of 24 by 24, drawn as lines. Your own drawing, not a company's logo. */
+  icon: z.string().max(600).regex(/^M[MLHVCSQTAZmlhvcsqtaz0-9 ,.-]+$/, 'use the path of an SVG drawing').optional(),
   glyphs: z.string().refine((text) => [...text].length >= 4 && [...text].length <= 16, 'use 4 to 16 characters').optional(),
   /** What all its platforms need. */
   requires,

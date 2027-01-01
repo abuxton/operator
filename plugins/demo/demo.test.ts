@@ -26,6 +26,8 @@ it('covers every status, kind, thread kind and way for data to be missing', () =
   expect(all(({ kind }) => kind)).toEqual(new Set(['coding', 'research', 'review', 'chat']))
   expect(all(({ threads = [] }) => threads.map(({ kind }) => kind))).toEqual(new Set(['tools', 'files', 'subagent', 'skill']))
   expect(all(({ contextMissing }) => contextMissing)).toEqual(new Set([undefined, 'pruned', 'not-recorded']))
+  expect(all(({ turn }) => turn)).toEqual(new Set([undefined, 'working', 'waiting', 'ready']))
+  expect(all(({ where }) => where)).toEqual(new Set([undefined, 'terminal', 'editor', 'cloud', 'server']))
   for (const field of ['title', 'lastPrompt', 'cwd', 'usage', 'threads'] as const) {
     expect(sessions.some((session) => session[field] === undefined), field).toBe(true)
   }

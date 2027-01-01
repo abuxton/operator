@@ -289,7 +289,7 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
         }
         if (item.kind === 'agent') {
           const state = disabled.has(item.id) ? 'disabled' : 'ready'
-          return { ...common, agent: item.id, sigil: item.sigil, glyphs: item.glyphs, state, methods: [], settings: [], values: {} }
+          return { ...common, agent: item.id, sigil: item.sigil, icon: item.icon, glyphs: item.glyphs, state, methods: [], settings: [], values: {} }
         }
         return {
           ...common, agent: item.agent, surface: item.surface, ...platformState(entry, item),

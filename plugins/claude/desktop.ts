@@ -56,7 +56,7 @@ export function createDesktop({ dir, projectPrompts, readProjects = readProjectN
         let title = session?.title
         if (!title && prompt) title = projectSessionTitle(prompt, await projectNames())
         const badges = [...(session ? ['DESKTOP'] : []), !session || session.fromProject ? 'PROJECT' : 'CHAT']
-        notes[id] = { ...(title ? { title } : {}), badges }
+        notes[id] = { ...(title ? { title } : {}), badges, ...(session ? { where: 'desktop' as const } : {}) }
       }
       return notes
     },

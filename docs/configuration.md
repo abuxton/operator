@@ -38,6 +38,7 @@ Don't put passwords or keys in this file.
 | `agentColors` | `{}` | names in { }, each with a colour such as "#ffb000" | Colours for single agents, by agent id. The others follow the accent. |
 | `glow` | `60` | a number from 0 to 100 | How much bright text and rain glow, in percent. A light background has no glow. |
 | `rainGlyphs` | `"katakana"` | "katakana" or "switchboard" | The characters that fall. |
+| `agentIcons` | `false` | true or false | Shows each agent by its icon instead of its letter. An agent without an icon keeps its letter. |
 | `rainSpeed` | `100` | a number from 20 to 220 | How fast the rain falls, in percent. |
 | `rainDensity` | `100` | a number from 60 to 160 | How close together the streams are, in percent. |
 | `rainFill` | `100` | a number from 0 to 150 | How much quiet rain fills the space around the sessions, in percent. 0 is none. |

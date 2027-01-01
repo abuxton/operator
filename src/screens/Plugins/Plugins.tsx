@@ -3,6 +3,7 @@ import type { PluginList } from '../../../core/plugins'
 import { colorOfAgent } from '../../../core/settings'
 import { ScreenHeader } from '../../ascii/Ascii'
 import { sectionTargets, useStreamTargets } from '../../rain/targets'
+import { AgentMark } from '../../shell/AgentMark'
 import { reasonOf } from '../../shell/reason'
 import { useSettings } from '../../shell/settings-context'
 import { useOthers } from '../../shell/useOthers'
@@ -56,7 +57,7 @@ export default function Plugins() {
       )}
 
       {agents.map((agent) => (
-        <Agent key={agent.id} agent={agent} color={colorOfAgent(settings, agent.id)} act={act}
+        <Agent key={agent.id} agent={agent} icons={settings.agentIcons} color={colorOfAgent(settings, agent.id)} act={act}
           platforms={plugins.filter(({ kind, agent: owner }) => kind === 'platform' && owner === agent.id)} />
       ))}
 
@@ -75,12 +76,12 @@ export default function Plugins() {
   )
 }
 
-function Agent({ agent, platforms, color, act }: { agent: Plugin; platforms: Plugin[]; color: string; act: Act }) {
+function Agent({ agent, icons, platforms, color, act }: { agent: Plugin; icons: boolean; platforms: Plugin[]; color: string; act: Act }) {
   const packages = [...new Map([agent, ...platforms].map((plugin) => [plugin.packageId, plugin])).values()]
   return (
     <section id={`agent-${agent.id}`} aria-labelledby={`name-${agent.id}`}>
       <div className={styles.agent}>
-        <h2 id={`name-${agent.id}`}><b style={{ color }} aria-hidden="true">{agent.sigil}</b> {agent.name}</h2>
+        <h2 id={`name-${agent.id}`}><b style={{ color }} aria-hidden="true"><AgentMark sigil={agent.sigil} icon={icons ? agent.icon : undefined} /></b> {agent.name}</h2>
         <Switch label={agent.name} on={agent.enabled} onChange={(on) => act(window.operator.plugins.setEnabled(agent.id, on))} />
       </div>
       {platforms.map((platform) => <PlatformRow key={platform.id} platform={platform} agentOff={!agent.enabled} act={act} />)}

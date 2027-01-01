@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import readline from 'node:readline'
-import type { PlatformResult } from '../../../core/contract'
+import type { PlatformResult, SessionRecord } from '../../../core/contract'
 
 /** True if a process with this pid exists (EPERM means it exists but isn't ours). */
 export function isPidAlive(pid: number): boolean {
@@ -16,13 +16,19 @@ export function isPidAlive(pid: number): boolean {
   }
 }
 
+type Turn = SessionRecord['turn']
+/** Claude Code's own words for how an open session stands (seen in 2.1.352). Its documentation doesn't list them, so any other word counts as not known. */
+const TURNS = new Map<unknown, Turn>([['busy', 'working'], ['shell', 'working'], ['waiting', 'waiting'], ['idle', 'ready']])
+/** It also waits while a menu is open, which can be for days and isn't a question. */
+const DIALOG = 'dialog open'
+
 /**
- * Session ids Claude Code reports as running: ~/.claude/sessions/<pid>.json files whose pid is
- * alive. Only the `pid` and `sessionId` fields are read; nothing else in those files is used.
+ * The sessions Claude Code reports as running, and whose turn it is in each: ~/.claude/sessions/<pid>.json files whose
+ * pid is alive. Only `pid`, `sessionId`, `status` and `waitingFor` are read. Versions before 2.1.119 have no `status`.
  * Null when the folder can't be read, so nothing is known about what runs.
  */
-export async function liveClaudeSessionIds(sessionsDir: string, isAlive: (pid: number) => boolean): Promise<Set<string> | null> {
-  const live = new Set<string>()
+export async function liveClaudeSessions(sessionsDir: string, isAlive: (pid: number) => boolean): Promise<Map<string, Turn> | null> {
+  const live = new Map<string, Turn>()
   let names: string[]
   try {
     names = (await fs.promises.readdir(sessionsDir)).filter((n) => n.endsWith('.json'))
@@ -36,7 +42,7 @@ export async function liveClaudeSessionIds(sessionsDir: string, isAlive: (pid: n
       const file = path.join(sessionsDir, name)
       if ((await fs.promises.stat(file)).mtimeMs < started) continue
       const d = JSON.parse(await fs.promises.readFile(file, 'utf-8'))
-      if (typeof d?.sessionId === 'string' && typeof d?.pid === 'number' && isAlive(d.pid)) live.add(d.sessionId)
+      if (typeof d?.sessionId === 'string' && typeof d?.pid === 'number' && isAlive(d.pid)) live.set(d.sessionId, d.waitingFor === DIALOG ? undefined : TURNS.get(d.status))
     } catch { /* corrupt or unreadable — ignore */ }
   }
   return live

@@ -1,24 +1,35 @@
 import type { Layout } from '../../core/rain-layout'
-import { HEAD, painter, type Atlas } from './draw'
-import { behindDrop, noise } from './engine'
-import { rowsOf } from './fill'
+import { HEAD, painter, putIcon, type Atlas } from './draw'
+import { behindDrop, hash, noise } from './engine'
+import { rowsOf, TALL } from './fill'
 import { favouring } from './glyphs'
+import { ICONS, RABBIT } from './icons'
 import type { Live } from './live'
-import { KIND_MARKS } from './marks'
+import { rabbitAt, type Hop } from './rabbit'
 
 const RESTING = 0.15
 /** Rows left for the head before a stream spells its label. */
 const LABEL_FROM = 2
 
-export interface AgentRain { color: string; glyphs?: string; sigil: string }
+export interface AgentRain { color: string; glyphs?: string; sigil: string; icon?: string }
 
-/** Draws one frame. The `hot` session spells its labels as `decoded` goes from 0 to 1, while the others dim. */
+/** Draws one frame. The `hot` session spells its labels as `decoded` goes from 0 to 1, while the others dim. A rabbit hops through each of those `waiting`. */
 export function drawLive(
   ctx: CanvasRenderingContext2D, live: Live, layout: Layout, atlas: Atlas, agents: Map<string, AgentRain>,
-  hot: string | null, decoded: number,
+  hot: string | null, decoded: number, waiting: string[],
 ): void {
   const put = painter(ctx, atlas)
   const places = new Map(layout.groups.map((group) => [group.key, group]))
+  const rabbits = new Map<string, Hop & { x: number; y: number }>()
+  for (const key of waiting) {
+    const place = places.get(key)
+    if (place?.form !== 'streams') continue
+    const { y, rows, pitch } = rowsOf(place)
+    const columns = place.streamIds.length
+    // The top row is for the marks. Each session's rabbit sets off at its own moment.
+    const hop = rabbitAt(live.elapsed / 1000 + noise(hash(key), 0) * 20, columns, rows - 1)
+    if (hop) rabbits.set(key, { ...hop, x: place.x + (place.width - columns * place.cell) / 2 + hop.column * place.cell, y: y + (hop.row + 1) * pitch })
+  }
   const glyphSets = new Map<string, string>()
 
   for (const stream of live.streams.values()) {
@@ -38,10 +49,14 @@ export function drawLive(
     const label = isHot ? [...stream.label] : []
     const spelled = isHot ? Math.ceil(decoded * rows) : 0
 
-    put(stream.kind === 'main' ? agent?.sigil ?? '?' : KIND_MARKS[stream.kind], stream.kind === 'main' ? HEAD : color,
-      x, y, cell, strength * (stream.kind === 'main' ? 0.5 + 0.5 * stream.brightness : 0.4 + 0.6 * stream.brightness))
+    const lit = strength * (0.5 + 0.5 * stream.brightness)
+    if (stream.mark) putIcon(ctx, atlas, stream.mark === 'waiting' ? RABBIT : ICONS[stream.mark], stream.mark === 'waiting' ? HEAD : color, x, y, cell, lit)
+    else if (agent?.icon) putIcon(ctx, atlas, agent.icon, HEAD, x, y, cell, lit)
+    else put(agent?.sigil ?? '?', HEAD, x, y, cell, lit)
+    const rabbit = rabbits.get(stream.key)
 
     for (let row = 1; row < rows; row++) {
+      if (rabbit && Math.hypot(rabbit.x - x, rabbit.y - y - row * pitch) < place.cell && row >= spelled) continue
       const behind = behindDrop(stream.travel - row, length)
       const trail = Math.max(0, 1 - behind / length)
       const letter = row < spelled ? label[row - LABEL_FROM] : undefined
@@ -57,6 +72,12 @@ export function drawLive(
       put(glyph, isHead ? HEAD : color, x, y + row * pitch, cell,
         (RESTING + trail * 0.92 * stream.brightness) * strength * (isHot ? 1 - 0.6 * decoded : 1))
     }
+  }
+  for (const [key, { x, y, left, inAir }] of rabbits) {
+    const { cell, opacity } = places.get(key)!
+    // It makes way for what the session spells.
+    const shown = key === hot ? 1 - decoded : hot ? 1 - 0.65 * decoded : 1
+    putIcon(ctx, atlas, RABBIT, HEAD, x, y, { cellWidth: cell, cellHeight: cell * TALL }, opacity * shown, { size: 1.4, flip: left, tilt: inAir ? (left ? -0.25 : 0.25) : 0 })
   }
   ctx.globalAlpha = 1
 }

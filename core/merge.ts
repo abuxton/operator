@@ -62,6 +62,7 @@ export function mergeSessions(
 
     return {
       ...fields,
+      where: fields.where ?? notes.map(({ byId }) => byId[nativeId].where).find(Boolean),
       title,
       key,
       agent,
