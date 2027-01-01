@@ -16,6 +16,7 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 | `npm run lint` | ESLint, no warnings allowed, then `scripts/check-style.mjs`: no fixed colours outside `src/theme/`, and ASCII art within 80 by 16 |
 | `npm run docs:config` | Writes `docs/configuration.md` from the settings in `core/config.ts`. `lint` fails while it is out of date. |
 | `npm run docs:agents` | Writes `docs/supported-agents.md` from the plugins' manifests and `plugins/support.json`. `lint` fails while it is out of date. |
+| `npm run docs:plugins` | Writes the facts in each `plugins/<id>/README.md` from its `operator.plugin.json`. `lint` fails while one is out of date, or if any plugin lacks either file. |
 | `npm run typecheck` | TypeScript |
 | `npm test` | Unit tests |
 | `npm run build` | Type check, then build into `dist/` and `dist-electron/` |
@@ -28,7 +29,7 @@ core/            shared types, schemas and pure logic; no Electron, no React
   contract/      what a plugin must provide, and the test kit for plugins
 electron/        main process and preload
 plugin-host/     entry point of each plugin process
-plugins/<id>/    bundled plugins: a folder with operator.plugin.json and index.ts
+plugins/<id>/    bundled plugins: a folder with operator.plugin.json, README.md and index.ts
 src/             renderer: shell/ screens/ wall/ theme/ rain/ ascii/, and lab/ for development only
 e2e/             tests that drive the real window
 ```
@@ -83,9 +84,11 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 ## Adding a plugin
 
 1. Add a folder under `plugins/` with `operator.plugin.json` and an `index.ts` whose default export is a `PluginModule`. The build finds it; there is no list. `"main"` is `index.js`, the built file.
-2. Run `describePlatformContract` from `core/contract/testkit.ts` against its fixtures.
-3. If `plugins/support.json` lists its agent or platform as missing, remove that entry. Then run `npm run docs:agents`.
-4. Change nothing else outside that folder. If that isn't enough, the contract is wrong: stop and ask.
+2. Say what it needs in `requires`, for the agent, for a platform, or both: what to install (`install`) and what to change on the computer (`environment`, `system`), each with why, how and how to undo it. A platform that needs nothing of its own has an empty list. `access.env` names the variables a person may set, not those for tests. Check each against the code and the tool's own documentation.
+3. Write its `README.md`: `# <name>`, one paragraph, then `What you see`, `How it works`, `Your data` and `If something is wrong`, with no HTML and no pictures. Put `<!-- facts -->` and `<!-- /facts -->` under `How it works` and run `npm run docs:plugins`, which writes the JSON's facts between them. `core/plugin-doc.ts` has the rules. There are no exceptions, the demo included.
+4. Run `describePlatformContract` from `core/contract/testkit.ts` against its fixtures.
+5. If `plugins/support.json` lists its agent or platform as missing, remove that entry. Then run `npm run docs:agents`.
+6. Change nothing else outside that folder. If that isn't enough, the contract is wrong: stop and ask.
 
 `detect` names its `problem` when it is one of those in `core/contract/runtime.ts`: each has its own words and next step in `src/screens/Plugins/Problem.tsx`. A `scan` that meets data it doesn't know throws `PlatformError('unreadable', why)`, and one that skips sessions says how many with `ctx.unreadable`. What a platform can't show goes in `limits` in its manifest, which labels it LIMITED.
 

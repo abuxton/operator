@@ -38,8 +38,8 @@ it('writes the page', () => {
   const page = supportPage([entry({ status: 'cannot', checked: '2026-01-01', why: 'a|b', instead: 'Use Acme.' })], [
     manifest(), manifest({ contributes: [agent, { ...platform, name: 'Acme app', os: ['darwin'], limits: ['No tokens.'] }] }),
   ])
-  expect(page).toContain('| Acme CLI | WORKS |  |')
-  expect(page).toContain('| Acme app | LIMITED | macOS only. No tokens. |')
+  expect(page).toContain('| [Acme CLI](../plugins/acme/README.md) | WORKS |  |')
+  expect(page).toContain('| [Acme app](../plugins/acme/README.md) | LIMITED | macOS only. No tokens. |')
   expect(page).toContain("| Beta | CAN'T | a\\|b Checked on 2026-01-01. | Use Acme. |")
 })
 

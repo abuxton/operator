@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from './app'
 
@@ -34,11 +34,13 @@ test('starts, and lists sessions from the agents\' own files', async ({ launch }
   await expect(page.getByRole('list', { name: 'Sessions' }).getByRole('listitem').filter({ hasText: 'Renamed' })).toBeVisible()
 })
 
-test('has every plugin but the demo', async ({ launch }) => {
+test('has every plugin with its document, but the demo', async ({ launch }) => {
   const { app, page } = await launch({ executablePath, config, env: { OPERATOR_DEMO: '1' } })
-  const folders = await app.evaluate(({ app }) => process.getBuiltinModule('node:fs').readdirSync(`${app.getAppPath()}/dist-electron/plugins`) as string[])
-  expect(folders).toEqual(expect.arrayContaining(['claude', 'copilot', 'support.json']))
-  expect(folders).not.toContain('demo')
+  const files = await app.evaluate(({ app }) => process.getBuiltinModule('node:fs')
+    .readdirSync(`${app.getAppPath()}/dist-electron/plugins`, { recursive: true }).map((file) => String(file).replaceAll('\\', '/')))
+  const ids = readdirSync('plugins', { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== 'demo').map(({ name }) => name)
+  expect(files).toEqual(expect.arrayContaining(['support.json', ...ids.flatMap((id) => [`${id}/operator.plugin.json`, `${id}/README.md`])]))
+  expect(files).not.toContain('demo')
   expect((await page.evaluate(() => window.operator.plugins.list())).refused).toEqual([])
 })
 
