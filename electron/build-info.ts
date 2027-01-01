@@ -1,4 +1,6 @@
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
@@ -27,3 +29,9 @@ export async function packagedBuildOf(folder: string, version: string, commit?: 
   if (stdout.split(/\s+/).includes(`v${version}`)) return undefined
   return commit ? commit.slice(0, 7) : build
 }
+
+/** Homebrew's folder on arm64 Macs, and on older ones. */
+const HOMEBREW = ['/opt/homebrew', '/usr/local']
+
+/** Whether Homebrew installed Operator: it keeps a folder for each app that it did, until it is uninstalled. */
+export const isFromBrew = (folders = HOMEBREW) => folders.some((folder) => existsSync(path.join(folder, 'Caskroom', 'operator')))

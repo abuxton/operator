@@ -45,6 +45,8 @@ export interface UpdateStatus {
   build?: string
   /** Whether it runs from a clone, which is updated with git, or was installed. */
   clone: boolean
+  /** Whether Homebrew installed it, which then also brings new versions. Never together with `clone`. */
+  brew: boolean
   /** `unknown` until the first check, and while checking is off. `failed` when GitHub couldn't be asked. */
   state: 'unknown' | 'newest' | 'newer' | 'failed'
   /** With `newer`. */

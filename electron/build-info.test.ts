@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { buildOf, packagedBuildOf } from './build-info'
+import { buildOf, isFromBrew, packagedBuildOf } from './build-info'
 
 let folder: string
 const git = (...args: string[]) => execFileSync('git', ['-C', folder, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args]).toString().trim()
@@ -44,4 +44,11 @@ it('gives a packaged app its commit, unless it is the release itself', async () 
   git('checkout', '-q', 'develop')
   git('commit', '-q', '--allow-empty', '-m', 'Second')
   expect(await packagedBuildOf(folder, '1.2.0')).toBe(`${git('rev-parse', '--short', 'HEAD')} develop`)
+})
+
+it("tells an app that Homebrew installed by Homebrew's folder for it", () => {
+  mkdirSync(path.join(folder, 'Caskroom', 'another-app'), { recursive: true })
+  expect(isFromBrew(['/nowhere', folder])).toBe(false)
+  mkdirSync(path.join(folder, 'Caskroom', 'operator'))
+  expect(isFromBrew(['/nowhere', folder])).toBe(true)
 })
