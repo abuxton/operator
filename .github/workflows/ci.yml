@@ -72,18 +72,23 @@ jobs:
         run: npm ci
 
       - name: Type check and build
+        id: build
         run: npm run build
 
+      # Each check runs even if an earlier one failed, so one run shows everything.
       - name: Unit tests
         run: npm test
 
       - name: Window tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run test:e2e
 
       - name: Build the installers
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npx electron-builder --publish never
 
       - name: Check the packaged app
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run test:package
 
       # To try on a real computer. This is not a release, and it is gone after a week.

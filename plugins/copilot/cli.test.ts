@@ -8,6 +8,7 @@ import { describePlatformContract } from '../../core/contract/testkit'
 import copilot from '.'
 import { createCli } from './cli'
 import { forEachLine } from './lib/files'
+import { resumeCommand } from './lib/workspace'
 
 const FIXTURES = fileURLToPath(new URL('__fixtures__', import.meta.url))
 const ALL = ['compactions', 'malformed', 'measured', 'old-logs', 'pruned', 'research', 'review', 'shutdown-only']
@@ -73,7 +74,7 @@ describe('copilot/cli', () => {
   })
 
   it('names the data folder in the command when it is not the usual one', async () => {
-    expect((await scan('review', cli({ home: '/my data' }))).continueCommand).toBe("COPILOT_HOME='/my data' copilot --resume=review")
+    expect((await scan('review', cli({ home: '/my data' }))).continueCommand).toBe(resumeCommand({ id: 'review', home: '/my data' }))
   })
 
   it('tells research and reviews from the rest', async () => {
