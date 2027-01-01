@@ -45,6 +45,7 @@ Imports go one way: everything may import `core`, `core` imports none of the oth
 - No agent names outside `plugins/`. `core/boundary.test.ts` enforces this once there are plugins.
 - Colours come from `--op-*` variables only. `core/palette.ts` derives them all from the person's accent and background. Use `--op-accent-text` for accent-coloured text and `--op-accent` only as a fill, with `--op-on-accent` on top.
 - Text sizes are `calc(13px * var(--op-text-scale))`, so they follow the person's text size. ASCII art, the rain and icons keep plain sizes.
+- If the person has to change something outside Operator, such as an environment variable, a system setting or another program, the app says what, why and how to undo it, gives the exact command to copy and a way to check again (spec section 5.10). Never change it silently, and never run `sudo`. Every setting has a control in the app.
 - If a job can't be done as written, stop and ask. Don't widen the plugin contract or the scope to get past it.
 
 ## Adding a setting

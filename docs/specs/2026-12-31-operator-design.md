@@ -148,6 +148,7 @@ interface PlatformContribution {
   name: string
   os?: ('darwin' | 'win32' | 'linux')[]   // absent means all
   settings?: SettingField[]
+  steps?: OutsideStep[]           // what the person has to do outside Operator (5.10)
 }
 interface SettingField {
   key: string
@@ -155,6 +156,14 @@ interface SettingField {
   help?: string
   type: 'text' | 'folder' | 'toggle'
   default?: string | boolean
+}
+interface OutsideStep {
+  title: string
+  why: string
+  how: string
+  command?: string                // one line, only ever copied
+  undo: string                    // says so if there is no way back
+  undoCommand?: string
 }
 ```
 
@@ -340,7 +349,7 @@ Operator doesn't call `npx skills` or an agent's own installer **[call]**: that 
 
 ### 4.10 Which agents, and what happens with the others
 
-v1 covers Claude CLI, Claude desktop, Copilot CLI, Ollama and Apple's on-device model **[adam]**. Claude cloud is left out of the first version **[adam]**. adam uses Apple's model through apfel, so that is what the plugin watches **[adam]**. adam works in a terminal wherever possible, apart from VS Code and Claude desktop **[adam]**, so for Ollama and apfel v1 covers chats in a terminal only **[call]**.
+v1 covers Claude CLI, Claude desktop, Copilot CLI, Ollama and Apple's on-device model **[adam]**. Claude cloud is left out of the first version **[adam]**. Apple's model is watched at its source, in Apple's own `fm` tool, and not only through apfel, which adam also uses **[adam]**. adam works in a terminal wherever possible, apart from VS Code and Claude desktop **[adam]**, so v1 covers terminal chats for both **[call]**, and live usage of Ollama's server **[adam]**.
 
 People should know which agents they can and can't use, and get help when they try one that won't work **[adam]**. How it works is **[call]**:
 
@@ -351,11 +360,13 @@ People should know which agents they can and can't use, and get help when they t
 | Copilot CLI | Works in v1 | |
 | Ollama app | Planned, after v1 | No tokens or context use: the app doesn't record them |
 | `ollama run` | Limited, v1 | Seen only while it runs and Operator is open. Ollama keeps no record of these chats |
+| Ollama server | Limited, v1 | Loaded models, requests and tokens, kept as daily totals by Operator. No way to tell which program asked. Requests and tokens need Ollama 0.41, which isn't out yet |
 | apfel server | Planned, after v1 | Requests and rough token counts. No prompts, and no way to tell which app asked |
-| `apfel --chat` | Limited, v1 | Seen only while it runs. apfel saves no chats |
+| `apfel --chat` | Planned, after v1 | Seen only while it runs. apfel saves no chats |
 | One-off `apfel` prompts | Can't | They leave no record |
 | Claude cloud | Planned | Needs an official way to list your own sessions (section 8) |
-| Apple's `fm` tool | Planned | It saves chats in `~/.fm/sessions`. The file format needs checking |
+| Apple's `fm chat` | Limited, v1 | macOS 27 only. It saves chats in `~/.fm/sessions`. They have no tokens, and no times for single messages |
+| Other apps that use Apple's model | Can't | No record of it was found that Operator could read |
 | Codex CLI, Gemini CLI, Cursor, OpenCode | Not yet | Nobody has checked what they record |
 
 The list for agents without a plugin is a data file in `plugins/`. The rest comes from the manifests. The PLUGINS screen and `docs/supported-agents.md` show the same list.
@@ -579,6 +590,20 @@ One file holds everything the person can set, and a second lists every setting w
 - No variable is used unless the person names it, even a well-known one: using someone's key can cost them money.
 - Settings shows FOUND or NOT FOUND, never the value. An app opened from the Dock or a menu doesn't see variables set in a shell, so NOT FOUND says that too.
 - The value goes only to the plugin that asked. It never reaches the window, a log, or any file Operator writes, apart from the encrypted one for the keychain choice.
+
+### 5.10 Changes outside Operator
+
+When Operator needs something changed on the person's computer or in their environment, it is open about it and helps as much as it can **[adam]**. How that works is **[call]**:
+
+- **Say it first.** What changes, why Operator needs it, and what happens without it. This is in the app, where the person meets the need, and not only in the docs.
+- **Help.** The exact command to copy, or the exact place in the system's settings. Then CHECK AGAIN, which says what it found.
+- **Say how to undo it**, or that there is no known way.
+- **Never silently.** Operator doesn't change environment variables, shell files, system settings, services or another program's settings. It doesn't run `sudo`. The person does those, or doesn't.
+- **What Operator does itself** happens only after a button that says what it will do: UPDATE for a clone today, installing skills later.
+- **Every setting Operator has is in the app**, in SETTINGS or PLUGINS, and not only in the config file **[adam]**.
+- A setting that would record what people type is never suggested without saying so plainly.
+
+Job 20.4 builds the part that shows this.
 
 ## 6. Failure behaviour
 
