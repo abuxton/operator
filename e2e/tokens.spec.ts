@@ -1,8 +1,8 @@
-import { writeFile } from 'node:fs/promises'
+import { appendFile, writeFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { addDays, localDay } from '../core/stats'
 import { expect, test } from './app'
-import { claudeFolder, type Turn } from './claude-folder'
+import { claudeFolder, transcriptOf, type Turn } from './claude-folder'
 
 const open = (page: Page, label = 'TOKENS') => page.getByRole('navigation').getByRole('button', { name: label }).click()
 const settled = (page: Page) => expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'settled')
@@ -63,4 +63,21 @@ test("a model's stream leads to its bar", async ({ launch }) => {
   await settled(page)
   await page.getByRole('toolbar', { name: 'Streams on this screen' }).getByRole('button', { name: 'Model demo-large' }).first().click()
   await expect(page.locator('[id="model-demo-large"]')).toBeFocused()
+})
+
+test('the tiles, projects and models agree, and say what has no day', async ({ launch }, testInfo) => {
+  const dir = claudeFolder(testInfo.outputPath('claude'), [{ cwd: '/home/dev/harbour', turns: [turn(0, 100), turn(20, 300)] }])
+  // The agent's own total has 50 more than its transcript.
+  await appendFile(transcriptOf(dir, 0), `\n${JSON.stringify({ type: 'cost-state', totalCostUSD: 1, modelUsage: { 'claude-sonnet-5': { inputTokens: 2000, outputTokens: 450, costUSD: 1 } } })}`)
+  const { page } = await launch({ env: { CLAUDE_CONFIG_DIR: dir } })
+  await open(page)
+  await settled(page)
+  for (const list of ['#projects li', '#models li']) await expect(page.locator(list)).toHaveText([/450/])
+  await expect(tile(page, 'Output')).toHaveText('450')
+  await expect(page.locator('dl')).toContainText('50 of it has no day')
+  await expect(page.locator('#days')).toContainText("50 more isn't in the chart")
+  await range(page, '1D')
+  await expect(tile(page, 'Output')).toHaveText('100')
+  await expect(page.locator('#projects li')).toHaveText([/100/])
+  await expect(page.locator('#models')).toContainText('350 of it is from other days or has no day')
 })

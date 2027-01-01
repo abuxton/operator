@@ -53,9 +53,33 @@ const daysIn = ({ daily = [] }: Counted, range: Range): Day[] => daily.filter(({
 const measured = (day: Day, measure: Measure): number =>
   (day.estimated ? day.totalTokens : measure === 'input' ? day.inputTokens : day.outputTokens)
 
-/** Tokens per day, added up. `rough` is from agents that only estimate a total, and is in neither of the others. */
-export function tokensIn(sessions: Counted[], range: Range): { input: number; output: number; rough: number } {
-  const sum = { input: 0, output: 0, rough: 0 }
+const usedBy = ({ usage }: Counted, measure: Measure): number => (!usage ? 0 : measure === 'input' ? inputOf(usage) : usage.outputTokens)
+
+/**
+ * The tokens that an agent has only in a session's total, such as those for making its title, so nobody can say on
+ * which day. They are in the range if the whole session is.
+ */
+function undatedIn(session: Counted, range: Range, measure: Measure): number {
+  const { daily = [] } = session
+  if (daily.some(({ estimated }) => estimated) || !activeDays(session).every((date) => isIn(range, date))) return 0
+  return Math.max(0, usedBy(session, measure) - daily.reduce((sum, day) => sum + measured(day, measure), 0))
+}
+
+const tokensOf = (session: Counted, range: Range, measure: Measure): number =>
+  daysIn(session, range).reduce((sum, day) => sum + measured(day, measure), undatedIn(session, range, measure))
+
+/** What whole sessions have beyond what counts in the range: other days, and tokens that may be from any of them. */
+export const outsideRange = (sessions: Counted[], range: Range, measure: Measure): number =>
+  sessions.filter(({ daily = [] }) => !daily.some(({ estimated }) => estimated))
+    .reduce((sum, session) => sum + Math.max(0, usedBy(session, measure) - tokensOf(session, range, measure)), 0)
+
+/**
+ * The tokens in the range. `undated` says how much of them has no day. `rough` is from agents that only estimate a
+ * total, and is in none of the others.
+ */
+export function tokensIn(sessions: Counted[], range: Range): { input: number; output: number; rough: number; undated: Record<Measure, number> } {
+  const undated = (measure: Measure) => sessions.reduce((sum, session) => sum + undatedIn(session, range, measure), 0)
+  const sum = { input: undated('input'), output: undated('output'), rough: 0, undated: { input: undated('input'), output: undated('output') } }
   for (const day of sessions.flatMap((session) => daysIn(session, range))) {
     if (day.estimated) sum.rough += day.totalTokens
     else {
@@ -142,12 +166,11 @@ const folders = (path: string) => path.split(/[/\\]/).filter(Boolean)
 /** Tokens in the range per project folder, largest first. The cost is that of whole sessions. */
 export function byProject(sessions: Counted[], range: Range, measure: Measure): Share[] {
   const shares = addUp(inRange(sessions, range).map((session) => {
-    const days = daysIn(session, range)
     return {
       id: session.cwd?.replace(/(.)[/\\]+$/, '$1') ?? '',
       name: '',
-      tokens: days.reduce((sum, day) => sum + measured(day, measure), 0),
-      rough: days.some(({ estimated }) => estimated),
+      tokens: tokensOf(session, range, measure),
+      rough: daysIn(session, range).some(({ estimated }) => estimated),
       costUSD: session.usage?.totalCostUSD ?? null,
     }
   }))

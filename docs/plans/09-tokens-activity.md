@@ -60,6 +60,8 @@ Skill usage totals (14). Budgets and alerts. Export. Converting tokens to money 
 - Playwright with `demo`: changing the range changes the total. With cost hidden, no `$` appears on the page.
 - The chart colours follow a palette change without a reload.
 
+Changed after a check with real sessions (2027-01-01): Claude Code's own totals are often more than its transcripts add up to. Subagents now count on their days, and the rest counts in a range that holds the whole session, with a note that it has no day.
+
 **Done when:** the whole-life totals of one real session match its detail panel.
 
 ## Job 9.3: ACTIVITY screen

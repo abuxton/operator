@@ -50,10 +50,15 @@ export interface ParsedClaudeSession {
   model?: string
   /** Every model that answered in the main thread, in first-use order. */
   models: string[]
+  /** Without its subagents. */
   cost: SessionUsage
+  counts: TokenCounts
+  /** The subagents that older versions of Claude Code wrote into the transcript itself. */
+  sidechain: TokenCounts
+  costState: unknown
   /** Number of tool_use blocks issued. */
   toolCalls: number
-  /** Tokens per local day. Input includes what was read from and written to the cache. */
+  /** Tokens per local day, without its subagents. Input includes what was read from and written to the cache. */
   daily: NonNullable<SessionRecord['daily']>
   /** What the session did, and when it last did it. `files` counts files, not edits. */
   activity: { tools: Uses; files: Uses; skills: (Uses & { name: string })[] }
@@ -203,27 +208,54 @@ const SKILL_TEXT = 'Base directory for this skill:'
 const isSkillText = (content: unknown): boolean =>
   (typeof content === 'string' ? content : Array.isArray(content) ? content[0]?.text : undefined)?.startsWith?.(SKILL_TEXT) ?? false
 
+/** Tokens as the requests in a transcript add up, by model and by local day. */
+export interface TokenCounts { byModel: Map<string, ModelUsage>; byDay: Map<string, { inputTokens: number; outputTokens: number }> }
+const noCounts = (): TokenCounts => ({ byModel: new Map(), byDay: new Map() })
+
+const KINDS = ['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheCreationTokens'] as const
+const noTokens = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 }
+
+/** Claude Code adds `[1m]` to a model used with a long context in its totals, and not in its transcripts. */
+const modelName = (model: string) => model.replace(/\[[^\]]*\]$/, '')
+
 /**
- * Token sums always come from the main thread's per-request usage. Cost, durations, lines and
- * the per-model breakdown come from Claude Code's last cost-state entry when there is one
- * (it also covers background calls such as title generation).
+ * What a session used: what its transcripts add up to, or Claude Code's own total from its last cost-state entry
+ * where that is more. That total has requests that no transcript shows, such as the one that makes the title. It can
+ * also be less, because it may begin again when a session is resumed. Cost, durations and lines are only in cost-state.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function buildCost(perRequest: Map<string, ModelUsage>, costState: any): SessionUsage {
-  const sum = (k: keyof Omit<ModelUsage, 'model' | 'costUSD'>) => [...perRequest.values()].reduce((t, m) => t + m[k], 0)
-  let byModel: ModelUsage[] = [...perRequest.values()]
-  const mu = costState?.modelUsage
-  if (mu && typeof mu === 'object') {
-    byModel = Object.entries(mu as Record<string, Record<string, unknown>>).map(([model, u]) => ({
-      model,
-      costUSD: num(u?.costUSD),
-      inputTokens: num(u?.inputTokens) ?? 0,
-      outputTokens: num(u?.outputTokens) ?? 0,
-      cacheReadTokens: num(u?.cacheReadInputTokens) ?? 0,
-      cacheCreationTokens: num(u?.cacheCreationInputTokens) ?? 0,
-    }))
+export function usageOf(costState: any, counts: TokenCounts[]): SessionUsage {
+  const counted = new Map<string, ModelUsage>()
+  const stated = new Map<string, ModelUsage>()
+  const add = (to: Map<string, ModelUsage>, { model: name, costUSD, ...tokens }: ModelUsage) => {
+    const model = modelName(name)
+    const sum = to.get(model) ?? { model, ...noTokens }
+    for (const kind of KINDS) sum[kind] += tokens[kind]
+    if (costUSD !== undefined) sum.costUSD = (sum.costUSD ?? 0) + costUSD
+    to.set(model, sum)
   }
+  for (const { byModel } of counts) for (const usage of byModel.values()) add(counted, usage)
+  const own = costState?.modelUsage
+  if (own && typeof own === 'object') {
+    for (const [model, u] of Object.entries(own as Record<string, Record<string, unknown>>)) {
+      add(stated, {
+        model,
+        costUSD: num(u?.costUSD),
+        inputTokens: num(u?.inputTokens) ?? 0,
+        outputTokens: num(u?.outputTokens) ?? 0,
+        cacheReadTokens: num(u?.cacheReadInputTokens) ?? 0,
+        cacheCreationTokens: num(u?.cacheCreationInputTokens) ?? 0,
+      })
+    }
+  }
+  const byModel = [...new Set([...stated.keys(), ...counted.keys()])].map((model): ModelUsage => {
+    const [theirs, ours] = [stated.get(model), counted.get(model)]
+    const most = { ...(theirs ?? ours)! }
+    for (const kind of KINDS) most[kind] = Math.max(theirs?.[kind] ?? 0, ours?.[kind] ?? 0)
+    return most
+  })
   byModel.sort((a, b) => (b.costUSD ?? 0) - (a.costUSD ?? 0) || b.outputTokens - a.outputTokens)
+  const sum = (kind: (typeof KINDS)[number]) => byModel.reduce((total, usage) => total + usage[kind], 0)
   return {
     totalCostUSD: num(costState?.totalCostUSD),
     apiDurationMs: num(costState?.totalAPIDuration),
@@ -235,6 +267,16 @@ function buildCost(perRequest: Map<string, ModelUsage>, costState: any): Session
     cacheCreationTokens: sum('cacheCreationTokens'),
     byModel,
   }
+}
+
+/** Tokens per local day, earliest first. */
+export function dailyOf(counts: TokenCounts[]): NonNullable<SessionRecord['daily']> {
+  const days: TokenCounts['byDay'] = new Map()
+  for (const [date, { inputTokens, outputTokens }] of counts.flatMap(({ byDay }) => [...byDay])) {
+    const day = days.get(date) ?? { inputTokens: 0, outputTokens: 0 }
+    days.set(date, { inputTokens: day.inputTokens + inputTokens, outputTokens: day.outputTokens + outputTokens })
+  }
+  return [...days].map(([date, tokens]) => ({ date, ...tokens })).sort((a, b) => a.date.localeCompare(b.date))
 }
 
 /**
@@ -265,11 +307,13 @@ export async function parseClaudeTranscript(
     contextWindowEstimated: false,
     models: [],
     cost: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0, byModel: [] },
+    counts: noCounts(),
+    sidechain: noCounts(),
+    costState: undefined,
     toolCalls: 0,
     daily: [],
     activity: { tools: { count: 0 }, files: { count: 0 }, skills: [] },
   }
-  const usageByModel = new Map<string, ModelUsage>()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let lastCostState: any
   const models = new Set<string>()
@@ -278,7 +322,6 @@ export async function parseClaudeTranscript(
   const files = new Set<string>()
   /** The output counted so far for each message. */
   const counted = new Map<string, number>()
-  const days = new Map<string, { inputTokens: number; outputTokens: number }>()
   const skills = new Map<string, Uses>()
   // A command the person typed. It was a skill if the next line is a skill's text.
   let typedCommand: string | undefined
@@ -292,6 +335,37 @@ export async function parseClaudeTranscript(
   let awaitingModel: ParsedClaudeSession['userMessages'] = []
   let awaitingCompactSummary: CompactionEvent | null = null
   const rawHistory: TokenDataPoint[] = []
+
+  /**
+   * Adds the usage of a message, and gives its input tokens if they weren't counted before. One API response is split
+   * across several lines sharing a message id and usage. The first lines can hold an unfinished output count, so a
+   * later, larger one adds the difference.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function count(to: TokenCounts, { id: mid, usage: u }: any, model: string, ts?: string): number {
+    if (!u || typeof u !== 'object') return 0
+    const before = typeof mid === 'string' ? counted.get(mid) : undefined
+    const n = (k: string): number => num(u[k]) ?? 0
+    const first = before === undefined
+    const output = Math.max(0, n('output_tokens') - (before ?? 0))
+    if (typeof mid === 'string') counted.set(mid, (before ?? 0) + output)
+    if (!first && !output) return 0
+    const [input, cacheRead, cacheCreation] = first
+      ? [n('input_tokens'), n('cache_read_input_tokens'), n('cache_creation_input_tokens')] : [0, 0, 0]
+    const tokens = input + cacheRead + cacheCreation
+    const mu = to.byModel.get(model) ?? { model, ...noTokens }
+    to.byModel.set(model, mu)
+    mu.inputTokens += input
+    mu.outputTokens += output
+    mu.cacheReadTokens += cacheRead
+    mu.cacheCreationTokens += cacheCreation
+    if (ts) {
+      const date = localDay(ts)
+      const day = to.byDay.get(date) ?? { inputTokens: 0, outputTokens: 0 }
+      to.byDay.set(date, { inputTokens: day.inputTokens + tokens, outputTokens: day.outputTokens + output })
+    }
+    return tokens
+  }
 
   const complete = await forEachLine(file, (line) => {
     if (!line || !INTERESTING.some((m) => line.includes(m))) return
@@ -370,11 +444,14 @@ export async function parseClaudeTranscript(
         return
       }
       case 'assistant': {
-        if (e.isSidechain && skipSidechain) return
         const m = e.message
         if (!m || typeof m !== 'object') return
-        typedCommand = undefined
         const model = typeof m.model === 'string' && m.model !== '<synthetic>' ? m.model : undefined
+        if (e.isSidechain && skipSidechain) {
+          if (model) count(s.sidechain, m, model, ts)
+          return
+        }
+        typedCommand = undefined
         if (model) {
           s.model = model
           models.add(model)
@@ -399,32 +476,9 @@ export async function parseClaudeTranscript(
             if (b.name === 'Skill' && typeof input.skill === 'string' && input.skill) useSkill(input.skill, ts)
           }
         }
-        // One API response is split across several lines sharing a message id and usage. The first lines can
-        // hold an unfinished output count, so a later, larger one adds the difference.
-        const u = m.usage
-        const mid = typeof m.id === 'string' ? m.id : undefined
-        if (u && typeof u === 'object' && model) {
-          const before = mid ? counted.get(mid) : undefined
-          const n = (k: string): number => num(u[k]) ?? 0
-          const first = before === undefined
-          const output = Math.max(0, n('output_tokens') - (before ?? 0))
-          if (mid) counted.set(mid, (before ?? 0) + output)
-          if (!first && !output) return
-          const [input, cacheRead, cacheCreation] = first
-            ? [n('input_tokens'), n('cache_read_input_tokens'), n('cache_creation_input_tokens')] : [0, 0, 0]
-          const tokens = input + cacheRead + cacheCreation
-          let mu = usageByModel.get(model)
-          if (!mu) usageByModel.set(model, (mu = { model, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 }))
-          mu.inputTokens += input
-          mu.outputTokens += output
-          mu.cacheReadTokens += cacheRead
-          mu.cacheCreationTokens += cacheCreation
+        if (model) {
+          const tokens = count(s.counts, m, model, ts)
           if (tokens > 0) rawHistory.push({ timestamp: ts || '', tokens, utilisation: 0 })
-          if (ts) {
-            const date = localDay(ts)
-            const day = days.get(date) ?? { inputTokens: 0, outputTokens: 0 }
-            days.set(date, { inputTokens: day.inputTokens + tokens, outputTokens: day.outputTokens + output })
-          }
         }
         return
       }
@@ -436,12 +490,13 @@ export async function parseClaudeTranscript(
   s.toolsUsed = Array.from(tools)
   s.agentTypes = Array.from(agents)
   s.models = Array.from(models)
-  s.cost = buildCost(usageByModel, lastCostState)
+  s.costState = lastCostState
+  s.cost = usageOf(lastCostState, [s.counts])
   s.filesModified = Array.from(files)
   s.activity.tools.count = s.toolCalls
   s.activity.files.count = files.size
   s.activity.skills = [...skills].map(([name, uses]) => ({ name, ...uses }))
-  s.daily = [...days].map(([date, tokens]) => ({ date, ...tokens })).sort((a, b) => a.date.localeCompare(b.date))
+  s.daily = dailyOf([s.counts])
 
   rawHistory.sort((a, b) => a.timestamp.localeCompare(b.timestamp))
   s.peakTokens = rawHistory.reduce((mx, p) => Math.max(mx, p.tokens), 0)
@@ -460,7 +515,8 @@ export async function parseClaudeTranscript(
 }
 
 /** What subagent transcripts held when they were last read, by file. */
-export type SubagentCache = Map<string, Fingerprint & { usage: SubagentUsage }>
+export type SubagentCache = Map<string, Fingerprint & SubagentRead>
+export interface SubagentRead { usage: SubagentUsage; counts: TokenCounts }
 
 /**
  * Parse the subagent transcripts of a session: `<transcript without .jsonl>/subagents/agent-*.jsonl`,
@@ -470,8 +526,17 @@ export type SubagentCache = Map<string, Fingerprint & { usage: SubagentUsage }>
 export async function parseClaudeSubagents(
   transcriptFile: string,
   forEachLine: ForEachLine,
-  cache: SubagentCache = new Map(),
+  cache?: SubagentCache,
 ): Promise<SubagentUsage[]> {
+  return (await readClaudeSubagents(transcriptFile, forEachLine, cache)).map(({ usage }) => usage)
+}
+
+/** The same, with the tokens of each by day and by model. */
+export async function readClaudeSubagents(
+  transcriptFile: string,
+  forEachLine: ForEachLine,
+  cache: SubagentCache = new Map(),
+): Promise<SubagentRead[]> {
   const dir = path.join(transcriptFile.replace(/\.jsonl$/, ''), 'subagents')
   let names: string[]
   try {
@@ -484,15 +549,15 @@ export async function parseClaudeSubagents(
     const now = await fileFingerprint(file)
     if (!now) return null
     const known = cache.get(file)
-    if (known && known.size === now.size && known.mtimeMs === now.mtimeMs) return known.usage
-    const usage = await parseSubagent(dir, name, forEachLine)
-    if (usage) cache.set(file, { ...now, usage })
-    return usage
+    if (known && known.size === now.size && known.mtimeMs === now.mtimeMs) return known
+    const read = await parseSubagent(dir, name, forEachLine)
+    if (read) cache.set(file, { ...now, ...read })
+    return read ?? known ?? null
   })
-  return found.filter((usage) => usage !== null).sort((a, b) => b.outputTokens - a.outputTokens)
+  return found.filter((read) => read !== null).sort((a, b) => b.usage.outputTokens - a.usage.outputTokens)
 }
 
-async function parseSubagent(dir: string, name: string, forEachLine: ForEachLine): Promise<SubagentUsage | null> {
+async function parseSubagent(dir: string, name: string, forEachLine: ForEachLine): Promise<SubagentRead | null> {
   const agentId = name.slice('agent-'.length, -'.jsonl'.length)
   const parsed = await parseClaudeTranscript(path.join(dir, name), agentId, forEachLine, { includeSidechain: true })
   if (!parsed) return null
@@ -502,13 +567,16 @@ async function parseSubagent(dir: string, name: string, forEachLine: ForEachLine
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) meta = raw
   } catch { /* missing or corrupt meta */ }
   return {
-    agentId,
-    type: typeof meta.agentType === 'string' && meta.agentType ? meta.agentType : 'unknown',
-    description: typeof meta.description === 'string' ? meta.description : undefined,
-    model: parsed.model,
-    peakTokens: parsed.peakTokens,
-    outputTokens: parsed.cost.outputTokens,
-    toolCalls: parsed.toolCalls,
-    costUSD: parsed.cost.totalCostUSD,
+    counts: parsed.counts,
+    usage: {
+      agentId,
+      type: typeof meta.agentType === 'string' && meta.agentType ? meta.agentType : 'unknown',
+      description: typeof meta.description === 'string' ? meta.description : undefined,
+      model: parsed.model,
+      peakTokens: parsed.peakTokens,
+      outputTokens: parsed.cost.outputTokens,
+      toolCalls: parsed.toolCalls,
+      costUSD: parsed.cost.totalCostUSD,
+    },
   }
 }

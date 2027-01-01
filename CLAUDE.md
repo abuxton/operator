@@ -72,7 +72,7 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 ## TOKENS and ACTIVITY
 
-`core/stats.ts` does every sum, over sessions on disk and remembered ones together; the screens only draw (`src/screens/useCounted.ts` brings them both). Tokens per day come from `daily`, so they fit any range. Cost and models are for whole sessions, and the screen says so. Input and output are never added up, and a figure that not every session has says how many it covers.
+`core/stats.ts` does every sum, over sessions on disk and remembered ones together; the screens only draw (`src/screens/useCounted.ts` brings them both). Tokens per day come from `daily`, so they fit any range. Cost and models are for whole sessions, and the screen says so. An agent's own total can be more than its days add up to, for example by the request that makes a title. Such tokens have no day: they count only in a range that holds the whole session, and the screen says how many there are. Input and output are never added up, and a figure that not every session has says how many it covers.
 
 `electron/history-store.ts` keeps each session's numbers in `history/<year>.json` in the app's data folder, because agents delete old sessions. `core/history.ts` lists what is kept: never a title, a prompt or a note.
 

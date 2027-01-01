@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  activityGrid, byDay, byHour, byModel, byProject, byWeekday, countOnce, firstDay, inRange, lastDays, localDay, tokensIn, usageTotals, type Counted,
+  activityGrid, byDay, byHour, byModel, byProject, byWeekday, countOnce, firstDay, inRange, lastDays, localDay, outsideRange, tokensIn, usageTotals, type Counted,
 } from './stats'
 
 const session = (key: string, over: Partial<Counted> = {}): Counted => ({
@@ -46,9 +46,37 @@ describe('tokensIn', () => {
       session('beta:b', { daily: [{ date: '2026-01-02', totalTokens: 7, estimated: true }] }),
       session('acme:c', { createdAt: '2026-01-02T12:00:00.000Z' }),
     ]
-    expect(tokensIn(sessions, { from: '2026-01-02', to: '2026-01-02' })).toEqual({ input: 200, output: 20, rough: 7 })
-    expect(tokensIn(sessions, ALL)).toEqual({ input: 300, output: 30, rough: 7 })
-    expect(tokensIn([], ALL)).toEqual({ input: 0, output: 0, rough: 0 })
+    expect(tokensIn(sessions, { from: '2026-01-02', to: '2026-01-02' })).toEqual({ input: 200, output: 20, rough: 7, undated: { input: 0, output: 0 } })
+    expect(tokensIn(sessions, ALL)).toEqual({ input: 300, output: 30, rough: 7, undated: { input: 0, output: 0 } })
+    expect(tokensIn([], ALL)).toEqual({ input: 0, output: 0, rough: 0, undated: { input: 0, output: 0 } })
+  })
+})
+
+describe('tokens without a day', () => {
+  const sessions = [
+    // 3 of its output and 20 of its input are only in its totals.
+    session('acme:a', { cwd: '/app', daily: [day('2026-01-01', 100, 10), day('2026-01-02', 200, 20)], usage: usage({ inputTokens: 20, cacheReadTokens: 300, outputTokens: 33, byModel: [
+      { model: 'large', inputTokens: 20, cacheReadTokens: 300, cacheCreationTokens: 0, outputTokens: 33 }] }) }),
+  ]
+
+  it('count in a range that holds the whole session, and by project too', () => {
+    expect(tokensIn(sessions, ALL)).toEqual({ input: 320, output: 33, rough: 0, undated: { input: 20, output: 3 } })
+    expect(byProject(sessions, ALL, 'output')[0].tokens).toBe(33)
+    expect(byModel(sessions, 'output')[0].tokens).toBe(33)
+    expect(outsideRange(sessions, ALL, 'output')).toBe(0)
+  })
+
+  it('stay out of a range that holds only part of it', () => {
+    const range = { from: '2026-01-02', to: '2026-01-02' }
+    expect(tokensIn(sessions, range)).toEqual({ input: 200, output: 20, rough: 0, undated: { input: 0, output: 0 } })
+    expect(byProject(sessions, range, 'output')[0].tokens).toBe(20)
+    // What the models have and the range doesn't.
+    expect(outsideRange(sessions, range, 'output')).toBe(13)
+    expect(outsideRange(sessions, range, 'input')).toBe(120)
+  })
+
+  it('are all of them for a session without daily numbers', () => {
+    expect(tokensIn([session('acme:a', { usage: usage({ outputTokens: 5 }) })], ALL)).toMatchObject({ output: 5, undated: { output: 5 } })
   })
 })
 

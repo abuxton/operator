@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { formatTokens, formatUSD } from '../../../core/format'
-import { byDay, byModel, byProject, inRange, lastDays, tokensIn, usageTotals, type Measure, type Range, type Share } from '../../../core/stats'
+import { byDay, byModel, byProject, inRange, lastDays, outsideRange, tokensIn, usageTotals, type Measure, type Range, type Share } from '../../../core/stats'
 import { ScreenHeader } from '../../ascii/Ascii'
 import type { StreamTarget } from '../../rain/engine'
 import { goToSection, sectionTargets, useStreamTargets } from '../../rain/targets'
@@ -47,14 +47,15 @@ export default function Tokens() {
     return {
       sessions, days,
       tokens: tokensIn(sessions, range),
-      withDays: sessions.filter(({ daily }) => daily?.length).length,
+      withTokens: sessions.filter(({ daily, usage }) => daily?.length || usage).length,
+      outside: outsideRange(sessions, range, measure),
       totals: usageTotals(sessions),
       agentIds: [...agentOrder.filter((id) => used.has(id)), ...[...used].filter((id) => !agentOrder.includes(id)).sort()],
       projects: byProject(sessions, range, measure).filter(({ tokens }) => tokens > 0),
       models: byModel(sessions, measure).filter(({ tokens }) => tokens > 0),
     }
   }, [counted, span, measure, today, agentOrder])
-  const { sessions, days, tokens, withDays, totals, agentIds, projects, models } = sums
+  const { sessions, days, tokens, withTokens, outside, totals, agentIds, projects, models } = sums
 
   const targets = useMemo(() => {
     const found = [...targetsFor(projects, projectId, 'Project'), ...targetsFor(models, modelId, 'Model')]
@@ -64,9 +65,10 @@ export default function Tokens() {
 
   /** Says how much of it a figure covers, when that isn't everything. */
   const from = (count: number) => (count < sessions.length ? `from ${count} of ${sessions.length} sessions` : '')
+  const noDay = (count: number) => (count ? `${formatTokens(count)} of it has no day` : '')
   const tiles: [string, string, string[]][] = [
-    ['Output', formatTokens(tokens.output), ['written by the models', from(withDays)]],
-    ['Input', formatTokens(tokens.input), ['sent to them, cache included', from(withDays)]],
+    ['Output', formatTokens(tokens.output), ['written by the models', noDay(tokens.undated.output), from(withTokens)]],
+    ['Input', formatTokens(tokens.input), ['sent to them, cache included', noDay(tokens.undated.input), from(withTokens)]],
     ['Input from cache', totals.cacheReadShare === null ? 'unknown' : `${Math.round(totals.cacheReadShare * 100)}%`, ['over whole sessions', from(totals.withUsage)]],
     ...(showCost ? [['Cost', totals.costUSD === null ? 'unknown' : formatUSD(totals.costUSD),
       totals.costUSD === null ? ['no session here reported one'] : ['over whole sessions', from(totals.withCost)]] as [string, string, string[]]] : []),
@@ -113,6 +115,11 @@ export default function Tokens() {
                   id, name: agents.get(id)?.name ?? id, tokens: day.perAgent[id], rough: day.estimated.includes(id), costUSD: null, sessions: 0,
                 }))} />
               ) : <DayChart days={days} agentIds={agentIds} agents={agents} />}
+              {tokens.undated[measure] > 0 && (
+                <p className={counts.note}>
+                  {formatTokens(tokens.undated[measure])} more isn't {day ? 'here' : 'in the chart'}, because it has no day. It is only in the agents' own totals, such as background requests.
+                </p>
+              )}
             </section>
           )}
 
@@ -127,12 +134,12 @@ export default function Tokens() {
             {models.length > 0 && (
               <section id="models">
                 <h2>By model</h2>
-                <p className={counts.note}>Whole sessions active in this range{from(totals.withUsage) && `, ${from(totals.withUsage)}`}.</p>
+                <p className={counts.note}>Whole sessions active in this range{from(totals.withUsage) && `, ${from(totals.withUsage)}`}.{outside > 0 && ` ${formatTokens(outside)} of it is from other days or has no day.`}</p>
                 <Bars shares={models} idOf={modelId} showCost={showCost} />
               </section>
             )}
           </div>
-          <p className={counts.note}>Only what the agents write down is counted. Some leave out their subagents.</p>
+          <p className={counts.note}>Only what the agents write down is counted.</p>
         </>
       )}
     </div>
