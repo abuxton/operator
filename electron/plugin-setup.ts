@@ -1,10 +1,12 @@
 import { mkdirSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { app, BrowserWindow, dialog } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import type { ReadConfig } from '../core/config'
+import { parseSupport } from '../core/support'
 import type { ConfigStore } from './config-store'
 import { handle } from './ipc'
 import { openMetaStore } from './meta-store'
@@ -12,6 +14,7 @@ import { checkValues, valuesOf } from './plugin-settings'
 import { discover } from './plugins/discover'
 import { createHostManager } from './plugins/host-manager'
 import { pluginList } from './plugins/list'
+import { otherAgents } from './plugins/others'
 import { spawnPlugin } from './plugins/spawn'
 import { createSessionStore, type SessionStore } from './session-store'
 
@@ -21,11 +24,13 @@ interface Plugins {
   start(): void
 }
 
+const BUNDLED = path.join(import.meta.dirname, 'plugins')
+
 export type FoundPlugins = Awaited<ReturnType<typeof discover>>
 
 export async function findPlugins(): Promise<FoundPlugins> {
   // The demo's invented sessions would be confusing next to real ones, so it has to be asked for.
-  const found = await discover([path.join(import.meta.dirname, 'plugins')], process.env.OPERATOR_DEMO === '1' ? [] : ['demo'])
+  const found = await discover([BUNDLED], process.env.OPERATOR_DEMO === '1' ? [] : ['demo'])
   for (const { folder, reason } of found.refused) console.error(`Plugin ${folder} was refused: ${reason}`)
   return found
 }
@@ -89,6 +94,8 @@ export async function setUpPlugins(
   handle('sessions.detail', z.tuple([id]), (key) => sessions.detail(key))
   handle('sessions.refresh', none, () => sessions.refresh())
   handle('plugins.list', none, () => pluginList(host.status(), sessions.info, refused))
+  handle('plugins.others', none, async () => otherAgents(
+    parseSupport(JSON.parse(await readFile(path.join(BUNDLED, 'support.json'), 'utf8'))), packages.map(({ manifest }) => manifest), homedir()))
   handle('plugins.setEnabled', z.tuple([id, z.boolean()]), async (pluginId, on) => {
     packageOf(pluginId)
     await config.setEnabled(pluginId, on)

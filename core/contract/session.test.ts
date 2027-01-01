@@ -42,3 +42,15 @@ describe('parseRecords', () => {
     expect(parseRecords([record(), later])).toMatchObject({ records: [later], rejected: 1 })
   })
 })
+
+describe('tokens by day', () => {
+  const valid = (day: object) => sessionRecord.safeParse({ ...record(), daily: [{ date: '2026-01-01', ...day }] }).success
+  it('takes input and output, or a rough total, but not both or neither', () => {
+    expect(valid({ inputTokens: 1, outputTokens: 2 })).toBe(true)
+    expect(valid({ totalTokens: 3, estimated: true })).toBe(true)
+    expect(valid({ totalTokens: 3 })).toBe(false)
+    expect(valid({ inputTokens: 1 })).toBe(false)
+    expect(valid({})).toBe(false)
+    expect(valid({ inputTokens: 1, outputTokens: 2, totalTokens: 3, estimated: true })).toBe(false)
+  })
+})

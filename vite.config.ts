@@ -12,8 +12,7 @@ const entries = Object.fromEntries(packages
 const copyManifests = (): Plugin => ({
   name: 'copy-plugin-manifests',
   generateBundle() {
-    for (const id of packages) {
-      const fileName = `plugins/${id}/operator.plugin.json`
+    for (const fileName of ['plugins/support.json', ...packages.map((id) => `plugins/${id}/operator.plugin.json`)]) {
       this.emitFile({ type: 'asset', fileName, source: readFileSync(fileName) })
     }
   },

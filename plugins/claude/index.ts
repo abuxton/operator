@@ -17,7 +17,7 @@ const claude: PluginModule = {
     return {
       agents: { claude: {} },
       platforms: {
-        'claude/cli': createCli({ dir, configDir, log: ctx.log, projectPrompts }),
+        'claude/cli': createCli({ dir, configDir, log: ctx.log, unreadable: (count) => ctx.unreadable('claude/cli', count), projectPrompts }),
         'claude/desktop': createDesktop({ dir: appDir, projectPrompts }),
       },
     }

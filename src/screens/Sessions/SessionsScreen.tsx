@@ -135,7 +135,7 @@ function NoSessions({ plugins }: { plugins: Plugins }) {
     <section id="none" className={styles.empty}>
       <Solid name="jack" />
       <h2>No sessions yet</h2>
-      <p>Here is what each plugin said:</p>
+      <p>Here is why:</p>
       <PluginReasons plugins={plugins} />
       <button className={styles.button} onClick={() => goTo('plugins')}>OPEN PLUGINS</button>
     </section>

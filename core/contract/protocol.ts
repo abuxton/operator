@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { logLevel } from './runtime'
+import { logLevel, platformProblem } from './runtime'
 
 /** Either end of the link between the app and a plugin process. */
 export interface Port {
@@ -16,9 +16,10 @@ export const activateArgs = z.tuple([z.object({
 
 export const reply = z.union([
   z.object({ id: z.number(), ok: z.literal(true), value: z.unknown() }),
-  z.object({ id: z.number(), ok: z.literal(false), error: z.string() }),
+  z.object({ id: z.number(), ok: z.literal(false), error: z.string(), problem: platformProblem.optional().catch(undefined) }),
 ])
 export const logMessage = z.object({ log: z.object({ level: logLevel, message: z.string() }) })
+export const unreadableMessage = z.object({ unreadable: z.object({ platformId: z.string(), count: z.number().int().nonnegative() }) })
 
 /** The optional methods each agent and platform has. */
 export const description = z.object({

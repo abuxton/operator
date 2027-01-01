@@ -39,7 +39,9 @@ export function createDesktop({ dir, projectPrompts, readProjects = readProjectN
         return { available: true }
       } catch (error) {
         const missing = (error as NodeJS.ErrnoException).code === 'ENOENT'
-        return { available: false, reason: missing ? "The Claude desktop app isn't installed." : `Operator can't read the Claude desktop app's data at ${dir}` }
+        return missing
+          ? { available: false, problem: 'not-installed' as const, reason: `It looked in ${dir}` }
+          : { available: false, reason: `Operator can't read the Claude desktop app's data at ${dir}` }
       }
     },
 

@@ -1,4 +1,4 @@
-import { parseRecords, type SessionAnnotation, type SessionDetail, type SessionRecord } from '../core/contract'
+import { parseRecords, PlatformError, type PlatformProblem, type SessionAnnotation, type SessionDetail, type SessionRecord } from '../core/contract'
 import { mergeSessions, type Session, type SessionMeta } from '../core/merge'
 import type { PluginStatus, ScanInfo } from '../core/plugins'
 import { parseSessionKey } from '../core/session-key'
@@ -21,7 +21,7 @@ export interface SessionStore {
   detail(key: string): Promise<SessionDetail | null>
   /** Scans now, and settles when every platform has answered. */
   refresh(): Promise<void>
-  info(platformId: string): ScanInfo & { error?: string }
+  info(platformId: string): ScanInfo & { error?: string; problem?: PlatformProblem }
   onChange(listener: () => void): void
   /** After each scan, whether or not a session changed. */
   onScan(listener: () => void): void
@@ -37,6 +37,8 @@ interface Platform {
   unreadable: number
   lastScanAt?: string
   error?: string
+  /** Which kind of problem the error is. */
+  problem?: PlatformProblem
   problems?: string
   busy?: Promise<void>
 }
@@ -76,10 +78,12 @@ export function createSessionStore({ host, meta, isVisible }: {
         apply()
         entry.stale = false
         entry.error = undefined
+        entry.problem = undefined
         entry.lastScanAt = new Date().toISOString()
       } catch (error) {
         entry.stale = true
         entry.error = (error as Error).message
+        entry.problem = error instanceof PlatformError ? error.problem : undefined
       } finally {
         entry.busy = undefined
       }
@@ -170,8 +174,8 @@ export function createSessionStore({ host, meta, isVisible }: {
     info(platformId) {
       const entry = platforms.get(platformId)
       if (!entry) return { sessions: 0, unreadable: 0 }
-      const { records, byId, unreadable, lastScanAt, error } = entry
-      return { sessions: records.length || Object.keys(byId).length, unreadable, lastScanAt, error }
+      const { records, byId, unreadable, lastScanAt, error, problem } = entry
+      return { sessions: records.length || Object.keys(byId).length, unreadable, lastScanAt, error, problem }
     },
     onChange(listener) { changeListeners.push(listener) },
     onScan(listener) { scanListeners.push(listener) },

@@ -1,4 +1,4 @@
-import type { LogLevel, PluginManifest, SettingField, SettingValues } from './contract'
+import type { LogLevel, PlatformProblem, PluginManifest, SettingField, SettingValues } from './contract'
 
 export type PluginState = 'disabled' | 'starting' | 'ready' | 'unavailable' | 'stale' | 'failed'
 
@@ -22,6 +22,12 @@ export interface PluginStatus {
   state: PluginState
   /** Why it is unavailable, stale or failed. */
   reason?: string
+  /** Which kind of problem that is, if it is one with its own help. */
+  problem?: PlatformProblem | 'wrong-os'
+  /** What a platform can't show, in sentences. */
+  limits?: string[]
+  /** How many sessions its latest scan skipped. */
+  skipped?: number
   /** The optional methods it has. */
   methods: string[]
   settings: SettingField[]
@@ -32,6 +38,7 @@ export interface PluginStatus {
 
 export interface RefusedPackage { folder: string; reason: string }
 
+/** `unreadable` counts the sessions the plugin skipped and those Operator refused. */
 export interface ScanInfo { lastScanAt?: string; sessions: number; unreadable: number }
 
 export interface PluginList {

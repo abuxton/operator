@@ -105,7 +105,7 @@ test('says what was looked for when there are no sessions', async ({ launch }) =
   const { page } = await launch()
   await open(page)
   await expect(page.getByRole('heading', { name: 'No sessions yet' })).toBeVisible()
-  await expect(page.getByText('No Claude Code data at')).toBeVisible()
+  await expect(page.getByText('It looked in').first()).toBeVisible()
 })
 
 test('shows Claude Code sessions, with their prompts as plain text', async ({ launch }, testInfo) => {

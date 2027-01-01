@@ -128,7 +128,7 @@ function Quiet({ plugins, any, hours }: { plugins: Plugins; any: boolean; hours:
     <section className={styles.quiet}>
       <Solid name="mast" />
       <h2>{any ? `All quiet for ${hours < 48 ? `${hours} hours` : `${hours / 24} days`}` : 'Listening for sessions'}</h2>
-      {any ? <p>Older sessions are in the list.</p> : <><p>None were found on this computer. Here is what each plugin said:</p><PluginReasons plugins={plugins} /></>}
+      {any ? <p>Older sessions are in the list.</p> : <><p>None were found on this computer. Here is why:</p><PluginReasons plugins={plugins} /></>}
       <button className={styles.button} onClick={() => goTo(any ? 'sessions' : 'plugins')}>{any ? 'OPEN SESSIONS' : 'OPEN PLUGINS'}</button>
     </section>
   )

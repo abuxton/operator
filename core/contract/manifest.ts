@@ -29,6 +29,8 @@ const platformContribution = z.object({
   name,
   os: z.array(z.enum(['darwin', 'win32', 'linux'])).min(1).optional(),
   settings: z.array(settingField).optional(),
+  /** What the person can't see here, and why. Each is a short sentence. */
+  limits: z.array(z.string().trim().min(1).max(200)).min(1).max(6).optional(),
 })
 
 const entryFile = z.string().min(1).refine(

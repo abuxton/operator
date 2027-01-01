@@ -21,6 +21,7 @@ export function serve(module: PluginModule, port: Port): void {
         dataDir,
         settings: (platformId) => settings[platformId] ?? {},
         log: (level, message) => port.post({ log: { level, message: String(message) } }),
+        unreadable: (platformId, count) => port.post({ unreadable: { platformId, count } }),
       })
       return null
     }
@@ -53,6 +54,6 @@ export function serve(module: PluginModule, port: Port): void {
     run(method, args)
       .then((value) => port.post({ id, ok: true, value: value ?? null }))
       // Also reached when the value can't be sent, such as one holding a function.
-      .catch((error) => port.post({ id, ok: false, error: errorText(error) }))
+      .catch((error) => port.post({ id, ok: false, error: errorText(error), problem: error instanceof Error && 'problem' in error ? error.problem : undefined }))
   })
 }

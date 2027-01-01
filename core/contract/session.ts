@@ -8,6 +8,12 @@ export const nativeId = z.string().regex(/^[A-Za-z0-9._-]{1,200}$/).refine((id) 
 const time = z.iso.datetime({ offset: true })
 const count = z.number().int().nonnegative()
 const amount = z.number().nonnegative()
+const none = z.never().optional()
+/** The tokens of one local day. Some agents record no more than a rough total. */
+const dailyTokens = z.union([
+  z.object({ date: z.iso.date(), inputTokens: amount, outputTokens: amount, totalTokens: none, estimated: none }),
+  z.object({ date: z.iso.date(), totalTokens: amount, estimated: z.literal(true), inputTokens: none, outputTokens: none }),
+], 'use inputTokens and outputTokens, or totalTokens with estimated: true')
 const badges = z.array(z.string().min(1).max(12).refine((text) => text === text.toUpperCase(), 'use upper case'))
 
 const tokens = {
@@ -46,7 +52,8 @@ export const sessionRecord = z.object({
   createdAt: time,
   updatedAt: time,
   status: z.enum(['running', 'idle', 'ended', 'unknown']),
-  kind: z.enum(['coding', 'research', 'review']),
+  /** `chat` is for work with a model that isn't coding. */
+  kind: z.enum(['coding', 'research', 'review', 'chat']),
   lastPrompt: z.string().optional(),
   promptCount: count,
   toolsUsed: z.array(z.string()),
@@ -61,8 +68,7 @@ export const sessionRecord = z.object({
   }).optional(),
   contextMissing: z.enum(['pruned', 'not-recorded']).optional(),
   usage: sessionUsage.optional(),
-  /** Local days. */
-  daily: z.array(z.object({ date: z.iso.date(), inputTokens: amount, outputTokens: amount })).optional(),
+  daily: z.array(dailyTokens).optional(),
   threads: z.array(threadRecord)
     .refine((threads) => new Set(threads.map(({ id }) => id)).size === threads.length, 'thread ids must be unique')
     .optional(),

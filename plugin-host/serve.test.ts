@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PluginContext, PluginModule } from '../core/contract'
+import { PlatformError, type PluginContext, type PluginModule } from '../core/contract'
 import { serve } from './serve'
 
 function host(module: PluginModule) {
@@ -65,4 +65,18 @@ describe('serve', () => {
     ctx.log('warn', 'careful')
     expect(sent).toContainEqual({ log: { level: 'warn', message: 'careful' } })
   })
+})
+
+it('passes on what kind of problem an error is, and how many sessions were skipped', async () => {
+  let ctx!: PluginContext
+  const { ask, sent } = host({
+    activate: async (given) => {
+      ctx = given
+      return { platforms: { 'acme/cli': { detect: async () => ({ available: true }), scan: async () => { throw new PlatformError('unreadable', 'A new format') } } } }
+    },
+  })
+  await ask('activate', start)
+  expect(await ask('scan', 'acme/cli')).toMatchObject({ ok: false, error: 'A new format', problem: 'unreadable' })
+  ctx.unreadable('acme/cli', 2)
+  expect(sent).toContainEqual({ unreadable: { platformId: 'acme/cli', count: 2 } })
 })

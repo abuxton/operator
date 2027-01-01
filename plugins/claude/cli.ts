@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, ThreadRecord } from '../../core/contract'
 import { isProjectPrompt } from './lib/desktop/projects'
-import { fileFingerprint, forEachLine, isPidAlive, liveClaudeSessionIds, mapWithConcurrency, type Fingerprint } from './lib/files'
+import { detectFolder, fileFingerprint, forEachLine, isPidAlive, liveClaudeSessionIds, mapWithConcurrency, type Fingerprint } from './lib/files'
 import { resumeCommand, startedFrom } from './lib/resume'
 import { listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, type ForEachLine, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
 
@@ -20,6 +20,8 @@ interface Options {
   /** The same, if a terminal wouldn't look there by itself. */
   configDir?: string
   log: PluginContext['log']
+  /** Told on every scan how many sessions couldn't be read. */
+  unreadable?(count: number): void
   readLines?: ForEachLine
   /** Where to put the first prompt of each session that a claude.ai project started, for the desktop platform. */
   projectPrompts?: Map<string, string>
@@ -29,7 +31,7 @@ type Status = SessionRecord['status']
 type Facts = { record: Omit<SessionRecord, 'status' | 'threads'>; activity: ParsedClaudeSession['activity'] } | null
 
 /** Claude Code sessions, from the transcripts it keeps. Reads only. */
-export function createCli({ dir, configDir, log, readLines = forEachLine, projectPrompts }: Options) {
+export function createCli({ dir, configDir, log, unreadable: tellUnreadable, readLines = forEachLine, projectPrompts }: Options) {
   const projects = path.join(dir, 'projects')
   const read = new Map<string, Fingerprint & { facts: Facts }>()
   const unreadable = new Set<string>()
@@ -97,16 +99,14 @@ export function createCli({ dir, configDir, log, readLines = forEachLine, projec
   }
 
   return {
-    async detect() {
-      const found = await fs.promises.stat(projects).then((stat) => stat.isDirectory(), () => false)
-      return found ? { available: true } : { available: false, reason: `No Claude Code data at ${dir}` }
-    },
+    detect: () => detectFolder(dir, projects),
 
     async scan() {
       const transcripts = await listClaudeTranscripts(projects)
       const live = await liveClaudeSessionIds(path.join(dir, 'sessions'), isPidAlive)
       const here = new Set(transcripts.map(({ file }) => file))
       for (const file of read.keys()) if (!here.has(file)) read.delete(file)
+      for (const file of unreadable) if (!here.has(file)) unreadable.delete(file)
 
       const records = await mapWithConcurrency(transcripts, AT_ONCE, async ({ id, file }): Promise<SessionRecord | null> => {
         const facts = await factsOf(id, file)
@@ -118,6 +118,7 @@ export function createCli({ dir, configDir, log, readLines = forEachLine, projec
         const threads = [...activityThreads(activity, running), ...await subagentThreads(file, running)]
         return { ...record, status, threads }
       })
+      tellUnreadable?.(unreadable.size)
       const latest = new Map<string, SessionRecord>()
       for (const record of records) {
         const other = record && latest.get(record.nativeId)

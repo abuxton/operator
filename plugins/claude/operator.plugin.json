@@ -27,7 +27,8 @@
       "agent": "claude",
       "surface": "desktop",
       "name": "Claude desktop",
-      "os": ["darwin"]
+      "os": ["darwin"],
+      "limits": ["It names and marks sessions that Claude Code lists, so it needs Claude Code switched on."]
     }
   ],
   "access": {

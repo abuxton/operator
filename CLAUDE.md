@@ -12,6 +12,7 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 | `npx electron-builder --dir` | Packages the built app into `release/`, unsigned, to check that it works packaged. |
 | `npm run lint` | ESLint, no warnings allowed, then `scripts/check-style.mjs`: no fixed colours outside `src/theme/`, and ASCII art within 80 by 16 |
 | `npm run docs:config` | Writes `docs/configuration.md` from the settings in `core/config.ts`. `lint` fails while it is out of date. |
+| `npm run docs:agents` | Writes `docs/supported-agents.md` from the plugins' manifests and `plugins/support.json`. `lint` fails while it is out of date. |
 | `npm run typecheck` | TypeScript |
 | `npm test` | Unit tests |
 | `npm run build` | Type check, then build into `dist/` and `dist-electron/` |
@@ -72,7 +73,12 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 1. Add a folder under `plugins/` with `operator.plugin.json` and an `index.ts` whose default export is a `PluginModule`. The build finds it; there is no list. `"main"` is `index.js`, the built file.
 2. Run `describePlatformContract` from `core/contract/testkit.ts` against its fixtures.
-3. Change nothing outside that folder. If that isn't enough, the contract is wrong: stop and ask.
+3. If `plugins/support.json` lists its agent or platform as missing, remove that entry. Then run `npm run docs:agents`.
+4. Change nothing else outside that folder. If that isn't enough, the contract is wrong: stop and ask.
+
+`detect` names its `problem` when it is one of those in `core/contract/runtime.ts`: each has its own words and next step in `src/screens/Plugins/Problem.tsx`. A `scan` that meets data it doesn't know throws `PlatformError('unreadable', why)`, and one that skips sessions says how many with `ctx.unreadable`. What a platform can't show goes in `limits` in its manifest, which labels it LIMITED.
+
+`plugins/support.json` lists the agents that have no plugin. `cannot` needs a reason that someone has checked, and the date. `looksFor` is only asked whether it exists.
 
 The host (`electron/plugins/host-manager.ts`) decides whether a plugin runs. The session store (`electron/session-store.ts`) scans, merges and marks sessions stale.
 

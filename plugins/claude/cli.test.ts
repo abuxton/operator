@@ -53,7 +53,7 @@ describePlatformContract('claude', async () => {
   return {
     manifest: (parsed as { manifest: PluginManifest }).manifest,
     module: claude,
-    ctx: { dataDir: '', settings: () => settings, log: () => {} },
+    ctx: { dataDir: '', settings: () => settings, log: () => {}, unreadable: () => {} },
     // Session 4 has no prompts and no tokens.
     expectedIds: [1, 2, 3, 5].map(id),
   }
@@ -220,8 +220,24 @@ describe('claude/cli', () => {
   it('says what is missing', async () => {
     expect(await cli().detect()).toEqual({ available: true })
     const gone = path.join(dir, 'nowhere')
-    expect(await createCli({ dir: gone, log: () => {} }).detect()).toEqual({ available: false, reason: `No Claude Code data at ${gone}` })
+    expect(await createCli({ dir: gone, log: () => {} }).detect()).toEqual({ available: false, problem: 'not-installed', reason: `It looked in ${gone}` })
+    fs.mkdirSync(gone)
+    expect(await createCli({ dir: gone, log: () => {} }).detect()).toEqual({ available: false, problem: 'no-data', reason: `It looked in ${gone}` })
     expect(await createCli({ dir: gone, log: () => {} }).scan()).toEqual([])
+  })
+
+  it('counts the transcripts it could not read, until they are gone', async () => {
+    add(1, 'basic.jsonl')
+    add(2, 'cost.jsonl')
+    const bad = add(3, 'skills.jsonl')
+    const unreadable = vi.fn()
+    const readLines: typeof forEachLine = async (file, line) => (file === bad ? false : forEachLine(file, line))
+    const platform = cli({ readLines, unreadable })
+    expect(await platform.scan()).toHaveLength(2)
+    expect(unreadable).toHaveBeenLastCalledWith(1)
+    fs.rmSync(bad)
+    await platform.scan()
+    expect(unreadable).toHaveBeenLastCalledWith(0)
   })
 
   it('gives only valid records for odd transcripts', async () => {

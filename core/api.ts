@@ -1,6 +1,7 @@
 import type { SessionDetail, SettingValues } from './contract'
 import type { Session } from './merge'
 import type { PluginList } from './plugins'
+import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
 
 /** A session to open, and the part of its detail to go to. */
@@ -102,6 +103,8 @@ interface Calls {
   }
   plugins: {
     list(): Promise<PluginList>
+    /** The agents without a plugin, those on this computer first. */
+    others(): Promise<OtherAgent[]>
     /** Switches one agent or platform. */
     setEnabled(id: string, on: boolean): Promise<void>
     /** Restarts a package. */
@@ -162,6 +165,7 @@ const CHANNELS: Record<Channel, true> = {
   'sessions.detail': true,
   'sessions.refresh': true,
   'plugins.list': true,
+  'plugins.others': true,
   'plugins.setEnabled': true,
   'plugins.retry': true,
   'plugins.saveSettings': true,

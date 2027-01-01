@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { firstProblem, reply, type Port } from '../../core/contract'
+import { firstProblem, PlatformError, reply, type Port } from '../../core/contract'
 
 /** The plugin didn't answer in time, so it is probably stuck. */
 export class RpcTimeout extends Error {}
@@ -28,7 +28,7 @@ export function createRpcClient(
     open.delete(parsed.data.id)
     clearTimeout(call.timer)
     if (parsed.data.ok) call.resolve(parsed.data.value)
-    else call.reject(new Error(parsed.data.error))
+    else call.reject(new PlatformError(parsed.data.problem, parsed.data.error))
   })
 
   return {

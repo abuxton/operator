@@ -42,3 +42,14 @@ describe('parseManifest', () => {
     expect(parseManifest(null)).toMatchObject({ ok: false })
   })
 })
+
+it('takes the limits of a platform as short sentences', () => {
+  const limited = (limits: unknown) => {
+    const { contributes, ...rest } = manifest()
+    return parseManifest({ ...rest, contributes: [contributes[0], { ...contributes[1], limits }] }).ok
+  }
+  expect(limited(undefined)).toBe(true)
+  expect(limited(["It doesn't record tokens."])).toBe(true)
+  expect(limited([''])).toBe(false)
+  expect(limited('no tokens')).toBe(false)
+})

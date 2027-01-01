@@ -61,7 +61,7 @@ describePlatformContract('claude with the desktop app', async () => {
   return {
     manifest: (parsed as { manifest: PluginManifest }).manifest,
     module: claude,
-    ctx: { dataDir: '', settings: () => ({ dataDir: cliDir }), log: () => {} },
+    ctx: { dataDir: '', settings: () => ({ dataDir: cliDir }), log: () => {}, unreadable: () => {} },
     expectedIds: [1, 2].map(id),
   }
 })
@@ -150,7 +150,7 @@ describe('claude/desktop', () => {
   it('says whether the app is there', async () => {
     expect(await both().desktop.detect()).toEqual({ available: true })
     fs.rmSync(app, { recursive: true })
-    expect(await both().desktop.detect()).toEqual({ available: false, reason: "The Claude desktop app isn't installed." })
+    expect(await both().desktop.detect()).toEqual({ available: false, problem: 'not-installed', reason: `It looked in ${app}` })
     expect(await both().desktop.annotate([id(1)])).toEqual({})
     // There, but not to be read as a folder.
     fs.writeFileSync(app, '')

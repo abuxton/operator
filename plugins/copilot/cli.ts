@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, ThreadRecord } from '../../core/contract'
 import { parseEvents, type ParsedEvents } from './lib/events'
-import { FileCache, forEachLine, isOpen, mapWithConcurrency, readText, type ForEachLine } from './lib/files'
+import { detectFolder, FileCache, forEachLine, isOpen, mapWithConcurrency, readText, type ForEachLine } from './lib/files'
 import { logStart, mergeLogs, parseLog, type LogTokens } from './lib/logs'
 import { createSaved, parseGridwatch } from './lib/saved'
 import { resolveTokens, type TokenStats } from './lib/tokens'
@@ -26,6 +26,8 @@ interface Options {
   /** Operator's own folder for this plugin. */
   dataDir: string
   log: PluginContext['log']
+  /** Told on every scan how many sessions couldn't be read. */
+  unreadable?(count: number): void
   readLines?: ForEachLine
 }
 /** What the list needs of a session's events. The prompts stay on disk. */
@@ -33,7 +35,7 @@ type Outline = Omit<ParsedEvents, 'prompts'> & { promptCount: number; lastPrompt
 interface Logs { tokens: Map<string, LogTokens>; oldest?: number }
 
 /** Copilot sessions, from the folders it keeps for them. Reads only, but for the token figures it saves in `dataDir`. */
-export function createCli({ dir, home, dataDir, log, readLines = forEachLine }: Options) {
+export function createCli({ dir, home, dataDir, log, unreadable: tellUnreadable, readLines = forEachLine }: Options) {
   const sessions = path.join(dir, 'session-state')
   const logs = path.join(dir, 'logs')
   const cache = new FileCache()
@@ -119,16 +121,15 @@ export function createCli({ dir, home, dataDir, log, readLines = forEachLine }: 
   }
 
   return {
-    async detect() {
-      const found = await fs.promises.stat(sessions).then((stat) => stat.isDirectory(), () => false)
-      return found ? { available: true } : { available: false, reason: `No Copilot data at ${dir}` }
-    },
+    detect: () => detectFolder(dir, sessions),
 
     async scan() {
       const entries = await fs.promises.readdir(sessions, { withFileTypes: true }).catch(() => [])
       const ids = entries.filter((entry) => entry.isDirectory() && SESSION_ID.test(entry.name)).map(({ name }) => name)
       const logged = await readLogs()
       const records = await mapWithConcurrency(ids, AT_ONCE, (id) => recordOf(id, logged))
+      for (const file of unreadable) if (!ids.includes(path.basename(path.dirname(file)))) unreadable.delete(file)
+      tellUnreadable?.(unreadable.size)
       cache.sweep()
       await saved.save().catch((error: Error) => log('warn', `Could not save token figures: ${error.message}`))
       return records.filter((record) => record !== null)

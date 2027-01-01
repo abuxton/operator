@@ -135,7 +135,7 @@ export function workloadSummary(sessions: Session[], now: number): { running: nu
   const reporting = sessions.filter(({ daily }) => daily)
   const tokens = reporting.flatMap(({ daily }) => daily!)
     .filter(({ date }) => date === today)
-    .reduce((sum, { inputTokens, outputTokens }) => sum + inputTokens + outputTokens, 0)
+    .reduce((sum, day) => sum + (day.totalTokens ?? day.inputTokens + day.outputTokens), 0)
   return {
     running: sessions.filter(({ status }) => status === 'running').length,
     tokensToday: reporting.length ? tokens : null,

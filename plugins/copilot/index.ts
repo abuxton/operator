@@ -11,7 +11,7 @@ const copilot: PluginModule = {
     const dir = [dataDir, process.env.COPILOT_HOME].find((folder): folder is string => typeof folder === 'string' && folder.trim() !== '') ?? usual
     return {
       agents: { copilot: {} },
-      platforms: { 'copilot/cli': createCli({ dir, home: dir === usual ? undefined : dir, dataDir: ctx.dataDir, log: ctx.log }) },
+      platforms: { 'copilot/cli': createCli({ dir, home: dir === usual ? undefined : dir, dataDir: ctx.dataDir, log: ctx.log, unreadable: (count) => ctx.unreadable('copilot/cli', count) }) },
     }
   },
 }
