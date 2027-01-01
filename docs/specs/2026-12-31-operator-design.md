@@ -358,9 +358,11 @@ It never says a skill is safe. With nothing found it says "Nothing flagged. Read
 
 1. Enter `owner/repo`, a Git link, or choose a folder.
 2. Operator runs the tool in a folder of its own, where no agent looks. Nothing from the skill is run.
-3. The person reviews the chosen skill: what rating services say, Operator's own facts, and every file.
-4. They choose a project or everywhere, and the agents. They see the exact command and the folders it changes. INSTALL runs it.
-5. Operator compares the result with what was reviewed. If it differs, everything is put back.
+3. The person sees every skill in that repository, and reviews the ones they want: what rating services say, Operator's own facts, and every file.
+4. They choose some or all of them, a project or everywhere, and the agents. They see the exact command and the folders it changes. INSTALL runs it.
+5. Operator compares the result with what was reviewed. A skill that differs is taken out again.
+
+Each skill whose source is known links to its repository and to its folder there. Reviewing a whole collection and installing some of it is the usual way for adam **[adam]**. Skills that weren't reviewed can be installed too, and their number is shown **[call]**.
 
 The ratings come from Gen, Socket and Snyk through skills.sh, for public GitHub repositories only. Operator shows who said what, and keeps "not checked" apart from "nothing found". A flagged or unchecked skill can be installed, but only after the person ticks that they've read what it can do.
 

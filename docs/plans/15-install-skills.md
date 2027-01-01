@@ -4,7 +4,7 @@
 
 ## Outcome
 
-The person can search for a skill, or name one from GitHub, another Git host or a folder, review it and install it for chosen agents, in one project or globally, without leaving Operator. What lands in a project can be maintained without Operator: `skills-lock.json` says where each skill came from. Skills can be updated and removed. Claude's plugins work the same way, through Claude Code.
+The person can search for a skill, or name one from GitHub, another Git host or a folder, review it and install it for chosen agents, in one project or globally, without leaving Operator. What lands in a project can be maintained without Operator: `skills-lock.json` says where each skill came from. From one skill they can look through all the others in its repository, and install some or all in one go. Skills can be updated and removed. Claude's plugins work the same way, through Claude Code.
 
 ## Approach
 
@@ -24,6 +24,7 @@ Tried on 2027-01-01 with `skills` 1.13.1 and Claude Code 2.1.358 on Linux. Check
 | `--no-telemetry` switches off usage tracking and keeps the security ratings. `DO_NOT_TRACK=1` and `DISABLE_TELEMETRY=1` switch off both | Pass `--no-telemetry`. Respect the variables, and say that they stop the ratings |
 | Ratings come only for repositories that GitHub confirms are public. When GitHub's rate limit is reached there are none, with `SKILLS_AUDIT_SKIPPED` on stderr | "Not checked" and "nothing found" must look different |
 | With `-y`, a skill with a bad rating is installed after a warning | The decision is in Operator's window |
+| `add` takes `--skill` more than once. A name it can't find is `skipped` in the JSON, with an exit code of 1, and the others are installed. `--all` also chooses every agent | Name each chosen skill, never `--all`, and read the result for each one |
 | `-a universal` in an empty folder writes `.agents/skills` and `skills-lock.json` there, and nothing in the home folder | That is how to stage |
 | `CLAUDE_CONFIG_DIR=<folder> claude plugin install …` puts a plugin and its settings in that folder only | The same for Claude's plugins |
 | A plugin installed for a project goes into `.claude/settings.json`. Its marketplace goes into the person's own settings, unless `claude plugin marketplace add --scope project` comes first | Do that first, or colleagues can't install it |
@@ -63,6 +64,8 @@ Browsing plugin marketplaces. Restoring a whole project from its lock file: Oper
 
 **Build**
 - `stage(source): Promise<Staged>` runs `add <source> --skill '*' -a universal -y` in `<userData>/skill-staging/<random>/`. It reads the result with `core/skill-folders.ts` and gives each skill its files, facts and hash from ticket 14.
+- The whole repository is staged once, so every skill in it can be read before anything is installed. One that can't be read is listed with the reason, and doesn't stop the others.
+- `sourceLinks(source, commit, skillPath): { repository: string; folder: string } | null` gives the web pages of the repository and of the skill's folder at the staged commit, for GitHub and GitLab. Only `https`. For a folder, another host or an unknown source there is none.
 - Sources are `owner/repo`, an `https://` Git or GitHub link, and a folder. A private repository works if the person's own Git can reach it.
 - `interface Ratings { state: 'rated' | 'none' | 'not-checked'; why?: string; flagged: boolean; by: { name: string; result: string; summary?: string; link?: string }[] }`, from `security` in the tool's JSON. `not-checked` is for a folder, a private repository, GitHub's limit, and the two variables, each with its own words.
 - Words for `none`: "No ratings came back. That says nothing about the skill." Never "safe", whatever a service says: show who said what.
@@ -83,18 +86,19 @@ Browsing plugin marketplaces. Restoring a whole project from its lock file: Oper
 
 **Build**
 - An agent's entry in the manifest gets `skillsId`, its name in the tool: `claude-code`, `github-copilot`, and `universal` for Ollama, which the tool doesn't know but which reads `.agents/skills`. That is all a plugin adds. The guide, the reference and the template get it too. An agent without one can't be chosen, and one with `noSkills` isn't offered. Other agents that read the same folder get the skill too, so the screen names them.
-- `install`: `add <source> --skill <name> -a <ids> -y`, in the project's folder, or with `-g`. Afterwards compare the hash with the reviewed one.
+- `install`: `add <source> --skill <name> --skill <name> … -a <ids> -y`, in the project's folder, or with `-g`. Afterwards compare each skill's hash with the staged one. A skill that differs is taken out again by itself, and the others stay. The result names each skill: installed, undone or failed, and why.
 - It refuses when a target folder exists, unless the same skill from the same source, with the same hash, is only being added for another agent: "A skill called x is already there." Nothing is changed.
 - `update`: stage the source again, show what changed since the installed version, then `update <name> -y` with `-p` or `-g`, and compare. Local edits are named first, because updating loses them.
 - `check`: `check --json`, only when the person presses CHECK FOR UPDATES. It gives UPDATE AVAILABLE, CHANGED LOCALLY and MISSING.
 - `remove`: `remove <name> -y`, for all agents that use it. A skill that isn't in a lock file goes to the system's bin instead, and for a link only the link goes. Only what is `removable`.
-- Before each change, `backup` copies the affected folders and the lock file into staging. If the tool fails, is stopped, or the hash differs, they are put back exactly, links included, and anything new is removed.
+- Before each change, `backup` copies the affected folders and the lock file into staging. If the tool fails as a whole, is stopped, or an update differs, they are put back exactly, links included, and anything new is removed.
 - Changes run one at a time.
 
 **Tests**
 - With the real tool in temporary folders: install for one agent and for two, globally and in a project; `skills-lock.json` has the source and no `ref`.
 - The source changes between review and install: everything is as before, lock file included, and the person is told why.
 - A person's own skill of that name is untouched.
+- Three skills, of which one changes between review and install and one is gone: the first is installed, and no trace of the other two is left, in the folders or the lock file.
 - Stopped half-way, and a full disk: everything is as before.
 - Removing a linked skill from a lock-free folder leaves what it points to.
 - `skillsId` in no file outside `plugins/`; the boundary test still passes.
@@ -107,16 +111,22 @@ Browsing plugin marketplaces. Restoring a whole project from its lock file: Oper
 
 **Build**
 - INSTALL SKILL opens four steps: source, choose, review, where. Review is the detail view from 14.4 on the staged files, with the ratings above the facts.
+- Choose is the collection: every skill in the repository, with its description, number of facts and ratings, and REVIEWED, NOT REVIEWED or INSTALLED. Beside it, the chosen skill's review, with MARK REVIEWED and NEXT NOT REVIEWED. A tick for each, SELECT ALL and SELECT NONE. A source with one skill goes straight to its review.
+- A found or installed skill opens its collection too, with OPEN ON GITHUB for the repository and for the skill's folder. Without a known source there is no link, and it says so.
+- One that is installed in the chosen place has no tick, and offers UPDATE if its source is the same. A name taken by another skill has none either, and says by what. Installing never replaces one.
+- Skills that weren't reviewed can be installed. Their number is beside the button.
 - "Where" offers THIS PROJECT or EVERYWHERE, then agents. Opened from a project, that project is chosen already. Opened from GLOBAL, EVERYWHERE is. Agents are never chosen in advance. A name that is taken is off, with the reason.
-- It shows the exact command, each folder that will change, and how to undo it. The last button says what will happen: "INSTALL FOR CLAUDE IN my-project".
-- The button stays off until the person ticks "I've read what this skill can do" if a rating is flagged, nothing was checked, or there is a `runs-on-load`, `hooks`, `allowed-tools` or `script` fact.
+- It shows the exact command, each folder that will change, and how to undo it. The last button says what will happen: "INSTALL FOR CLAUDE IN my-project", or "INSTALL 3 SKILLS" with the agents and the place beside it.
+- The button stays off until the person ticks "I've read what these can do" if, for any chosen skill, a rating is flagged, nothing was checked, or there is a `runs-on-load`, `hooks`, `allowed-tools` or `script` fact.
 - After a project change: "Commit `skills-lock.json` and these folders, so that others get the same skill." Operator never commits.
 - A skill's page shows source, commit and date from the lock file, CHECK FOR UPDATES, UPDATE and REMOVE. Removing asks first, and names the folders and the agents that lose it.
 - For a folder as the source, it says that the tool can't update it.
-- Installing marks that version REVIEWED.
+- Only MARK REVIEWED marks a version as reviewed. Installing doesn't, because several can be installed unread.
 
 **Tests**
-- Playwright, from a folder: install in a project, see it there as REVIEWED, remove, and it's gone.
+- Playwright, from a folder: install mark it reviewed, install it in a project, see it there as REVIEWED, remove, and it's gone.
+- From a folder with four skills, one of them installed already and one with a name that is taken: SELECT ALL chooses the other two, and the button counts them and the unreviewed ones.
+- Changing the place changes which skills can be chosen.
 - A flagged skill can't be installed without the tick.
 - Without Node, the help appears, and CHECK AGAIN finds it once it is there.
 - Keyboard only, and the accessibility scan of each step in both modes.
@@ -127,7 +137,7 @@ Browsing plugin marketplaces. Restoring a whole project from its lock file: Oper
 
 **Needs:** 15.4. **Files:** `electron/skills/search.ts`, `core/skills-search.ts` and tests, `src/screens/Skills/find/*.tsx`, `e2e/find-skill.spec.ts`
 
-adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skills presented then dig down to review and install". The pictures in the project's files show it. adam hasn't answered on them yet.
+adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skills presented then dig down to review and install". The pictures in the project's files show it. adam hasn't answered on the look yet.
 
 **Build**
 - SKILLS gets FIND NEW beside INSTALLED. The person finishes the line "Operator, I need a skill to …".
@@ -135,7 +145,7 @@ adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skil
 - Under the line, always: "Sends these words to skills.sh, a public list of skills, when you press Return. Nothing about your projects or sessions."
 - The answer is checked with a schema, and a result whose source or name doesn't pass the rules of 15.1 is dropped. There is no description before staging, and the screen doesn't pretend otherwise. Installs are skills.sh's own count and not a sign of safety.
 - Rain falls while it searches, and the results settle out of it. It uses `onFrame`, only while `useLook().moving` is true. It never holds up a result by more than a second. Otherwise results simply appear. Screen readers hear "Searching", then the number found.
-- A result opens review: 15.2 stages it with `--skill <name>`, then the steps of 15.4 follow.
+- A result opens its collection, with that skill chosen and its review open. The steps of 15.4 follow. Each result links to its repository.
 - FIND A SKILL FOR THIS PROJECT, in a project, chooses that project in "where".
 - Nothing searched for is kept.
 
@@ -173,4 +183,4 @@ adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skil
 
 ## Task 15.7: Try it on a Mac (person)
 
-With the app opened from the Dock: search for something, and install a public skill you want in a test project, for one agent, and look at its ratings. Use it, and watch its stream in the rain. Check for updates, then remove it. Do the same with one Claude plugin.
+With the app opened from the Dock: search for something, and install a public skill you want in a test project, for one agent, and look at its ratings. Open a repository of several, such as `abuxton/skills` from its `shields` skill, review them and install some. Use it, and watch its stream in the rain. Check for updates, then remove it. Do the same with one Claude plugin.
