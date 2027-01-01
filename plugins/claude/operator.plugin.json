@@ -20,7 +20,24 @@
           "type": "folder"
         }
       ]
+    },
+    {
+      "kind": "platform",
+      "id": "claude/desktop",
+      "agent": "claude",
+      "surface": "desktop",
+      "name": "Claude desktop",
+      "os": ["darwin"]
     }
   ],
-  "access": { "reads": ["~/.claude/projects", "~/.claude/sessions"], "writes": [], "network": [] }
+  "access": {
+    "reads": [
+      "~/.claude/projects",
+      "~/.claude/sessions",
+      "~/Library/Application Support/Claude/claude-code-sessions",
+      "~/Library/Application Support/Claude/Local Storage"
+    ],
+    "writes": [],
+    "network": []
+  }
 }
