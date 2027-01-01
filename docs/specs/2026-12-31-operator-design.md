@@ -171,6 +171,8 @@ interface Requirement {
 }
 ```
 
+Beside it, each plugin has a `README.md` with fixed headings (`core/plugin-doc.ts`). The facts in it are written from the manifest. Every plugin in this repository has both files, and `requires` on each platform, even if it is empty: `lint` fails otherwise. The host accepts a manifest without the new fields.
+
 `access` is a declaration, not a sandbox. Utility processes have the person's full file and network access. The UI says so for external packages.
 
 ### 4.4 Runtime

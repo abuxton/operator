@@ -9,10 +9,12 @@ const entries = Object.fromEntries(packages
   .filter((id) => existsSync(`plugins/${id}/index.ts`))
   .map((id) => [`plugins/${id}/index`, `plugins/${id}/index.ts`]))
 
-const copyManifests = (): Plugin => ({
-  name: 'copy-plugin-manifests',
+const copyPluginFiles = (): Plugin => ({
+  name: 'copy-plugin-files',
   generateBundle() {
-    for (const fileName of ['plugins/support.json', ...packages.map((id) => `plugins/${id}/operator.plugin.json`)]) {
+    const files = packages.flatMap((id) => [`plugins/${id}/operator.plugin.json`, `plugins/${id}/README.md`])
+    // `lint` says when a document is missing. A plugin that is still being written can do without.
+    for (const fileName of ['plugins/support.json', ...files].filter((file) => existsSync(file))) {
       this.emitFile({ type: 'asset', fileName, source: readFileSync(fileName) })
     }
   },
@@ -34,7 +36,7 @@ export default defineConfig({
       main: {
         entry: { main: 'electron/main.ts', 'plugin-host': 'plugin-host/entry.ts', ...entries },
         // Runs in Electron's own Node, and the plugin host uses top-level await.
-        vite: { build: { target: 'node22', rollupOptions: { onwarn } }, plugins: [copyManifests()] },
+        vite: { build: { target: 'node22', rollupOptions: { onwarn } }, plugins: [copyPluginFiles()] },
         // The plugin turns Chromium's sandbox off by default. Keep it on, except on Linux,
         // where many distributions don't let an unpackaged app use it.
         onstart: ({ startup }) => startup(process.platform === 'linux' ? ['.', '--no-sandbox'] : ['.']),

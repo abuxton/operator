@@ -68,7 +68,7 @@ const row = (...cells: string[]) => `| ${cells.map(cell).join(' | ')} |`
 
 /** docs/supported-agents.md. */
 export function supportPage(entries: SupportEntry[], manifests: PluginManifest[]): string {
-  const platforms = manifests.flatMap(({ contributes }) => contributes).filter((item) => item.kind === 'platform')
+  const platforms = manifests.flatMap(({ id: plugin, contributes }) => contributes.filter((item) => item.kind === 'platform').map((item) => ({ ...item, plugin })))
   return [
     '# Which agents Operator can watch',
     '',
@@ -78,10 +78,12 @@ export function supportPage(entries: SupportEntry[], manifests: PluginManifest[]
     '',
     '## Works now',
     '',
+    'Each name leads to what it needs, what it reads and what to do if something is wrong.',
+    '',
     '| Agent | Status | What to know |',
     '|---|---|---|',
-    ...platforms.map(({ name, os, limits }) =>
-      row(name, limits ? 'LIMITED' : 'WORKS', [...(os ? [`${systemNames(os)} only.`] : []), ...(limits ?? [])].join(' '))),
+    ...platforms.map(({ plugin, name, os, limits }) =>
+      row(`[${name}](../plugins/${plugin}/README.md)`, limits ? 'LIMITED' : 'WORKS', [...(os ? [`${systemNames(os)} only.`] : []), ...(limits ?? [])].join(' '))),
     '',
     '## No plugin yet',
     '',

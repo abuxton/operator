@@ -13,12 +13,42 @@ const settingField = z.object({
   default: z.union([z.string(), z.boolean()]).optional(),
 })
 
+const sentence = z.string().trim().min(1).max(500)
+/** Shown and copied, never run. A second line, or a terminal code, could do something as it is pasted. */
+const command = z.string().trim().min(1).max(300).regex(/^\P{Cc}*$/u, 'use one line')
+
+/** Something the person has to have or change outside Operator. Operator only says it: the person does it. */
+const requirement = z.object({
+  /** A program, a variable, or a setting of the system or of another program. */
+  kind: z.enum(['install', 'environment', 'system']),
+  title: name,
+  /** Also what happens without it. */
+  why: sentence,
+  how: sentence,
+  command: command.optional(),
+  link: z.url({ protocol: /^https$/, hostname: z.regexes.domain, error: 'use an https:// address' }).optional(),
+  /** Says so if there is no known way. */
+  undo: sentence,
+  undoCommand: command.optional(),
+  /** The plugin works without it, and shows less. */
+  optional: z.literal(true).optional(),
+}).superRefine((need, ctx) => {
+  for (const [run, words] of [['command', 'how'], ['undoCommand', 'undo']] as const) {
+    if (/\bsudo\b/.test(need[run] ?? '') && !/password/i.test(need[words])) {
+      ctx.addIssue({ code: 'custom', path: [words], message: 'say that the command asks for a password' })
+    }
+  }
+})
+const requires = z.array(requirement).max(8).optional()
+
 const agentContribution = z.object({
   kind: z.literal('agent'),
   id: pluginId,
   name,
   sigil: z.string().regex(/^[\p{L}\p{N}\p{P}\p{S}]$/u, 'use one printable character'),
   glyphs: z.string().refine((text) => [...text].length >= 4 && [...text].length <= 16, 'use 4 to 16 characters').optional(),
+  /** What all its platforms need. */
+  requires,
 })
 
 const platformContribution = z.object({
@@ -29,6 +59,8 @@ const platformContribution = z.object({
   name,
   os: z.array(z.enum(['darwin', 'win32', 'linux'])).min(1).optional(),
   settings: z.array(settingField).optional(),
+  /** What only this platform needs. */
+  requires,
   /** What the person can't see here, and why. Each is a short sentence. */
   limits: z.array(z.string().trim().min(1).max(200)).min(1).max(6).optional(),
 })
@@ -45,7 +77,13 @@ export const pluginManifest = z.object({
   contract: z.literal(1),
   main: entryFile.optional(),
   contributes: z.array(z.discriminatedUnion('kind', [agentContribution, platformContribution])).min(1),
-  access: z.object({ reads: z.array(z.string()), writes: z.array(z.string()), network: z.array(z.string()) }),
+  access: z.object({
+    reads: z.array(z.string()),
+    writes: z.array(z.string()),
+    network: z.array(z.string()),
+    /** Variables that the person may set and the plugin reads. Ones that are only for tests stay out. */
+    env: z.array(z.object({ name: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,99}$/, 'use the name of a variable'), use: z.string().trim().min(1).max(300) })).optional(),
+  }),
 }).superRefine((manifest, ctx) => {
   const seen = new Set<string>()
   manifest.contributes.forEach((item, index) => {
@@ -63,6 +101,7 @@ export const pluginManifest = z.object({
 export type PluginManifest = z.infer<typeof pluginManifest>
 export type AgentContribution = z.infer<typeof agentContribution>
 export type PlatformContribution = z.infer<typeof platformContribution>
+export type Requirement = z.infer<typeof requirement>
 export type SettingField = z.infer<typeof settingField>
 
 /** The first problem in words, e.g. `contributes.0.sigil: use one printable character`. */

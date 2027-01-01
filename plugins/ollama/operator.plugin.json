@@ -5,13 +5,41 @@
   "contract": 1,
   "main": "index.js",
   "contributes": [
-    { "kind": "agent", "id": "ollama", "name": "Ollama", "sigil": "O", "glyphs": "OLAMｵﾗﾏ()" },
+    {
+      "kind": "agent",
+      "id": "ollama",
+      "name": "Ollama",
+      "sigil": "O",
+      "glyphs": "OLAMｵﾗﾏ()",
+      "requires": [
+        {
+          "kind": "install",
+          "title": "Ollama",
+          "why": "Operator shows its chats and its server. Without it there is nothing to show.",
+          "how": "Install it with Homebrew, or download it.",
+          "command": "brew install ollama",
+          "link": "https://ollama.com/download",
+          "undo": "Stop its server first, then remove it the way you installed it. This is for Homebrew. The models you downloaded stay in ~/.ollama.",
+          "undoCommand": "brew uninstall ollama"
+        },
+        {
+          "kind": "system",
+          "title": "Ollama's server running",
+          "why": "Chats in a terminal need it to start, and its usage shows only while it runs. Without it, Operator still shows what it saw before.",
+          "how": "With Homebrew, this starts it now and each time you log in. To start it only once, run ollama serve in a terminal instead.",
+          "command": "brew services start ollama",
+          "undo": "This stops it, and it no longer starts when you log in. If you ran ollama serve, press Ctrl+C there.",
+          "undoCommand": "brew services stop ollama"
+        }
+      ]
+    },
     {
       "kind": "platform",
       "id": "ollama/cli",
       "agent": "ollama",
       "surface": "cli",
       "name": "Ollama in a terminal",
+      "requires": [],
       "os": ["darwin", "linux"],
       "limits": [
         "It names the model of a chat opened with ollama run. One opened from Ollama's own menu shows as \"Ollama menu or chat\", because nothing tells which it is.",
@@ -27,6 +55,18 @@
       "surface": "other",
       "name": "Ollama server",
       "os": ["darwin", "linux"],
+      "requires": [
+        {
+          "kind": "install",
+          "title": "Ollama 0.41 or later",
+          "why": "It counts requests and tokens. With an older one, only the models in use show.",
+          "how": "On 1 January 2027 it was still being tested, so updating may not bring it yet. With Homebrew, update Ollama and then restart its server.",
+          "command": "brew upgrade ollama",
+          "link": "https://github.com/ollama/ollama/releases",
+          "undo": "Homebrew has no simple way back to an older Ollama.",
+          "optional": true
+        }
+      ],
       "settings": [
         {
           "key": "port",

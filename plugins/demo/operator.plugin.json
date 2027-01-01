@@ -5,20 +5,38 @@
   "contract": 1,
   "main": "index.js",
   "contributes": [
-    { "kind": "agent", "id": "demo", "name": "Demo agent", "sigil": "D", "glyphs": "ﾃﾓ01" },
+    {
+      "kind": "agent",
+      "id": "demo",
+      "name": "Demo agent",
+      "sigil": "D",
+      "glyphs": "ﾃﾓ01",
+      "requires": [
+        {
+          "kind": "environment",
+          "title": "OPERATOR_DEMO=1",
+          "why": "The invented sessions stay away from your real ones until you ask for them. Without it, this plugin isn't loaded.",
+          "how": "Quit Operator, then start it from your clone with the variable in front. It counts for that run only.",
+          "command": "OPERATOR_DEMO=1 npm run dev",
+          "undo": "Quit Operator and start it without the variable. If you exported it in your shell, remove it there first.",
+          "undoCommand": "unset OPERATOR_DEMO"
+        }
+      ]
+    },
     {
       "kind": "platform",
       "id": "demo/cli",
       "agent": "demo",
       "surface": "cli",
       "name": "Demo CLI",
+      "requires": [],
       "settings": [
         { "key": "titlePrefix", "label": "Title prefix", "help": "Put in front of every invented title.", "type": "text" },
         { "key": "quiet", "label": "Quiet", "help": "No session is running.", "type": "toggle", "default": false },
         { "key": "folder", "label": "Unused folder", "help": "Shows how a folder setting looks.", "type": "folder" }
       ]
     },
-    { "kind": "platform", "id": "demo/desktop", "agent": "demo", "surface": "desktop", "name": "Demo desktop", "limits": ["It only names sessions that the Demo CLI has."] }
+    { "kind": "platform", "id": "demo/desktop", "agent": "demo", "surface": "desktop", "name": "Demo desktop", "requires": [], "limits": ["It only names sessions that the Demo CLI has."] }
   ],
   "access": { "reads": [], "writes": [], "network": [] }
 }

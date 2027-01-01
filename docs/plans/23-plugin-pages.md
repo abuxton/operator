@@ -55,22 +55,22 @@ interface Requirement {
 }
 ```
 
-- `access` may have `env: { name: string; use: string }[]`, the variables the plugin reads, such as `COPILOT_HOME`. It is only shown for now. Tickets 11 and 12 use the same list to limit what a plugin can read.
+- `access` may have `env: { name: string; use: string }[]`, the variables that a person may set and the plugin reads, such as `COPILOT_HOME`. Variables that are only for tests stay out. It is only shown for now. Tickets 11 and 12 use the same list to limit what a plugin can read.
 - All of this is optional, so the contract stays at version 1.
 - `README.md` starts with `# <the plugin's name>` and one paragraph. Then come these headings, in this order: `What you see`, `How it works`, `Your data`, `If something is wrong`. Nothing else is at that level. 100 KB at most. No HTML and no pictures, apart from the two comments below.
-- Between `<!-- facts -->` and `<!-- /facts -->`, `npm run docs:plugins` writes requirements, settings, limits and access from the JSON. `lint` fails while that part is out of date, a heading is missing or a bundled plugin has no document.
+- Under `How it works`, between `<!-- facts -->` and `<!-- /facts -->`, `npm run docs:plugins` writes requirements, settings, limits and access from the JSON. `lint` fails while that part is out of date, a heading is missing or a bundled plugin has no document.
 - The build copies each `README.md` beside its manifest. `docs/supported-agents.md` links to them.
 - **Every plugin in the tree is refitted in this job, with no exception [adam].** On 2027-01-01 that means:
 
 | Plugin | Requirements | Changes to the computer |
 |---|---|---|
-| Claude | Claude Code for `claude/cli`. The Claude app for `claude/desktop`, and Claude Code switched on | None |
+| Claude | Claude Code for `claude/cli`. The Claude app for `claude/desktop`. That it needs Claude Code switched on is a switch in Operator, so it stays in `limits` | None |
 | Copilot | Copilot CLI, or Copilot in VS Code | None |
-| Ollama (PR 58) | Ollama, for macOS and Linux. Its server, and version 0.41 for totals, once 18.4 is in | None |
+| Ollama | Ollama, for both platforms. Version 0.41 for the totals of `ollama/server`, as optional. The port is a setting | Its server running, as `system`, because with Homebrew it then starts at each login |
 | Demo | `OPERATOR_DEMO=1`, as an `environment` requirement, with how to stop it | That variable, only for the run it is typed in front of |
 
 - Check each against the plugin's code before writing it, variables included.
-- `scripts/plugin-docs.mjs --check` is part of `lint`, so CI runs it. It goes through every folder in `plugins/`, demo included, and has no list of exceptions. It fails if either file is missing, the JSON doesn't match the schema, a platform has no `requires`, or the document is wrong. A plugin that truly needs nothing writes an empty list, so leaving it out is never an accident.
+- `scripts/plugin-docs.mjs --check` is part of `lint`, so CI runs it. It goes through every folder in `plugins/`, demo included, and has no list of exceptions. It fails if either file is missing, the JSON doesn't match the schema or has a field that the schema doesn't know, a platform has no `requires`, or the document is wrong. A plugin that truly needs nothing writes an empty list, so leaving it out is never an accident.
 
 **Tests**
 - A folder in `plugins/` without a manifest, without a document, or with a platform that has no `requires` fails the check by name. So does the demo if its document is taken away.
@@ -78,7 +78,7 @@ interface Requirement {
 - A command that starts with `sudo` needs a `how` that says it asks for a password.
 - A document with a missing, extra or misplaced heading is refused, and the message names it.
 - Running the script twice changes nothing. Changing a setting's help makes `lint` fail until it is run.
-- The packaged app holds every document.
+- The packaged app holds every document but the demo's, which isn't packaged.
 
 **Done when:** tests pass, and each document reads well on GitHub.
 
