@@ -1,4 +1,5 @@
 import type { Layout } from '../../core/rain-layout'
+import type { WorkloadStream } from '../../core/workload'
 import { HEAD, painter, putIcon, type Atlas } from './draw'
 import { behindDrop, hash, noise } from './engine'
 import { rowsOf, TALL } from './fill'
@@ -10,6 +11,8 @@ import { rabbitAt, type Hop } from './rabbit'
 const RESTING = 0.15
 /** Rows left for the head before a stream spells its label. */
 const LABEL_FROM = 2
+/** A session's streams share its colour. These tones tell them apart, subtly, and its agent's leads. */
+const TONE: Record<WorkloadStream['kind'], number> = { main: 1, where: 0.6, state: 0.84, doing: 0.5 }
 
 export interface AgentRain { color: string; glyphs?: string; sigil: string; icon?: string }
 
@@ -49,10 +52,12 @@ export function drawLive(
     const label = isHot ? [...stream.label] : []
     const spelled = isHot ? Math.ceil(decoded * rows) : 0
 
-    const lit = strength * (0.5 + 0.5 * stream.brightness)
+    const tone = TONE[stream.kind]
+    // Of the marks, only the rabbit is white. A mark's tone changes less than its rain's, so that it stays readable.
+    const lit = strength * (stream.mark === 'waiting' ? 1 : (0.55 + 0.45 * stream.brightness) * (0.6 + 0.4 * tone))
     if (stream.mark) putIcon(ctx, atlas, stream.mark === 'waiting' ? RABBIT : ICONS[stream.mark], stream.mark === 'waiting' ? HEAD : color, x, y, cell, lit)
-    else if (agent?.icon) putIcon(ctx, atlas, agent.icon, HEAD, x, y, cell, lit)
-    else put(agent?.sigil ?? '?', HEAD, x, y, cell, lit)
+    else if (agent?.icon) putIcon(ctx, atlas, agent.icon, color, x, y, cell, lit)
+    else put(agent?.sigil ?? '?', color, x, y, cell, lit)
     const rabbit = rabbits.get(stream.key)
 
     for (let row = 1; row < rows; row++) {
@@ -70,7 +75,7 @@ export function drawLive(
       const turn = Math.floor(live.elapsed / 1400 + noise(stream.seed, row, 4) * 8)
       const glyph = glyphs[Math.floor(noise(stream.seed, row, turn) * glyphs.length)]
       put(glyph, isHead ? HEAD : color, x, y + row * pitch, cell,
-        (RESTING + trail * 0.92 * stream.brightness) * strength * (isHot ? 1 - 0.6 * decoded : 1))
+        tone * (RESTING + trail * 0.92 * stream.brightness) * strength * (isHot ? 1 - 0.6 * decoded : 1))
     }
   }
   for (const [key, { x, y, left, inAir }] of rabbits) {
