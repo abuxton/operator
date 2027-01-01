@@ -10,7 +10,7 @@ describe('autoTagsFor', () => {
   it.each<[string, string | undefined, AutoTagRule[], typeof linux, string[]]>([
     ['the folder itself', '/work/app', [rule('/work/app', 'a')], linux, ['a']],
     ['a folder inside it', '/work/app/src', [rule('/work/app', 'a')], linux, ['a']],
-    ['not one whose name starts the same', '/work/apple', [rule('/work/app', 'a')], linux, []],
+    ['not one whose name starts the same', '/work/apples', [rule('/work/app', 'a')], linux, []],
     ['not the folder above', '/work', [rule('/work/app', 'a')], linux, []],
     ['a slash at the end of the rule', '/work/app', [rule('/work/app/', 'a')], linux, ['a']],
     ['a slash at the end of the session folder', '/work/app/', [rule('/work/app', 'a')], linux, ['a']],

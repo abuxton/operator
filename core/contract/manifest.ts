@@ -1,17 +1,20 @@
 import { z } from 'zod'
 
+// The descriptions make docs/plugins/reference.md, for people who write a plugin. `lint` fails for a field without one.
+// A schema with an `id` has its own table there. After a change, run `npm run docs:plugins`.
+
 /** Package ids and agent ids. */
 export const pluginId = z.string().regex(/^[a-z][a-z0-9-]{1,30}$/, 'use 2 to 31 lower-case letters, digits and dashes')
 const platformId = z.string().regex(/^[a-z][a-z0-9-]{1,30}\/[a-z0-9][a-z0-9-]{0,30}$/, 'use "<agent id>/<name>"')
 const name = z.string().trim().min(1).max(60)
 
 const settingField = z.object({
-  key: z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,40}$/),
-  label: name,
-  help: z.string().max(300).optional(),
-  type: z.enum(['text', 'folder', 'toggle']),
-  default: z.union([z.string(), z.boolean()]).optional(),
-})
+  key: z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,40}$/).describe('What the code and `config.json` call it. A letter, then up to 40 letters and digits. Changing it later loses what people had set.'),
+  label: name.describe('Its name in PLUGINS.'),
+  help: z.string().max(300).optional().describe('What it does, and what happens when it is empty.'),
+  type: z.enum(['text', 'folder', 'toggle']).describe('The control for it. A `folder` is picked in the system\'s own window, and `~` at its start becomes the home folder.'),
+  default: z.union([z.string(), z.boolean()]).optional().describe('Its value until the person sets one: true or false for a `toggle`, text for the others. Without one, the code gets nothing for this setting.'),
+}).meta({ id: 'Setting' })
 
 const sentence = z.string().trim().min(1).max(500)
 /** Shown and copied, never run. A second line, or a terminal code, could do something as it is pasted. */
@@ -19,53 +22,45 @@ const command = z.string().trim().min(1).max(300).regex(/^\P{Cc}*$/u, 'use one l
 
 /** Something the person has to have or change outside Operator. Operator only says it: the person does it. */
 const requirement = z.object({
-  /** A program, a variable, or a setting of the system or of another program. */
-  kind: z.enum(['install', 'environment', 'system']),
-  title: name,
-  /** Also what happens without it. */
-  why: sentence,
-  how: sentence,
-  command: command.optional(),
-  link: z.url({ protocol: /^https$/, hostname: z.regexes.domain, error: 'use an https:// address' }).optional(),
-  /** Says so if there is no known way. */
-  undo: sentence,
-  undoCommand: command.optional(),
-  /** The plugin works without it, and shows less. */
-  optional: z.literal(true).optional(),
+  kind: z.enum(['install', 'environment', 'system']).describe('`install` is a program. `environment` is a variable. `system` is a setting of the computer or of another program.'),
+  title: name.describe('What it is, such as `Acme 2.1 or later`.'),
+  why: sentence.describe('What it is for, and what happens without it.'),
+  how: sentence.describe('What the person does. It says so if the command asks for a password.'),
+  command: command.optional().describe('One line that does it. Shown to copy, and never run by Operator.'),
+  link: z.url({ protocol: /^https$/, hostname: z.regexes.domain, error: 'use an https:// address' }).optional().describe('The official page about it.'),
+  undo: sentence.describe('How to go back, and what stays behind. It says so if there is no known way.'),
+  undoCommand: command.optional().describe('One line that undoes it.'),
+  optional: z.literal(true).optional().describe('Set it when the plugin works without this, and shows less. Otherwise leave it out.'),
 }).superRefine((need, ctx) => {
   for (const [run, words] of [['command', 'how'], ['undoCommand', 'undo']] as const) {
     if (/\bsudo\b/.test(need[run] ?? '') && !/password/i.test(need[words])) {
       ctx.addIssue({ code: 'custom', path: [words], message: 'say that the command asks for a password' })
     }
   }
-})
+}).meta({ id: 'Requirement' })
 const requires = z.array(requirement).max(8).optional()
 
 const agentContribution = z.object({
-  kind: z.literal('agent'),
-  id: pluginId,
-  name,
-  sigil: z.string().regex(/^[\p{L}\p{N}\p{P}\p{S}]$/u, 'use one printable character'),
-  /** Its icon, as one SVG path in a box of 24 by 24, drawn as lines. Your own drawing, not a company's logo. */
-  icon: z.string().max(600).regex(/^M[MLHVCSQTAZmlhvcsqtaz0-9 ,.-]+$/, 'use the path of an SVG drawing').optional(),
-  glyphs: z.string().refine((text) => [...text].length >= 4 && [...text].length <= 16, 'use 4 to 16 characters').optional(),
-  /** What all its platforms need. */
-  requires,
-})
+  kind: z.literal('agent').describe('Says that this entry is an agent.'),
+  id: pluginId.describe('The agent\'s id: 2 to 31 lower-case letters, digits and dashes, starting with a letter. No other plugin may have it.'),
+  name: name.describe('The agent\'s name, as people know it.'),
+  sigil: z.string().regex(/^[\p{L}\p{N}\p{P}\p{S}]$/u, 'use one printable character').describe('One printable character that stands for the agent in lists and leads its columns in the rain. No other plugin may have it.'),
+  icon: z.string().max(600).regex(/^M[MLHVCSQTAZmlhvcsqtaz0-9 ,.-]+$/, 'use the path of an SVG drawing').optional().describe('Its icon, for people who chose icons instead of letters: one SVG path in a box of 24 by 24, drawn as lines. Your own drawing, not a company\'s logo.'),
+  glyphs: z.string().refine((text) => [...text].length >= 4 && [...text].length <= 16, 'use 4 to 16 characters').optional().describe('4 to 16 characters that its rain favours.'),
+  requires: requires.describe('What all its platforms need.'),
+}).meta({ id: 'Agent' })
 
 const platformContribution = z.object({
-  kind: z.literal('platform'),
-  id: platformId,
-  agent: pluginId,
-  surface: z.enum(['cli', 'desktop', 'cloud', 'ide', 'other']),
-  name,
-  os: z.array(z.enum(['darwin', 'win32', 'linux'])).min(1).optional(),
-  settings: z.array(settingField).optional(),
-  /** What only this platform needs. */
-  requires,
-  /** What the person can't see here, and why. Each is a short sentence. */
-  limits: z.array(z.string().trim().min(1).max(200)).min(1).max(6).optional(),
-})
+  kind: z.literal('platform').describe('Says that this entry is a platform: one place where the agent runs.'),
+  id: platformId.describe('`<agent id>/<name>`, such as `acme/cli`.'),
+  agent: pluginId.describe('The id of its agent, the same as in front of the `/`.'),
+  surface: z.enum(['cli', 'desktop', 'cloud', 'ide', 'other']).describe('What kind of place it is.'),
+  name: name.describe('Its name in PLUGINS.'),
+  os: z.array(z.enum(['darwin', 'win32', 'linux'])).min(1).optional().describe('The systems it works on: macOS, Windows and Linux, in that order. Without this, all of them.'),
+  settings: z.array(settingField).optional().describe('What the person can set. PLUGINS makes a control for each.'),
+  requires: requires.describe('What only this platform needs. In this repository it is always there, and empty if there is nothing.'),
+  limits: z.array(z.string().trim().min(1).max(200)).min(1).max(6).optional().describe('What the person can\'t see here, and why, each in a short sentence. It labels the platform LIMITED.'),
+}).meta({ id: 'Platform' })
 
 const entryFile = z.string().min(1).refine(
   (file) => !/^([/\\]|[A-Za-z]:)/.test(file) && !file.split(/[/\\]/).includes('..'),
@@ -73,19 +68,21 @@ const entryFile = z.string().min(1).refine(
 )
 
 export const pluginManifest = z.object({
-  id: pluginId,
-  name,
-  version: z.string().regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/, 'use a version such as 1.0.0'),
-  contract: z.literal(1),
-  main: entryFile.optional(),
-  contributes: z.array(z.discriminatedUnion('kind', [agentContribution, platformContribution])).min(1),
+  id: pluginId.describe('The plugin\'s id: 2 to 31 lower-case letters, digits and dashes, starting with a letter. Its folder has the same name.'),
+  name: name.describe('The plugin\'s name. Its `README.md` starts with `# ` and this.'),
+  version: z.string().regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/, 'use a version such as 1.0.0').describe('The plugin\'s own version, such as `1.0.0`.'),
+  contract: z.literal(1).describe('The version of this contract.'),
+  main: entryFile.optional().describe('The built entry file: `index.js`, which the build makes from `index.ts`. Needed when there is a platform.'),
+  contributes: z.array(z.discriminatedUnion('kind', [agentContribution, platformContribution])).min(1).describe('The agent, and each place where it runs.'),
   access: z.object({
-    reads: z.array(z.string()),
-    writes: z.array(z.string()),
-    network: z.array(z.string()),
-    /** Variables that the person may set and the plugin reads. Ones that are only for tests stay out. */
-    env: z.array(z.object({ name: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,99}$/, 'use the name of a variable'), use: z.string().trim().min(1).max(300) })).optional(),
-  }),
+    reads: z.array(z.string()).describe('Each folder or file that it reads, such as `~/.acme/sessions`, or what it is in words.'),
+    writes: z.array(z.string()).describe('The same for what it writes, apart from its own data folder. It is empty for every plugin so far.'),
+    network: z.array(z.string()).describe('Each address that it talks to, and why.'),
+    env: z.array(z.object({
+      name: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,99}$/, 'use the name of a variable').describe('The variable\'s name.'),
+      use: z.string().trim().min(1).max(300).describe('What it is for.'),
+    })).optional().describe('The variables that a person may set and the plugin reads. Ones that are only for tests stay out.'),
+  }).describe('Everything it touches outside Operator. The person sees this list, so it has to be complete.'),
 }).superRefine((manifest, ctx) => {
   const seen = new Set<string>()
   manifest.contributes.forEach((item, index) => {
@@ -98,7 +95,7 @@ export const pluginManifest = z.object({
   if (!manifest.main && manifest.contributes.some((item) => item.kind === 'platform')) {
     ctx.addIssue({ code: 'custom', path: ['main'], message: 'a package with a platform needs an entry file' })
   }
-})
+}).meta({ id: 'Manifest' })
 
 export type PluginManifest = z.infer<typeof pluginManifest>
 export type AgentContribution = z.infer<typeof agentContribution>

@@ -1,0 +1,46 @@
+{
+  "id": "plugin-template",
+  "name": "Template agent",
+  "version": "1.0.0",
+  "contract": 1,
+  "main": "index.js",
+  "contributes": [
+    { "kind": "agent", "id": "plugin-template", "name": "Template agent", "sigil": "%", "glyphs": "TEMPLATE%<>" },
+    {
+      "kind": "platform",
+      "id": "plugin-template/cli",
+      "agent": "plugin-template",
+      "surface": "cli",
+      "name": "Template agent CLI",
+      "requires": [
+        {
+          "kind": "install",
+          "title": "Template agent",
+          "why": "Operator shows the sessions that it records. Without it there are none.",
+          "how": "Install it with Homebrew, then run plugin-template once.",
+          "command": "brew install plugin-template",
+          "link": "https://example.com/install",
+          "undo": "This removes the program. Your sessions stay in ~/.plugin-template.",
+          "undoCommand": "brew uninstall plugin-template"
+        }
+      ],
+      "settings": [
+        {
+          "key": "dataDir",
+          "label": "Data folder",
+          "help": "Leave empty to use PLUGIN_TEMPLATE_HOME, or .plugin-template in your home folder.",
+          "type": "folder"
+        }
+      ],
+      "limits": ["Nothing it records says whether a session is open, so each one shows as UNKNOWN."]
+    }
+  ],
+  "access": {
+    "reads": ["~/.plugin-template/sessions"],
+    "writes": [],
+    "network": [],
+    "env": [
+      { "name": "PLUGIN_TEMPLATE_HOME", "use": "The agent's data folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there." }
+    ]
+  }
+}
