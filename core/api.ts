@@ -6,6 +6,7 @@ import type { PluginList } from './plugins'
 import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
 import type { SkillDetail, SkillList } from './skills'
+import type { FoundProgram } from './tools'
 
 /** A session to open, and the part of its detail to go to. */
 export interface SessionLink { key: string; anchor?: string }
@@ -142,6 +143,8 @@ interface Calls {
     clear(): Promise<void>
   }
   skills: {
+    /** Looks for `npx`, which installs skills. */
+    program(): Promise<FoundProgram>
     /** Every agent's skills, and the places they can work in. Looks at the disk each time. */
     list(): Promise<SkillList>
     /** A skill's files as they are now, and what is worth reading in them. */
@@ -231,6 +234,7 @@ const CHANNELS: Record<Channel, true> = {
   'notes.clear': true,
   'history.get': true,
   'history.clear': true,
+  'skills.program': true,
   'skills.list': true,
   'skills.detail': true,
   'skills.markReviewed': true,

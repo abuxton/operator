@@ -25,6 +25,7 @@ import { createReveal } from './reveal'
 import { createSessionStore, type SessionStore } from './session-store'
 import { openSkillStore } from './skill-store'
 import { createSkills } from './skills'
+import { createSkillsCli } from './skills/cli'
 import { hasTray } from './tray'
 
 interface Plugins {
@@ -81,6 +82,7 @@ export async function setUpPlugins(
     manifests: packages.map(({ manifest }) => manifest), host, sessions: () => sessions.list(), home: homedir(),
     store: await openSkillStore(path.join(userData, 'skills.json')),
   })
+  const cli = createSkillsCli({ npxPath: () => config.get().npxPath, folder: path.join(userData, 'skills-tool') })
   const reveal = createReveal({ sessions, home: homedir(), show: (file) => shell.showItemInFolder(file) })
   sessions.onChange(() => send('sessions.changed'))
   sessions.onScan((platform, startedAt) => {
@@ -144,6 +146,7 @@ export async function setUpPlugins(
     await history.clear()
     send('sessions.changed')
   })
+  handle('skills.program', none, () => cli.find())
   handle('skills.list', none, () => skills.list())
   handle('skills.detail', z.tuple([id]), (key) => skills.detail(key))
   handle('skills.markReviewed', z.tuple([id, z.string().max(100)]), (key, hash) => skills.markReviewed(key, hash))
