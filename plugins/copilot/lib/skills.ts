@@ -130,4 +130,4 @@ export const copilotSkills = ({ dir, agentsDir, home, more = '' }: Places) => sk
   ]
   const ignored = full(textsIn(settings.ignoredSkillsLocations))
   return (await Promise.all(sources.map(withGroups))).flat().filter((source) => !ignored.some((root) => isInside(root, source.dir)))
-})
+}, { once: true })

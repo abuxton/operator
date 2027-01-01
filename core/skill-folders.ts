@@ -23,6 +23,11 @@ const MAX_BYTES = 5 * 1024 * 1024
 /** How much of a folder is looked at, files and folders together. */
 const MAX_ENTRIES = 2000
 
+/** A date before this is none: archives and package tools write 1970, 1980 or 1985. */
+const FIRST_DATE = Date.UTC(1990, 0, 1)
+/** When a file last changed, or when it came here if its own date says nothing. */
+const changedAt = ({ mtimeMs, ctimeMs }: { mtimeMs: number; ctimeMs: number }) => (mtimeMs < FIRST_DATE ? ctimeMs : mtimeMs)
+
 const idOf = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 24)
 const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 const isInside = (root: string, target: string) => {
@@ -70,7 +75,7 @@ async function walk(root: string): Promise<{ found: Found[]; whole: boolean }> {
   async function look(name: string): Promise<void> {
     const full = path.join(root, name)
     const stat = await fs.lstat(full)
-    const entry = { name, size: 0, changed: stat.mtimeMs, mark: '' }
+    const entry = { name, size: 0, changed: changedAt(stat), mark: '' }
     if (path.posix.basename(name) === '.git') {
       found.push({ ...entry, unread: 'history' })
     } else if (stat.isSymbolicLink()) {
@@ -81,7 +86,7 @@ async function walk(root: string): Promise<{ found: Found[]; whole: boolean }> {
       else {
         const real = await fs.stat(target)
         // What a link to a folder holds is listed where it really is.
-        if (real.isFile()) found.push({ ...entry, link, size: real.size, changed: real.mtimeMs, mark: `${real.mtimeMs} ${real.ctimeMs}` })
+        if (real.isFile()) found.push({ ...entry, link, size: real.size, changed: changedAt(real), mark: `${real.mtimeMs} ${real.ctimeMs}` })
       }
     } else if (stat.isDirectory()) await into(name)
     else if (stat.isFile()) found.push({ ...entry, size: stat.size, mark: `${stat.mtimeMs} ${stat.ctimeMs}` })
@@ -105,6 +110,11 @@ async function walk(root: string): Promise<{ found: Found[]; whole: boolean }> {
   }
 
   await into('')
+  // Where the disk makes no difference, an agent that asks for SKILL.md gets skill.md.
+  if (!found.some(({ name }) => name === MAIN) && await isFile(path.join(root, MAIN))) {
+    const main = found.find(({ name }) => name.toLowerCase() === MAIN.toLowerCase())
+    if (main) main.name = MAIN
+  }
   found.sort((a, b) => Number(b.name === MAIN) - Number(a.name === MAIN) || byCode(a.name, b.name))
   return { found, whole: left >= 0 && found.length <= MAX_FILES }
 }
@@ -155,8 +165,11 @@ async function read(root: string, { found, whole }: Awaited<ReturnType<typeof wa
   }
 }
 
-/** The skill methods of an agent whose skills are folders with a `SKILL.md`. `find` names the folders they are in, those that count most first. */
-export function skillsFrom(find: (projectDirs: string[]) => Promise<SkillSource[]>): Required<AgentRuntime> {
+/**
+ * The skill methods of an agent whose skills are folders with a `SKILL.md`. `find` names the folders they are in, those that count most first.
+ * With `once`, a skill that several of a place's folders link to is listed for the first of them only.
+ */
+export function skillsFrom(find: (projectDirs: string[]) => Promise<SkillSource[]>, { once = false } = {}): Required<AgentRuntime> {
   /** What was read of each real folder. It is read again only when a size or a time in it changes. */
   let known = new Map<string, { print: string; contents: Contents }>()
   let listed = new Map<string, { root: string; files: SkillFile[] }>()
@@ -184,6 +197,9 @@ export function skillsFrom(find: (projectDirs: string[]) => Promise<SkillSource[
           if (!await isFile(path.join(folder, MAIN)) && !await linksAway(folder)) continue
           const root = await fs.realpath(folder).catch(() => undefined)
           if (!root) continue
+          const here = `${scope}\0${projectDir ?? ''}\0${root}`
+          if (once && seen.has(here)) continue
+          seen.add(here)
           const all = await walk(root)
           const print = JSON.stringify(all)
           const before = nowKnown.get(root) ?? known.get(root)
