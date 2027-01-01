@@ -67,6 +67,9 @@ export function noise(...values: number[]): number {
   return ((hash ^ (hash >>> 15)) >>> 0) / 2 ** 32
 }
 
+/** A number for a text, always the same one. */
+export const hash = (text: string): number => [...text].reduce((sum, char) => (Math.imul(sum, 31) + char.charCodeAt(0)) | 0, 7)
+
 /** The targets that get a stream: all of them, or the heaviest when there are more than columns. */
 export function visibleTargets(targets: StreamTarget[], columns: number): StreamTarget[] {
   if (targets.length <= columns) return targets

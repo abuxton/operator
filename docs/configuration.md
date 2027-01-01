@@ -40,6 +40,7 @@ Don't put passwords or keys in this file.
 | `rainGlyphs` | `"katakana"` | "katakana" or "switchboard" | The characters that fall. |
 | `rainSpeed` | `100` | a number from 20 to 220 | How fast the rain falls, in percent. |
 | `rainDensity` | `100` | a number from 60 to 160 | How close together the streams are, in percent. |
+| `rainFill` | `100` | a number from 0 to 150 | How much quiet rain fills the space around the sessions, in percent. 0 is none. |
 | `scanlines` | `true` | true or false | Draws the faint lines of an old monitor over the window. |
 | `rain` | `true` | true or false | Whether the rain moves at all. |
 | `rainSettles` | `false` | true or false | Whether the home screen settles into Monitors by itself, instead of falling forever. |

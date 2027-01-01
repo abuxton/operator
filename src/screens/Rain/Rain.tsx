@@ -107,7 +107,14 @@ export default function Rain() {
         </div>
       </header>
 
-      {known && !all.length ? <Quiet plugins={plugins} any={sessions.length > 0} hours={settings.rainHours} /> : (
+      {known && !all.length ? (
+        <div className={styles.empty}>
+          <div className={styles.behind} aria-hidden="true">
+            <RainWall groups={all} agents={agents} layout={layout} picked={null} onPick={setPicked} onOpen={open} onExpand={() => {}} />
+          </div>
+          <Quiet plugins={plugins} any={sessions.length > 0} hours={settings.rainHours} />
+        </div>
+      ) : (
         <div ref={body} className={styles.body}
           onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setPicked(null) }}>
           <div className={styles.stage}>

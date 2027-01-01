@@ -11,6 +11,8 @@ export interface LookAccess {
   /** 1 is normal. */
   rainSpeed: number
   rainDensity: number
+  /** How much rain fills the space around the sessions. 0 is none. */
+  rainFill: number
 }
 
 export const LookContext = createContext<LookAccess | null>(null)

@@ -6,6 +6,7 @@ import type { AgentLook } from '../shell/usePlugins'
 import { useLook } from '../theme/look'
 import { drawLive } from './draw-live'
 import { arrangeLive, createLive, settleLive, stepLive } from './live'
+import { RainFill } from './RainFill'
 import styles from './RainWall.module.css'
 import { isPointing } from './useLetGo'
 import { useRainCanvas } from './useRainCanvas'
@@ -76,6 +77,14 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
   useLayoutEffect(() => { decoded.current = 0 }, [hot])
   useEffect(() => onHidden?.(target.hiddenSessions), [target, onHidden])
 
+  // While the sessions glide to another layout, the filler fades where it was. It comes back once they have landed.
+  const [filled, setFilled] = useState<Layout | null>(null)
+  useEffect(() => {
+    const { lasts, elapsed } = move.current
+    if (lasts <= RESIZE_MS || elapsed >= lasts) setFilled(target)
+  }, [target, gliding])
+  const fillCost = useRef(0)
+
   const canvas = useRainCanvas(moving, (ctx, _width, _height, dt) => {
     const started = performance.now()
     const now = move.current
@@ -92,11 +101,12 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
     now.shown = done ? now.to : blend(now.from, now.to, now.elapsed / now.lasts, now.lasts > RESIZE_MS ? STAGGER : 0)
     if (done && gliding) setGliding(false)
     drawLive(ctx, live.current, now.shown, atlas, agents, hot, decoded.current)
-    onCost?.(performance.now() - started)
+    onCost?.(performance.now() - started + fillCost.current)
   })
 
   return (
     <div ref={stage} className={styles.wall} data-layout={mode} data-gliding={gliding}>
+      {filled && <RainFill groups={groups} layout={filled} area={area} agents={agents} hot={hot} onCost={(ms) => { fillCost.current = ms }} />}
       <canvas ref={canvas} aria-hidden="true" />
       <Sessions layout={target} groups={groups} agents={agents} picked={picked} onPick={onPick} onPress={mode === 'downpour' ? onExpand : onOpen} />
     </div>

@@ -127,6 +127,21 @@ test('a click in the rain opens the block layout, another opens the session, and
   await expect(page.getByRole('heading', { name: 'SESSIONS' })).toBeVisible()
 })
 
+test('the rain beside a session belongs to it', async ({ launch }) => {
+  const launched = await launch(demo)
+  const { page } = launched
+  await groupsOf(page)
+  await resize(launched, 1400)
+  await settle(page)
+  const session = rain(page).getByRole('group').first()
+  const name = (await session.getAttribute('aria-label'))!
+  const { x, y, width, height } = (await session.boundingBox())!
+  await page.mouse.move(x + width - 12, y + height / 2, { steps: 3 })
+  await expect(decoded(page)).toContainText(name)
+  await page.mouse.click(x + width - 12, y + height / 2)
+  await expect(page.getByRole('complementary', { name, exact: true })).toBeVisible()
+})
+
 test('the keyboard reaches a subagent and opens it', async ({ launch }) => {
   const { page } = await launch(demo)
   const groups = await groupsOf(page)
@@ -195,10 +210,11 @@ test('with less motion it opens in Monitors, still, and every stream still opens
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await groupsOf(page)
   await landed(page)
-  const picture = () => page.locator('[data-layout] canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const picture = () => page.locator('[data-layout] canvas').evaluateAll((all) => all.map((canvas) => (canvas as HTMLCanvasElement).toDataURL()))
   const before = await picture()
   await page.waitForTimeout(300)
-  expect(await picture()).toBe(before)
+  expect(before).toHaveLength(2)
+  expect(await picture()).toEqual(before)
   await rain(page).getByRole('button').first().click(corner)
   await expect(page.getByRole('heading', { name: 'SESSIONS' })).toBeVisible()
 })

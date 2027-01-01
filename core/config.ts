@@ -12,6 +12,7 @@ export const EFFECTS = {
   glow: { min: 0, max: 100 },
   rainSpeed: { min: 20, max: 220 },
   rainDensity: { min: 60, max: 160 },
+  rainFill: { min: 0, max: 150 },
 } as const
 
 /** The rain's characters: katakana, or marks from a telephone switchboard. */
@@ -30,6 +31,7 @@ export interface Config {
   rainGlyphs: RainGlyphs
   rainSpeed: number
   rainDensity: number
+  rainFill: number
   scanlines: boolean
   rain: boolean
   rainSettles: boolean
@@ -56,6 +58,7 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   rainGlyphs: { schema: z.enum(RAIN_GLYPHS), default: 'katakana', about: 'The characters that fall.' },
   rainSpeed: { schema: between(EFFECTS.rainSpeed), default: 100, about: 'How fast the rain falls, in percent.' },
   rainDensity: { schema: between(EFFECTS.rainDensity), default: 100, about: 'How close together the streams are, in percent.' },
+  rainFill: { schema: between(EFFECTS.rainFill), default: 100, about: 'How much quiet rain fills the space around the sessions, in percent. 0 is none.' },
   scanlines: { schema: z.boolean(), default: true, about: 'Draws the faint lines of an old monitor over the window.' },
   rain: { schema: z.boolean(), default: true, about: 'Whether the rain moves at all.' },
   rainSettles: { schema: z.boolean(), default: false, about: 'Whether the home screen settles into Monitors by itself, instead of falling forever.' },

@@ -14,7 +14,7 @@ interface Props {
   onReplay(): void
 }
 
-const SLIDERS = [['glow', 'Glow'], ['rainSpeed', 'Rain speed'], ['rainDensity', 'Rain density']] as const
+const SLIDERS = [['glow', 'Glow'], ['rainSpeed', 'Rain speed'], ['rainDensity', 'Rain density'], ['rainFill', 'Background rain']] as const
 const SWITCHES = [['scanlines', 'Scanlines'], ['rain', 'Falling rain']] as const
 
 /** Colours and effects. Every change shows at once. */

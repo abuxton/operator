@@ -35,6 +35,8 @@
   .decoded p:not(.what) { font-size: calc(13px * var(--op-text-scale)); line-height: 1.4; }
 }
 
-.quiet { padding: var(--op-gap); overflow: auto; }
+.empty { position: relative; flex: 1; min-height: 0; overflow: auto; }
+.behind { position: absolute; inset: 0; }
+.quiet { position: relative; width: fit-content; max-width: calc(100% - 2 * var(--op-gap)); margin: var(--op-gap); padding: var(--op-gap); background: var(--op-bg); border: 1px solid var(--op-border); }
 .quiet h2 { margin: 12px 0 6px; font-size: calc(18px * var(--op-text-scale)); color: var(--op-accent-text); }
 .quiet .button { margin-top: 16px; }

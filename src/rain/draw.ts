@@ -142,8 +142,8 @@ export function drawRain(ctx: CanvasRenderingContext2D, state: RainState, atlas:
   ctx.globalAlpha = 1
 }
 
-/** Matches a canvas to its size on screen, sharp on any display, and clears it. */
-export function fitCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingContext2D; width: number; height: number } {
+/** Matches a canvas to its size on screen, sharp on any display, and clears it unless told to keep what is there. */
+export function fitCanvas(canvas: HTMLCanvasElement, keep = false): { ctx: CanvasRenderingContext2D; width: number; height: number } {
   const { clientWidth: width, clientHeight: height } = canvas
   // Capped, so a very large screen doesn't cost more than it can show.
   const ratio = Math.min(2, devicePixelRatio, Math.max(1, Math.sqrt(9e6 / (width * height || 1))))
@@ -154,6 +154,6 @@ export function fitCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingCont
   }
   const ctx = canvas.getContext('2d')!
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-  ctx.clearRect(0, 0, width, height)
+  if (!keep) ctx.clearRect(0, 0, width, height)
   return { ctx, width, height }
 }

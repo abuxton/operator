@@ -4,15 +4,15 @@ import { onFrame } from './loop'
 
 type Draw = (ctx: CanvasRenderingContext2D, width: number, height: number, dtMs: number) => void
 
-/** Draws on a canvas: every frame while `running`, otherwise only when something it depends on changes. */
-export function useRainCanvas(running: boolean, draw: Draw): RefObject<HTMLCanvasElement> {
+/** Draws on a canvas: every frame while `running`, otherwise only when something it depends on changes. With `keep`, each frame adds to the last. */
+export function useRainCanvas(running: boolean, draw: Draw, { keep = false } = {}): RefObject<HTMLCanvasElement> {
   const canvas = useRef<HTMLCanvasElement>(null)
   const latest = useRef(draw)
   latest.current = draw
 
   const paint = (dtMs: number) => {
     if (!canvas.current) return
-    const { ctx, width, height } = fitCanvas(canvas.current)
+    const { ctx, width, height } = fitCanvas(canvas.current, keep)
     if (width && height) latest.current(ctx, width, height, dtMs)
   }
   const paintRef = useRef(paint)

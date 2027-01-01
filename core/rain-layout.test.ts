@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blend, EMPTY_LAYOUT, layoutDownpour, layoutMonitors, sameLayout, type Area, type Layout } from './rain-layout'
+import { blend, EMPTY_LAYOUT, fillBetween, layoutDownpour, layoutMonitors, sameLayout, type Area, type Layout } from './rain-layout'
 import type { StreamGroup, WorkloadStream } from './workload'
 
 const KINDS: WorkloadStream['kind'][] = ['main', 'tools', 'files', 'subagent', 'subagent', 'skill', 'skill', 'skill']
@@ -139,5 +139,23 @@ describe('moving between layouts', () => {
     expect(sameLayout(a, layoutDownpour(some(6), area(1200, 750), 1))).toBe(true)
     expect(sameLayout(a, layoutDownpour(some(6), area(1201, 750), 1))).toBe(false)
     expect(sameLayout(a, b)).toBe(false)
+  })
+})
+
+describe('filler', () => {
+  it('fills a gap from edge to edge, evenly, with columns about as wide as a stream', () => {
+    for (const gap of [30, 77, 300, 1003]) {
+      const columns = fillBetween(50, 50 + gap, 20)
+      const pitch = gap / columns.length
+      expect(pitch).toBeGreaterThan(20 * 0.7)
+      expect(pitch).toBeLessThan(20 * 1.5)
+      expect(columns[0] + 10 - 50).toBeCloseTo(pitch / 2)
+      expect(50 + gap - (columns.at(-1)! + 10)).toBeCloseTo(pitch / 2)
+    }
+  })
+
+  it('leaves the half column beside each session when sessions are packed', () => {
+    expect(fillBetween(0, 10, 20)).toEqual([])
+    expect(fillBetween(10, 0, 20)).toEqual([])
   })
 })
