@@ -7,6 +7,8 @@ import { count, REVIEW, sourceOf } from './words'
 
 export const ReviewTag = ({ review }: Pick<Skill, 'review'>) => <span className={styles.tag} data-review={review}>{REVIEW[review]}</span>
 
+export const NotLoadedTag = ({ notLoaded }: Pick<Skill, 'notLoaded'>) => notLoaded !== undefined && <span className={styles.tag} data-loaded="no">NOT LOADED</span>
+
 /** The other agents that load the same skill. */
 export const With = ({ others }: { others: AgentLook[] }) => others.length > 0 && (
   <span>with {others.map((agent, n) => (
@@ -29,7 +31,7 @@ export function SkillRow({ id, skill, placeDir, others, used, onOpen }: {
       <button id={id} className={styles.row} onClick={onOpen}>
         <b className={styles.name}>{skill.name}</b>
         <span className={styles.from}>{source}{source && others.length > 0 && ', '}<With others={others} /></span>
-        <span className={styles.state}><ReviewTag review={skill.review} /></span>
+        <span className={styles.state}><NotLoadedTag notLoaded={skill.notLoaded} /> <ReviewTag review={skill.review} /></span>
         <span className={styles.about}>{skill.description || 'It doesn’t say what it is for.'}</span>
         <span className={styles.figures}>
           {skill.facts !== 0 && <span className={styles.facts}>{skill.facts === null ? 'couldn’t be checked' : `${skill.facts} worth reading`}</span>}

@@ -23,6 +23,7 @@ export const skillDef = z.object({
   modifiedAt: z.iso.datetime({ offset: true }).describe('When the newest of its files last changed.'),
   hash: z.string().max(100).describe('A hash of every file\'s name and contents, which changes when any of them does. Empty for a skill that is too large to read whole.'),
   removable: z.boolean().describe('Whether it is the person\'s to remove. True only for the scopes `user` and `project`.'),
+  notLoaded: z.string().trim().min(1).max(300).optional().describe('Why the agent passes over this skill although it is there, in one sentence. Leave it out when you aren\'t sure.'),
 }).meta({ id: 'Skill' })
 
 export type SkillFile = z.infer<typeof skillFile>

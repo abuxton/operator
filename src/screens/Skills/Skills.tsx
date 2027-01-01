@@ -98,8 +98,8 @@ export default function SkillsScreen() {
 
   const usedIn = (skill: Skill) => (sessions ?? []).filter(({ agent, threads }) =>
     agent === skill.agent && threads?.some(({ kind, label }) => kind === 'skill' && isCalled(skill, label))).length
-  const sharing = (skill: Skill): AgentLook[] => [...new Set(all.filter(({ agent, folderId, places: where }) =>
-    folderId === skill.folderId && agent !== skill.agent && where.some((id) => skill.places.includes(id))).map(({ agent }) => agent))].flatMap((id) => agents.get(id) ?? [])
+  const sharing = (skill: Skill): AgentLook[] => [...new Set(all.filter(({ agent, folderId, places: where, notLoaded }) =>
+    folderId === skill.folderId && agent !== skill.agent && !notLoaded && where.some((id) => skill.places.includes(id))).map(({ agent }) => agent))].flatMap((id) => agents.get(id) ?? [])
   const inOrder = (list?.agents ?? []).filter(({ id }) => !filter.agent || id === filter.agent)
     .map((agent) => ({ agent, skills: here.filter((skill) => skill.agent === agent.id) }))
     // Those with something to see first, and those that can't have any last.

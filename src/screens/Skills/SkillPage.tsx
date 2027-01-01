@@ -7,7 +7,7 @@ import { reasonOf } from '../../shell/reason'
 import { useNow } from '../../shell/useNow'
 import type { AgentLook } from '../../shell/usePlugins'
 import sessions from '../Sessions/Sessions.module.css'
-import { ReviewTag, With } from './SkillRow'
+import { NotLoadedTag, ReviewTag, With } from './SkillRow'
 import styles from './Skills.module.css'
 import type { InstallStart } from './install/Install'
 import { Origin } from './install/Origin'
@@ -45,7 +45,7 @@ export function SkillPage({ skill, placeDir, agent, others, used, onReviewed, on
 
   const facts: [string, React.ReactNode][] = [
     ['From', sourceOf(skill, placeDir) || 'this project'],
-    ['Loaded by', <>{agent && <><b style={{ color: agent.color }} aria-hidden="true"><AgentMark {...agent} /></b> {agent.name}</>} <With others={others} /></>],
+    [skill.notLoaded ? 'Found by' : 'Loaded by', <>{agent && <><b style={{ color: agent.color }} aria-hidden="true"><AgentMark {...agent} /></b> {agent.name}</>} <With others={others} /></>],
     ['Folder', skill.folder],
     ['Changed', formatAgo(skill.modifiedAt, now)],
     ['Size', `about ${formatTokens(skill.estimatedTokens)} tokens when it loads`],
@@ -55,9 +55,10 @@ export function SkillPage({ skill, placeDir, agent, others, used, onReviewed, on
       <button className={sessions.button} onClick={onBack}>BACK</button>
       <header>
         <h2 ref={name} id="skill-name" tabIndex={-1}>{skill.name}</h2>
-        <ReviewTag review={skill.review} />
+        <NotLoadedTag notLoaded={skill.notLoaded} /> <ReviewTag review={skill.review} />
       </header>
       {problem && <p role="alert" className={sessions.problem}>ERROR: {problem}</p>}
+      {skill.notLoaded && <p className={styles.lead}>{skill.notLoaded}</p>}
       <p className={styles.lead}>{skill.description || 'It doesn’t say what it is for.'}</p>
       <dl>{facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
       {used > 0 && (

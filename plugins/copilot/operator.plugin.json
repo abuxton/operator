@@ -34,8 +34,7 @@
       ],
       "limits": [
         "Skills in folders named by COPILOT_SKILLS_DIRS can be missing, because an app opened from the Dock doesn't see variables from your shell. Folders in Copilot's own settings do show.",
-        "Skills that VS Code adds from ~/.claude/skills, from its setting chat.agentSkillsLocations or from extensions don't show under Copilot.",
-        "A skill that you switched off in Copilot shows like the others."
+        "Skills that VS Code adds from ~/.claude/skills, from its setting chat.agentSkillsLocations or from extensions don't show under Copilot."
       ]
     }
   ],

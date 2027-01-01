@@ -395,6 +395,7 @@ A folder with instructions for an agent, and the files that belong to it.
 | `modifiedAt` | Yes | time, in ISO 8601 | When the newest of its files last changed. |
 | `hash` | Yes | text, at most 100 characters | A hash of every file's name and contents, which changes when any of them does. Empty for a skill that is too large to read whole. |
 | `removable` | Yes | true or false | Whether it is the person's to remove. True only for the scopes `user` and `project`. |
+| `notLoaded` |  | text, at most 300 characters | Why the agent passes over this skill although it is there, in one sentence. Leave it out when you aren't sure. |
 
 <!-- /fields -->
 

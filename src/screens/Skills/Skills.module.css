@@ -41,7 +41,7 @@
 .figures { grid-area: figures; display: flex; gap: 14px; justify-content: end; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); white-space: nowrap; }
 .facts { color: var(--op-warning); }
 .tag[data-review='never'] { border-color: var(--op-text-dim); color: var(--op-accent-text); }
-.tag[data-review='changed'], .tag[data-fact='runs-on-load'], .tag[data-fact='hooks'] { border-color: var(--op-warning); color: var(--op-warning); }
+.tag[data-review='changed'], .tag[data-loaded='no'], .tag[data-fact='runs-on-load'], .tag[data-fact='hooks'] { border-color: var(--op-warning); color: var(--op-warning); }
 @container (max-width: 45em) {
   .row { grid-template: 'name state' auto 'from from' auto 'about about' auto 'figures figures' auto / minmax(0, 1fr) auto; }
   .about { white-space: normal; }

@@ -82,3 +82,49 @@ it('lists a skill once when its other folders are links to it, as Copilot does',
   const found = await skills(['repo'])
   expect(found.map(({ name, folder }) => [name, path.relative(base, folder).replaceAll(path.sep, '/')])).toEqual([['a', 'repo/.agents/skills/a'], ['b', 'home/.copilot/skills/b']])
 })
+
+it('says which skill of a name Copilot doesn\'t load, and why', async () => {
+  fs.mkdirSync(at('repo/.git'), { recursive: true })
+  skill('repo/.github/skills/one', 'repo/.agents/skills/one', 'repo/app/.github/skills/one', 'home/.copilot/skills/one', 'home/.agents/skills/one', 'repo/.github/skills/Case', 'repo/.agents/skills/case')
+  const all = (await skills(['repo/app'])).map(({ folder, notLoaded }) => [path.relative(base, folder).replaceAll(path.sep, '/'), notLoaded])
+  expect(all).toEqual([
+    // Someone who works in the folder above gets that folder's.
+    ['repo/app/.github/skills/one', undefined],
+    ['repo/.github/skills/Case', undefined],
+    ['repo/.github/skills/one', undefined],
+    ['repo/.agents/skills/case', 'Copilot loads only the first skill of a name: .github/skills/Case'],
+    ['repo/.agents/skills/one', 'Copilot loads only the first skill of a name: .github/skills/one'],
+    // In other projects this one loads.
+    ['home/.copilot/skills/one', undefined],
+    ['home/.agents/skills/one', 'Copilot loads only the first skill of a name: ~/.copilot/skills/one'],
+  ])
+})
+
+it('says which skill Copilot refuses, and loads the next of its name', async () => {
+  const own = (name: string, details: string) => put(`home/.copilot/skills/${name}/SKILL.md`, details)
+  own('a-list', '---\nname: hint\nargument-hint: [a, b]\n---\n')
+  own('bare', 'No details.')
+  own('broken', '---\nname: broken\ndescription: one: two: three\n---\n')
+  own('invocable', '---\nname: invocable\nuser-invocable: "yes"\n---\n')
+  own('number', '---\nname: 9\n---\n')
+  own('slash', '---\nname: a/b\n---\n')
+  own('tools', '---\nname: tools\nallowed-tools: 5\n---\n')
+  own('well', '---\nname: two words\nallowed-tools: [Read]\nmetadata:\n  a: 1\n---\n')
+  put('home/.agents/skills/hint/SKILL.md', '---\nname: hint\n---\n')
+  const all = Object.fromEntries((await skills()).map(({ folder, notLoaded }) => [path.basename(folder), notLoaded]))
+  expect(all).toEqual({
+    'a-list': 'Copilot refuses it, because argument-hint in its SKILL.md isn\'t text.',
+    bare: 'Copilot refuses it, because its SKILL.md has no details at the top.',
+    broken: 'Copilot refuses it, because the details at the top of its SKILL.md can\'t be read.',
+    invocable: 'Copilot refuses it, because user-invocable in its SKILL.md isn\'t true or false.',
+    number: 'Copilot refuses it, because name in its SKILL.md isn\'t text.',
+    slash: 'Copilot refuses it, because its name has characters that Copilot doesn\'t allow.',
+    tools: 'Copilot refuses it, because allowed-tools in its SKILL.md isn\'t text or a list of texts.',
+  })
+})
+
+it('says which skill is switched off, and that it still takes the name', async () => {
+  skill('home/.copilot/skills/off', 'home/.agents/skills/off')
+  put('home/.copilot/settings.json', { disabledSkills: ['OFF'] })
+  expect((await skills()).map(({ notLoaded }) => notLoaded)).toEqual(['It is switched off in Copilot.', 'Copilot loads only the first skill of a name: ~/.copilot/skills/off'])
+})
