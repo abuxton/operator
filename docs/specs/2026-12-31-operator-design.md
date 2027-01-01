@@ -600,6 +600,7 @@ Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket ye
 - With "reduce motion" set in the system, or rain off, screens appear at once and the strip and RAIN screen are still.
 - Canvases are hidden from screen readers. Each strip and RAIN stream has a real button, reachable with one Tab and then the arrow keys.
 - Colour is never the only signal.
+- Ticket 25 checks all of this against WCAG 2.2, levels A and AA, as W3C's guidance reads it for desktop software **[adam asked for the review]**. What can't be met without changing the look is covered by one setting, off by default. Operator says what was tested, and doesn't call itself compliant beyond that **[call]**.
 - Rain draws at 30 frames per second at most, stops when the window is hidden, and has a median frame cost under 4 ms at 1440×900 on a 2× display, on an Apple silicon Mac. Each wall is its own window with the same budget.
 
 ### 5.8 Easter eggs
@@ -655,6 +656,14 @@ Ticket 23 builds the page that shows this.
 - Single keys never act while someone types or holds Cmd, Ctrl or Alt, and a setting turns them off for people whose screen reader or speech control needs those keys.
 - No key deletes, clears or saves anything.
 - One list of keys drives the app, the panel and `docs/keyboard.md`.
+
+### 5.12 The Mac's menus and menu bar
+
+The Mac's own menus hold the settings, the screens, the rain's controls and the help, and an icon at the right of the menu bar shows when a session waits for the person **[adam]**. The rest is **[call]**, built in ticket 26:
+
+- A menu item does what its control in the window does, and adds nothing. Its keys come from the one list of keys (5.11).
+- The icon is our own drawing. It changes shape when a session waits, and never moves.
+- Its menu shows no session names unless the person asks for them in SETTINGS, where the icon can also be switched off.
 
 ## 6. Failure behaviour
 
