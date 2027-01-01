@@ -56,12 +56,11 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 
 | When | What |
 |---|---|
-| Done on 2027-01-01 | 09. 18.2 and 18.4, Ollama. 10.2, packaging. 8.3 and 8.4. 23.1, the two standard files. 23.2 and 23.3, the page for each plugin. 5.7, the fill |
-| Now, side by side | 23.4, the guide for contributors. 5.8, the five marks and the rabbit. Then 24, keyboard control and help, and 5.9, the marks in a random order |
-| After 23.4 | 19.4, for chats in Apple's `fm`, written by following that guide |
-| Last | 10.9, a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it, and 10.10, which puts it in Homebrew |
+| Done on 2027-01-01 | 09. 18.2 and 18.4, Ollama. 10.2, packaging. 8.3 and 8.4. 23.1, the two standard files. 23.2 and 23.3, the page for each plugin. 23.4, the guide for contributors. 19.4, Apple's `fm`, built by following it. 5.7 to 5.9, the fill, the five marks with the rabbit, and their random order. 24, keyboard control and help. The workflow and the README of 10.9 |
+| Next | 23.5, every requirement and undo on the plugin pages followed once on a Mac. The rest of 10.9: a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it, and 10.10, which puts it in Homebrew |
 | First after the release | Skills: 14, then 15 (adam, 2026-12-31) |
 | Later, in any order | 16, load sounds. 17, the easter eggs adam approved, now that 5.8 has most of the rabbit. 8.5, 10.5 to 10.8, 18.1, 19.1 and 19.2. 11, 12 and 13. The project map (issue #45) |
+| After the features | A review of the code, and a refactor for performance (adam, 2027-01-01; issue #84) |
 
 16 and 17 aren't built. They need only the live rain, which is done, so either can move ahead of the release if adam wants it there.
 
