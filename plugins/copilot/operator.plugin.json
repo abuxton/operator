@@ -5,7 +5,7 @@
   "contract": 1,
   "main": "index.js",
   "contributes": [
-    { "kind": "agent", "id": "copilot", "name": "GitHub Copilot", "sigil": "G", "icon": "M3 12L21 4L15 20L11 14ZM11 14L21 4", "glyphs": "COPILTｺﾊﾟｲﾛﾄ<>" },
+    { "kind": "agent", "id": "copilot", "name": "GitHub Copilot", "sigil": "G", "icon": "M3 12L21 4L15 20L11 14ZM11 14L21 4", "glyphs": "COPILTｺﾊﾟｲﾛﾄ<>", "skillsId": "github-copilot" },
     {
       "kind": "platform",
       "id": "copilot/cli",

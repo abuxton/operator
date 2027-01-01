@@ -25,7 +25,10 @@ import { createReveal } from './reveal'
 import { createSessionStore, type SessionStore } from './session-store'
 import { openSkillStore } from './skill-store'
 import { createSkills } from './skills'
+import { createChanger } from './skills/change'
 import { createSkillsCli } from './skills/cli'
+import { createInstaller } from './skills/service'
+import { createStager } from './skills/stage'
 import { hasTray } from './tray'
 
 interface Plugins {
@@ -78,11 +81,15 @@ export async function setUpPlugins(
     isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
     isWatched: () => hasTray(config.get()),
   })
-  const skills = createSkills({
-    manifests: packages.map(({ manifest }) => manifest), host, sessions: () => sessions.list(), home: homedir(),
-    store: await openSkillStore(path.join(userData, 'skills.json')),
-  })
+  const skillStore = await openSkillStore(path.join(userData, 'skills.json'))
+  const manifests = packages.map(({ manifest }) => manifest)
+  const skills = createSkills({ manifests, host, sessions: () => sessions.list(), home: homedir(), store: skillStore })
   const cli = createSkillsCli({ npxPath: () => config.get().npxPath, folder: path.join(userData, 'skills-tool') })
+  const stager = createStager({ cli, folder: path.join(userData, 'skill-staging'), store: skillStore })
+  // What is left of an earlier run is of no use any more.
+  void stager.clear().catch((error) => console.error('Could not clear the fetched skills:', error))
+  const changer = createChanger({ cli, folder: path.join(userData, 'skill-copies'), home: homedir(), trash: (folder) => shell.trashItem(folder) })
+  const installer = createInstaller({ manifests, skills, cli, stager, changer, home: homedir() })
   const reveal = createReveal({ sessions, home: homedir(), show: (file) => shell.showItemInFolder(file) })
   sessions.onChange(() => send('sessions.changed'))
   sessions.onScan((platform, startedAt) => {
@@ -147,6 +154,19 @@ export async function setUpPlugins(
     send('sessions.changed')
   })
   handle('skills.program', none, () => cli.find())
+  const ids = z.array(z.string().max(100)).max(500)
+  handle('skills.installable', none, () => installer.agents())
+  handle('skills.open', z.tuple([z.string().max(1000), z.uuid()]), (source, stagedId) => installer.open(source, stagedId))
+  handle('skills.openDetail', z.tuple([id, id]), (stagedId, skillId) => installer.detail(stagedId, skillId))
+  handle('skills.markOpenReviewed', z.tuple([id, id]), (stagedId, skillId) => installer.markReviewed(stagedId, skillId))
+  handle('skills.close', z.tuple([id]), (stagedId) => installer.close(stagedId))
+  handle('skills.plan', z.tuple([id, ids, id]), (stagedId, agents, placeId) => installer.plan(stagedId, agents, placeId))
+  handle('skills.command', z.tuple([id, ids, ids, id]), (stagedId, skillIds, agents, placeId) => installer.command(stagedId, skillIds, agents, placeId))
+  handle('skills.install', z.tuple([id, ids, ids, id]), (stagedId, skillIds, agents, placeId) => installer.install(stagedId, skillIds, agents, placeId))
+  handle('skills.origin', z.tuple([id]), (key) => installer.origin(key))
+  handle('skills.checkUpdate', z.tuple([id]), (key) => installer.check(key))
+  handle('skills.update', z.tuple([id, id]), (key, stagedId) => installer.update(key, stagedId))
+  handle('skills.remove', z.tuple([id]), (key) => installer.remove(key))
   handle('skills.list', none, () => skills.list())
   handle('skills.detail', z.tuple([id]), (key) => skills.detail(key))
   handle('skills.markReviewed', z.tuple([id, z.string().max(100)]), (key, hash) => skills.markReviewed(key, hash))

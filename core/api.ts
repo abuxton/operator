@@ -6,6 +6,8 @@ import type { PluginList } from './plugins'
 import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
 import type { SkillDetail, SkillList } from './skills'
+import type { Changed, InstallPlan, Origin, UpdateCheck } from './installing'
+import type { Staged } from './staging'
 import type { FoundProgram } from './tools'
 
 /** A session to open, and the part of its detail to go to. */
@@ -145,6 +147,24 @@ interface Calls {
   skills: {
     /** Looks for `npx`, which installs skills. */
     program(): Promise<FoundProgram>
+    /** The agents that skills can be installed for. */
+    installable(): Promise<string[]>
+    /** Fetches a collection into a folder where no agent looks. `id` is a name of the window's own for it. */
+    open(source: string, id: string): Promise<Staged>
+    openDetail(id: string, skillId: string): Promise<SkillDetail>
+    markOpenReviewed(id: string, skillId: string): Promise<void>
+    /** Stops fetching a collection, or takes it away. */
+    close(id: string): Promise<void>
+    plan(id: string, agents: string[], placeId: string): Promise<InstallPlan>
+    /** What `install` runs, as a line for a terminal. */
+    command(id: string, skillIds: string[], agents: string[], placeId: string): Promise<string>
+    install(id: string, skillIds: string[], agents: string[], placeId: string): Promise<Changed[]>
+    /** Where an installed skill came from. */
+    origin(key: string): Promise<Origin>
+    checkUpdate(key: string): Promise<UpdateCheck>
+    /** Updates a skill to the one that was fetched. */
+    update(key: string, id: string): Promise<Changed>
+    remove(key: string): Promise<void>
     /** Every agent's skills, and the places they can work in. Looks at the disk each time. */
     list(): Promise<SkillList>
     /** A skill's files as they are now, and what is worth reading in them. */
@@ -235,6 +255,18 @@ const CHANNELS: Record<Channel, true> = {
   'history.get': true,
   'history.clear': true,
   'skills.program': true,
+  'skills.installable': true,
+  'skills.open': true,
+  'skills.openDetail': true,
+  'skills.markOpenReviewed': true,
+  'skills.close': true,
+  'skills.plan': true,
+  'skills.command': true,
+  'skills.install': true,
+  'skills.origin': true,
+  'skills.checkUpdate': true,
+  'skills.update': true,
+  'skills.remove': true,
   'skills.list': true,
   'skills.detail': true,
   'skills.markReviewed': true,

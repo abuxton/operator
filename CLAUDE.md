@@ -119,6 +119,18 @@ Every session has five streams, each with a mark on top: its agent, where it run
 
 Each plugin lists its own agent's skills. `electron/skills.ts` asks them all, puts each skill in its places (GLOBAL, or the projects that sessions ran in and the folders the person added) and counts a shared folder once. `core/skill-review.ts` finds what is worth reading, by fixed rules: a fact says what a skill can do, never that it is bad. It must stay quick with a megabyte on one line. `electron/skill-store.ts` keeps `skills.json`: the hash of what the person reviewed, so a change shows as CHANGED SINCE REVIEW, and their added folders. Nothing in a skill is ever rendered: `Source.tsx` shows it as text, with hidden characters spelt out. The window imports only types from `core/skill-review.ts` and `core/skill-folders.ts`, because both use Node.
 
+### Installing them
+
+`npx skills` does it, at the fixed version in `core/skills-cli.ts`, which also writes every command line: nothing else does. Before raising the version, repeat the checks in plan 15. `electron/skills/cli.ts` runs it with `--prefix` on a folder of Operator's own, because plain `npx` obeys what a project's `.npmrc` and `node_modules` say. Always pass `-p` or `-g`. An agent can be installed for if its manifest has `skillsId`. The demo has none, so that it never installs anything real.
+
+1. `stage.ts` fetches a whole collection into a folder where no agent looks, and it is reviewed there.
+2. `change.ts` installs, updates and removes, one at a time. It copies every folder and lock file that it can touch first, and puts back whatever isn't exactly what was reviewed. A skill that is already there is never replaced.
+3. `service.ts` is what the window talks to. It takes names of agents, places and skills, never a path.
+
+`real-tool.test.ts` tries all of it with the real tool in folders of its own. It needs npm's registry, and is left out without it, except on CI.
+
+Programs on the person's computer are found with `electron/tools/find.ts` and run with `electron/tools/run.ts`: no shell, a time limit, and the whole group of processes stopped at the end.
+
 ## Adding a plugin
 
 The [guide](docs/plugins/guide.md) goes through it step by step, and the [reference](docs/plugins/reference.md) has every field and method. In short:

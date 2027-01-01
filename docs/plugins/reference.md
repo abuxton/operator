@@ -56,6 +56,7 @@ The whole of `operator.plugin.json`.
 | `glyphs` |  | text | 4 to 16 characters that its rain favours. |
 | `requires` |  | list of [Requirement](#requirement) (at most 8 of them) | What all its platforms need. |
 | `noSkills` |  | `true` | Set it when the agent has no skills at all, and you have checked. Without this and without `listSkills`, Operator says that it doesn't know where they are. |
+| `skillsId` |  | text | The agent's name in `npx skills`, which installs skills for it: what `npx skills add --agent` takes. Use `universal` for an agent that reads `.agents/skills` and that the tool doesn't know. Without it, Operator can't install skills for the agent. |
 
 <!-- /fields -->
 

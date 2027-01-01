@@ -94,3 +94,10 @@ it('names the variables a plugin reads', () => {
   expect(access([{ name: 'ACME HOME', use: 'Where.' }])).toMatch(/^access\.env\.0\.name: /)
   expect(access([{ name: 'ACME_HOME' }])).toMatch(/^access\.env\.0\.use: /)
 })
+
+it("takes an agent's name in the skills tool, unless it has no skills", () => {
+  const named = (over: object) => error({ main: undefined, contributes: [{ ...agent, ...over }] })
+  expect(named({ skillsId: 'acme-cli' })).toBe('accepted')
+  expect(named({ skillsId: '--all' })).toMatch(/^contributes\.0\.skillsId: /)
+  expect(named({ skillsId: 'acme-cli', noSkills: true })).toMatch(/skillsId: /)
+})
