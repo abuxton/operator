@@ -21,7 +21,7 @@ const groupsOf = async (page: Page) => {
 const settle = async (page: Page) => {
   await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'settled')
   // By keyboard, so that no mouse rests on the page.
-  await page.getByRole('button', { name: 'MONITORS' }).press('Enter')
+  await page.keyboard.press('m')
   await landed(page)
 }
 
@@ -82,6 +82,7 @@ test('REFRESH reads the sessions again and restarts the rain, in the same layout
     ipcMain.removeHandler('sessions.refresh')
     ipcMain.handle('sessions.refresh', () => new Promise<void>((resolve) => { main.asked++; main.answer = resolve }))
   })
+  await page.keyboard.press('h')
   const refresh = page.getByRole('button', { name: 'REFRESH' })
   await refresh.press('Enter')
   await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'falling')
@@ -109,7 +110,7 @@ test('pointing decodes a session and leaving lets it go', async ({ launch }) => 
   await page.mouse.move(link.x + 6, link.y + 6)
   await expect(decoded(page)).toContainText(name)
   await page.mouse.move(20, 300, { steps: 3 })
-  await expect(decoded(page)).toContainText('Each group is one session')
+  await expect(decoded(page)).toContainText('Point at a group')
 })
 
 test('a click in the rain opens the block layout, another opens the session, and Escape goes back', async ({ launch }) => {
@@ -151,7 +152,7 @@ test('the keyboard reaches a subagent and opens it', async ({ launch }) => {
   const groups = await groupsOf(page)
   await settle(page)
   await expect(rain(page).locator('button[tabindex="0"]')).toHaveCount(1)
-  await page.getByRole('button', { name: 'MONITORS' }).focus()
+  await page.getByRole('navigation').getByRole('button').last().focus()
   await page.keyboard.press('Tab')
   const at = () => page.evaluate(() => ({ key: document.activeElement?.getAttribute('data-key'), stream: document.activeElement?.getAttribute('data-stream') }))
   const wanted = groups.find(({ parts, status }) => status === 'running' && parts.some(({ id }) => id.startsWith('subagent:')))!
@@ -235,7 +236,7 @@ test('the marks are explained, in letters or in icons', async ({ launch }) => {
   const { page } = await launch(demo)
   await groupsOf(page)
   const key = page.getByRole('region', { name: 'What the marks mean' })
-  await page.getByRole('button', { name: 'MARKS' }).click()
+  await page.keyboard.press('h')
   await expect(key).toContainText('Waiting for you')
   await expect(key.getByText('D', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -245,7 +246,7 @@ test('the marks are explained, in letters or in icons', async ({ launch }) => {
   await page.getByLabel('Icons instead of letters').check()
   await expect.poll(() => page.evaluate(() => window.operator.settings.get().then(({ agentIcons }) => agentIcons))).toBe(true)
   await goTo(page, 'RAIN')
-  await page.getByRole('button', { name: 'MARKS' }).click()
+  await page.keyboard.press('h')
   await expect(key).toContainText('Demo agent')
   await expect(key.getByText('D', { exact: true })).toHaveCount(0)
 })

@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react'
 import { DENSITIES, FONT_SIZE, SCALE, type SettingsPatch } from '../../../core/settings'
 import { ScreenHeader } from '../../ascii/Ascii'
 import { goToSection, sectionTargets, useStreamTargets } from '../../rain/targets'
-import { ReplayContext, SectionContext } from '../../shell/navigation-context'
+import { HelpContext, ReplayContext, SectionContext } from '../../shell/navigation-context'
 import { reasonOf } from '../../shell/reason'
 import { useSettings } from '../../shell/settings-context'
 import { choicesOf, usePlugins } from '../../shell/usePlugins'
@@ -22,7 +22,7 @@ const HOURS: [number, string][] = [[6, '6 hours'], [24, '24 hours'], [72, '3 day
 const SETTLE_AFTER: [number, string][] = [[6, '6 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes']]
 
 const TARGETS = sectionTargets({
-  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display',
+  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display', keyboard: 'Keyboard',
   'folder-tags': 'Tags by folder', 'kept-notes': 'Your notes and tags', 'kept-numbers': 'Daily numbers', 'config-file': 'Config file', about: 'About',
 })
 
@@ -37,6 +37,7 @@ export default function Settings() {
   const here = choicesOf(plugins?.plugins ?? []).agents
   const startsWithNobody = settings.startAgent !== 'all' && plugins && !here.some(({ id }) => id === settings.startAgent)
   const replay = useContext(ReplayContext)
+  const help = useContext(HelpContext)
   useStreamTargets(TARGETS)
   const [problem, setProblem] = useState('')
 
@@ -150,6 +151,18 @@ export default function Settings() {
           </label>
         </section>
       </fieldset>
+
+      <section id="keyboard">
+        <h2>Keyboard</h2>
+        <fieldset className={styles.lock} disabled={locked}>
+          <label className={styles.field}>
+            Single keys, such as ? for help and 1 for RAIN
+            <input type="checkbox" checked={settings.singleKeys} onChange={(event) => save({ singleKeys: event.target.checked })} />
+          </label>
+        </fieldset>
+        <p className={styles.hint}>They never do anything while you type. Switch them off if they get in the way of a screen reader or of speaking to your computer.</p>
+        <button className={styles.action} aria-expanded={help.open} aria-controls="help" onClick={() => help.toggle()}>SHOW EVERY KEY</button>
+      </section>
 
       <AutoTags rules={settings.autoTags} locked={locked} save={(autoTags) => save({ autoTags })} />
 

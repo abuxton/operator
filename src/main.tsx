@@ -25,7 +25,7 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('rain-lab'))
   ])
   root.render(
     <StrictMode>
-      {wall ? <Wall id={wall} initialSettings={initialSettings} />
+      {wall ? <Wall id={wall} initialSettings={initialSettings} version={version} />
         : <App initialSettings={initialSettings} platform={platform} version={version} />}
     </StrictMode>,
   )

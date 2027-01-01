@@ -21,6 +21,7 @@ Shots, characters, dialogue, music or sound from the film. Saying the phrase alo
 **Build**
 - `matchesKitPhrase(text: string): boolean`. Lower-case it, treat punctuation as spaces, and split into words. It matches when the words include `need` and at least two `guns`, so typos elsewhere don't matter.
 - `useTypedPhrase` keeps the last 80 characters typed anywhere in the window, in memory only, and forgets them after 5 seconds without a key. It listens in the session search box too, but not in any other text field.
+- Outside a text field, single letters are keys once ticket 24 is in, and the phrase has several of them. Decide how the two live together before building this. The simplest is that the phrase counts only in the search box.
 - The kit drop, about 6 seconds: the streams on screen let go of their characters, which land as ASCII equipment and pile up from the bottom edge until the window is full. Then the pile breaks up into rain and the screen returns as it was.
 - The equipment is our own joke about what agents carry: foam-dart blasters, water pistols, spanners, cable reels, rubber ducks, floppy disks. At least 8 pieces, each at most 24×8.
 - Escape, a click or any key ends it at once. With reduced motion, one still picture of the full pile shows for 3 seconds.
@@ -39,10 +40,10 @@ Shots, characters, dialogue, music or sound from the film. Saying the phrase alo
 **Files:** `src/eggs/Fuses.tsx` and test, `core/sample-sessions.ts`, `src/screens/Rain/`
 
 **Build**
-- Two small glass fuses in the RAIN header, our own design, one amber and one violet. adam asked for a red and a blue pill. Those are a prop from the film, so this keeps the choice between two views and gives it its own look. They are a pair of toggle buttons named FULL DETAIL and CALM. Neither is on at first.
+- Two small glass fuses with the rain's controls, at the top of the help (job 24.5), our own design, one amber and one violet. adam asked for a red and a blue pill. Those are a prop from the film, so this keeps the choice between two views and gives it its own look. They are a pair of toggle buttons named FULL DETAIL and CALM. Neither is on at first.
 - Amber, FULL DETAIL: every stream shows its label and every group its panel text, all at once.
 - Violet, CALM: a slow, dim rain of about 12 made-up sessions replaces the real ones on RAIN. They come from a small fixed set in `core/sample-sessions.ts`, because the `demo` plugin is left out of release builds. Agents still run and are still read, and other screens stay real.
-- The header says CALM · SAMPLE DATA for as long as it is on, and its token count is hidden, so nobody takes it for the real thing. Opening a sample stream explains what it is and offers a way back.
+- The panel below the rain says CALM · SAMPLE DATA for as long as it is on, also while a session is being read and with the help closed, and its token count is hidden, so nobody takes it for the real thing. Opening a sample stream explains what it is and offers a way back.
 - A real error, or a plugin that goes stale, still shows in CALM.
 - Pressing the one that is on goes back to normal. The choice lasts until the app closes.
 - Neither uses the error or warning colour, and each fuse has its name as text, so colour is never the only sign.

@@ -1,0 +1,37 @@
+.help {
+  z-index: 3;
+  overflow-y: auto;
+  border-left: 1px solid var(--op-border);
+  background: var(--op-panel);
+}
+.help:focus { outline: none; }
+.help:focus-visible { outline: 2px solid var(--op-accent-text); outline-offset: -2px; }
+
+.help header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid var(--op-border); background: var(--op-panel); }
+.help h2 { color: var(--op-accent-text); font-size: calc(15px * var(--op-text-scale)); }
+.help h2 span { color: var(--op-text-dim); font-weight: 400; }
+.help h3 { margin: 0 0 6px; color: var(--op-accent-text); font-size: calc(13px * var(--op-text-scale)); }
+.help section { padding: 12px 16px; scroll-margin-top: 50px; }
+.help div:not(:empty) + section, .help section + section { border-top: 1px solid var(--op-border); }
+.help button { min-height: 34px; padding: 0 12px; border: 1px solid var(--op-border); color: var(--op-accent-text); white-space: nowrap; }
+.help button:hover { background: var(--op-panel-hover); }
+.help dl { margin: 0; font-size: calc(14px * var(--op-text-scale)); }
+.help dd { margin: 0; }
+.dim { color: var(--op-text-dim); }
+
+.help dl:not(.keys) > div + div { margin-top: 8px; }
+.help dl:not(.keys) dd { color: var(--op-text-dim); }
+.keys > div { display: grid; grid-template-columns: calc(96px * var(--op-text-scale)) 1fr; gap: 12px; padding: 4px 0; }
+.keys i { margin: 0 5px; color: var(--op-text-dim); font-style: normal; }
+.keys kbd { display: inline-block; min-width: 24px; padding: 0 5px; border: 1px solid var(--op-text-dim); font: inherit; text-align: center; }
+
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.marks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; font-size: calc(14px * var(--op-text-scale)); }
+.marks h4 { margin: 0 0 2px; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); font-weight: 400; }
+.marks ul { margin: 0; padding: 0; list-style: none; }
+.marks li { padding: 3px 0 3px 31px; text-indent: -31px; }
+.marks li > b { display: inline-block; width: 22px; text-indent: 0; text-align: center; }
+.help .agent { min-height: 0; padding: 0; border: 0; text-indent: 0; text-align: start; text-decoration: underline; text-underline-offset: 3px; white-space: normal; }
+.marks small { display: block; text-indent: 0; color: var(--op-text-dim); font-size: calc(12px * var(--op-text-scale)); }
+.marks .rabbit { transform: scaleY(-1); }
