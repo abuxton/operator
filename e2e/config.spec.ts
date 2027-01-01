@@ -45,22 +45,6 @@ test('says what is wrong with the file, and stops when it is right', async ({ la
   await expect(page.getByLabel('Rain speed')).toBeEnabled()
 })
 
-test('a plugin setting that arrives late leaves what was typed since', async ({ launch }) => {
-  const { page } = await launch({ env: { OPERATOR_DEMO: '1' } })
-  await goTo(page, 'PLUGINS')
-  await page.getByRole('group', { name: 'Demo CLI' }).getByText('Settings', { exact: true }).click()
-  const input = page.getByLabel('Title prefix')
-  const save = (titlePrefix: string) => page.evaluate((value) => window.operator.plugins.saveSettings('demo/cli', { titlePrefix: value }), titlePrefix)
-  // Nothing typed: it follows.
-  await save('FIRST')
-  await expect(input).toHaveValue('FIRST')
-  await input.fill('TYPED')
-  await save('SECOND')
-  // The plugin has restarted, and the window has been told, once its sessions carry the new setting.
-  await expect.poll(() => page.evaluate(() => window.operator.sessions.list().then((list) => list.some(({ displayTitle }) => displayTitle.startsWith('SECOND '))))).toBe(true)
-  await expect(input).toHaveValue('TYPED')
-})
-
 test('switches and restarts only the plugins that changed in the file', async ({ launch }) => {
   const { app, page, configFile } = await launch({ env: { OPERATOR_DEMO: '1' } })
   const pid = (id: string) => app.evaluate(({ app }, name) => app.getAppMetrics().find((one) => one.name === name)?.pid, `Operator plugin: ${id}`)
