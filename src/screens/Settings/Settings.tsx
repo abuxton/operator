@@ -1,10 +1,12 @@
 import { useContext, useEffect, useState } from 'react'
+import { settingsSections } from '../../../core/menu'
 import { DENSITIES, FONT_SIZE, SCALE, type SettingsPatch } from '../../../core/settings'
 import { ScreenHeader } from '../../ascii/Ascii'
 import { goToSection, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { HelpContext, ReplayContext, SectionContext } from '../../shell/navigation-context'
 import { reasonOf } from '../../shell/reason'
 import { useSettings } from '../../shell/settings-context'
+import { MAC } from '../../shell/useKeys'
 import { choicesOf, usePlugins } from '../../shell/usePlugins'
 import { useUpdates } from '../../shell/useUpdates'
 import screen from '../Screen.module.css'
@@ -15,6 +17,7 @@ import { AutoTags } from './AutoTags'
 import { ConfigFile } from './ConfigFile'
 import { KeptNotes } from './KeptNotes'
 import { KeptNumbers } from './KeptNumbers'
+import { MenuBar } from './MenuBar'
 import styles from './Settings.module.css'
 import { useConfigFile } from './useConfigFile'
 
@@ -22,11 +25,7 @@ const HOURS: [number, string][] = [[6, '6 hours'], [24, '24 hours'], [72, '3 day
 
 const SETTLE_AFTER: [number, string][] = [[6, '6 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes']]
 
-const TARGETS = sectionTargets({
-  accessibility: 'Accessibility',
-  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display', keyboard: 'Keyboard',
-  'folder-tags': 'Tags by folder', 'kept-notes': 'Your notes and tags', 'kept-numbers': 'Daily numbers', 'config-file': 'Config file', about: 'About',
-})
+const TARGETS = sectionTargets(Object.fromEntries(settingsSections(MAC)))
 
 // Steps are added in whole percents, so repeated clicks don't drift (0.8 + 0.05 + … ≠ 1).
 const stepScale = (scale: number, by: number) =>
@@ -155,6 +154,8 @@ export default function Settings() {
           </label>
         </section>
       </fieldset>
+
+      {MAC && <MenuBar settings={settings} locked={locked} save={save} />}
 
       <section id="keyboard">
         <h2>Keyboard</h2>

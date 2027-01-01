@@ -97,6 +97,12 @@ A new screen also gets its words in `src/help/about.ts`. The panel isn't modal, 
 
 What a screen can be told to do goes in the help too, not in a bar that is always there: put it into `controls` from `HelpContext`, as `src/screens/Rain/Controls.tsx` does.
 
+## The Mac's menus and the menu bar icon
+
+`electron/menu-template.ts` has the application's menus and `electron/tray-template.ts` the menu of the icon in the menu bar. Both are plain lists, so they can be tested without a window. An item that is for the window sends a `MenuCommand` (`core/menu.ts`), which `App.tsx` obeys; if the window was closed, it opens first and takes the command once it has loaded. The window says what it shows with `window.showing`, for the ticks. Names of screens and of the sections of SETTINGS are in `core/menu.ts`, so a new one gets into the menus too. A shortcut comes from `core/keys.ts`, with `menu: true` if only the menu answers it, and is never a letter alone.
+
+The icon (`electron/tray.ts`) is only on macOS. `electron/tray-icon.ts` draws it from a map of pixels. It never moves, and its menu has no session names unless the setting `menuBarNames` is on. While no window shows, sessions are scanned every 30 seconds for it, and not at all when it is switched off.
+
 ## The home screen
 
 `core/workload.ts` turns sessions into groups of streams, `core/rain-layout.ts` says where they go, `src/rain/live.ts` moves them and `src/rain/RainWall.tsx` puts buttons over them. It opens in Downpour and stays there; a click, the MONITORS button or the settle setting (`src/rain/useRainLayout.ts`) goes to Monitors. Each window has its own layout. A wall is the same page opened with `?wall=<id>`; `electron/walls.ts` decides which screens have one and `core/rain-walls.ts` which sessions each gets. An event goes to every window, not only the main one.

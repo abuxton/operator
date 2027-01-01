@@ -75,7 +75,7 @@ They are in Operator, under PLUGINS.
 ### What it can't show
 
 - Ollama in a terminal: It names the model of a chat opened with ollama run. One opened from Ollama's own menu shows as "Ollama menu or chat", because nothing tells which it is.
-- Ollama in a terminal: A chat is seen only while Operator's window is open too.
+- Ollama in a terminal: A chat is seen only while Operator's window is open, or its icon is in a Mac's menu bar.
 - Ollama in a terminal: Prompts and tokens don't show, because Ollama keeps no record of them for each chat.
 - Ollama in a terminal: Operator can't tell a chat that is answering from one that is waiting, so every open chat is RUNNING.
 - Ollama server: Requests and tokens need Ollama 0.41 or later. Before that, only the models in use show.
@@ -103,4 +103,4 @@ The command line of `ollama run` can hold a prompt. Operator takes the model's n
 - **Not found on this computer.** Operator looks for the folder `~/.ollama`, which Ollama makes when it first runs. Start Ollama once, then choose CHECK AGAIN.
 - **The server isn't running.** Start it as shown above. If it uses another port, because `OLLAMA_HOST` was set when it started, set Port in PLUGINS to the same one.
 - **There are no requests or tokens.** See which version you have with `ollama --version`. They need 0.41 or later.
-- **A chat is missing.** It has to be open in a terminal while Operator's window is open. `ollama run` with a question after the model answers and stops, so it isn't listed.
+- **A chat is missing.** It has to be open in a terminal while Operator's window is open, or its icon is in a Mac's menu bar. `ollama run` with a question after the model answers and stops, so it isn't listed.

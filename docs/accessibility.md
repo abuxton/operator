@@ -101,5 +101,5 @@ None of your settings change. They are back when it is off.
 - **VoiceOver**, or any other screen reader, by a person. That names and announcements are there is tested. Whether they make sense to listen to isn't.
 - **Increase contrast on a real Mac.** The signal the system gives was imitated.
 - Voice Control, Switch Control and the Zoom of macOS.
-- The Mac's own menus, and folder dialogs, which are the system's.
+- The Mac's own menus and folder dialogs, which are the system's, and Operator's icon in the menu bar with its menu. The icon stands still. It changes, and its tooltip says so, when a session waits.
 - The text of documents that plugins from others bring.

@@ -24,6 +24,7 @@ function setUp(platforms: Record<string, Record<string, Handler>>) {
     onChange: (listener) => { hostChanged = listener },
   }
   let visible = true
+  let watched = false
   const saved = new Map<string, SessionMeta>()
   const meta = {
     all: () => saved,
@@ -34,7 +35,7 @@ function setUp(platforms: Record<string, Record<string, Handler>>) {
     }),
   }
   let folderTags: string[] = []
-  const store = createSessionStore({ host, meta, folderTags: () => folderTags, isVisible: () => visible })
+  const store = createSessionStore({ host, meta, folderTags: () => folderTags, isVisible: () => visible, isWatched: () => watched })
   const changed = vi.fn()
   store.onChange(changed)
   return {
@@ -42,6 +43,7 @@ function setUp(platforms: Record<string, Record<string, Handler>>) {
     set: (id: string, state: PluginState) => { states[id] = state; hostChanged() },
     tagFolders: (tags: string[]) => { folderTags = tags },
     show: (value: boolean) => { visible = value },
+    watch: (value: boolean) => { watched = value },
     keys: () => store.list().map(({ key }) => key),
   }
 }
@@ -62,6 +64,20 @@ describe('scanning', () => {
     show(false)
     await wait(60_000)
     expect(scans()).toHaveLength(3)
+    store.stop()
+  })
+
+  it('scans every 30 seconds while only the menu bar shows', async () => {
+    const { store, calls, show, watch } = setUp({ 'acme/cli': { scan: () => [record()] } })
+    show(false)
+    watch(true)
+    store.start()
+    await wait(0)
+    await wait(60_000)
+    expect(calls.filter((call) => call === 'scan acme/cli')).toHaveLength(3)
+    watch(false)
+    await wait(60_000)
+    expect(calls.filter((call) => call === 'scan acme/cli')).toHaveLength(3)
     store.stop()
   })
 

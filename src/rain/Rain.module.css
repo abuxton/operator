@@ -30,11 +30,9 @@
 /* Keep the labels at the ends inside the window. */
 .streams button:first-child:not(:last-child) span { left: 0; transform: translate(0, -50%); }
 .streams button:last-child:not(:first-child) span { left: auto; right: 0; transform: translate(0, -50%); }
-/* In a narrow window the streams beside those are as near to the edge. */
-@media (max-width: 560px) {
-  .streams button:nth-child(2):not(:nth-last-child(-n + 2)) span { left: -100%; transform: translate(0, -50%); }
-  .streams button:nth-last-child(2):not(:nth-child(-n + 2)) span { left: auto; right: -100%; transform: translate(0, -50%); }
-}
+/* With many, the ones beside them are narrow enough to reach out of it too. */
+.streams button:nth-child(-n + 3):nth-last-child(n + 7) span { left: 0; transform: translate(0, -50%); }
+.streams button:nth-last-child(-n + 3):nth-child(n + 7) span { left: auto; right: 0; transform: translate(0, -50%); }
 
 .flash { animation: flash 1.2s steps(6); }
 .flash:focus { outline: none; }

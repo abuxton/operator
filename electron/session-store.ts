@@ -7,6 +7,8 @@ import type { MetaStore } from './meta-store'
 import type { HostManager } from './plugins/host-manager'
 
 const SCAN_EVERY = 10_000
+/** How many of those pass between two scans while nothing but the icon in the menu bar shows. */
+const SLOWLY = 3
 
 type HostStatus = Pick<PluginStatus, 'id' | 'kind' | 'agent' | 'packageId' | 'state' | 'methods'>
 
@@ -51,12 +53,14 @@ interface Platform {
   busy?: Promise<void>
 }
 
-export function createSessionStore({ host, meta, folderTags, isVisible }: {
+export function createSessionStore({ host, meta, folderTags, isVisible, isWatched = () => false }: {
   host: SessionHost
   meta: Pick<MetaStore, 'all' | 'set'>
   /** The tags that a session gets from its folder. */
   folderTags(cwd?: string): string[]
   isVisible(): boolean
+  /** Whether sessions still matter while no window shows. */
+  isWatched?(): boolean
 }): SessionStore {
   const platforms = new Map<string, Platform>()
   const changeListeners: (() => void)[] = []
@@ -176,7 +180,13 @@ export function createSessionStore({ host, meta, folderTags, isVisible }: {
 
   return {
     start() {
-      timer = setInterval(() => { if (isVisible()) void refresh() }, SCAN_EVERY)
+      let passed = 0
+      timer = setInterval(() => {
+        passed++
+        if (!isVisible() && !(isWatched() && passed >= SLOWLY)) return
+        passed = 0
+        void refresh()
+      }, SCAN_EVERY)
       void refresh()
     },
     stop() { clearInterval(timer) },

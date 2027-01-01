@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { SessionLink } from '../../core/api'
 import type { Pressed } from '../../core/keys'
+import type { HelpPart, MenuCommand } from '../../core/menu'
 import type { RainLayout } from '../../core/rain-layout'
 import { textScale, type Settings, type SettingsPatch } from '../../core/settings'
 import { HelpPanel } from '../help/HelpPanel'
@@ -8,7 +9,7 @@ import { RainLayer } from '../rain/RainLayer'
 import { LookProvider } from '../theme/LookProvider'
 import { useAccessible, useReducedMotion } from '../theme/look'
 import { Announcer } from './Announcer'
-import { HelpContext, LinkContext, NavigationContext, RainLayoutContext, ReplayContext, SectionContext } from './navigation-context'
+import { HelpContext, LinkContext, NavigationContext, RainLayoutContext, RefreshContext, ReplayContext, SectionContext } from './navigation-context'
 import { createSaver } from './saver'
 import { ScreenBoundary } from './ScreenBoundary'
 import { SCREENS, type ScreenId } from './screens'
@@ -66,9 +67,11 @@ export function App({ initialSettings, platform, version }: {
 
   const [link, setLink] = useState<SessionLink | null>(null)
   const [section, setSection] = useState<{ id: string } | null>(null)
+  const [refreshAsked, setRefreshAsked] = useState<object | null>(null)
   const goTo = useCallback((screen: ScreenId, to?: SessionLink) => {
     setLink(to ? { ...to } : null)
     setSection(null)
+    setRefreshAsked(null)
     setCurrent(screen)
   }, [])
   const updates = useUpdates()
@@ -78,11 +81,16 @@ export function App({ initialSettings, platform, version }: {
   }, [goTo])
 
   const [helping, setHelping] = useState(false)
+  /** The part of the help that a menu asked for. */
+  const [helpPart, setHelpPart] = useState<{ id: HelpPart } | null>(null)
   const [controls, setControls] = useState<HTMLElement | null>(null)
   const help = useMemo(() => ({
     open: helping,
     controls,
-    toggle: () => setHelping((now) => !now),
+    toggle: () => {
+      setHelpPart(null)
+      setHelping((now) => !now)
+    },
   }), [helping, controls])
   // A wall asked this window to open a session.
   useEffect(() => window.operator.on('link.changed', () => {
@@ -101,6 +109,45 @@ export function App({ initialSettings, platform, version }: {
     setBooting(!still)
   }, [still])
   useEffect(() => { if (still) endBoot() }, [still, endBoot])
+
+  const obey = (command: MenuCommand) => {
+    // A question on screen comes first, as it does for the keys.
+    if (document.querySelector('dialog:modal')) return
+    endBoot()
+    switch (command.to) {
+      case 'screen':
+        goTo(command.screen)
+        if (command.section) setSection({ id: command.section })
+        break
+      case 'session':
+        goTo('sessions', { key: command.key })
+        break
+      case 'help':
+        // The marks are only in the help of the rain.
+        if (command.part === 'marks') goTo('rain')
+        setHelpPart(command.part ? { id: command.part } : null)
+        setHelping(true)
+        break
+      case 'layout':
+        goTo('rain')
+        setLayout(command.layout)
+        break
+      case 'refresh':
+        // The rain starts again meanwhile. Other screens follow what is read.
+        if (current === 'rain') setRefreshAsked({})
+        else window.operator.sessions.refresh().catch(console.error)
+    }
+  }
+  const obeyNow = useRef(obey)
+  obeyNow.current = obey
+  useEffect(() => {
+    const take = () => void window.operator.app.takeCommand().then((command) => { if (command) obeyNow.current(command) }, console.error)
+    // A menu may have opened this window.
+    take()
+    return window.operator.on('menu.chosen', take)
+  }, [])
+
+  useEffect(() => void window.operator.window.showing({ screen: current }).catch(console.error), [current])
 
   useLayoutEffect(() => {
     document.documentElement.dataset.density = settings.density
@@ -151,13 +198,15 @@ export function App({ initialSettings, platform, version }: {
                   <RainLayoutContext.Provider value={rainLayout}>
                     <LinkContext.Provider value={link}>
                       <SectionContext.Provider value={section}>
-                        {!booting && (
-                          <RainLayer key={current}>
-                            <ScreenBoundary label={label}>
-                              <Suspense fallback={null}><Screen /></Suspense>
-                            </ScreenBoundary>
-                          </RainLayer>
-                        )}
+                        <RefreshContext.Provider value={refreshAsked}>
+                          {!booting && (
+                            <RainLayer key={current}>
+                              <ScreenBoundary label={label}>
+                                <Suspense fallback={null}><Screen /></Suspense>
+                              </ScreenBoundary>
+                            </RainLayer>
+                          )}
+                        </RefreshContext.Provider>
                       </SectionContext.Provider>
                     </LinkContext.Provider>
                   </RainLayoutContext.Provider>
@@ -167,7 +216,7 @@ export function App({ initialSettings, platform, version }: {
           </main>
           {helping && !booting && (
             <div className={styles.help}>
-              <HelpPanel place={current} label={label} controls={setControls} version={version} onClose={() => setHelping(false)}
+              <HelpPanel place={current} label={label} controls={setControls} part={helpPart} version={version} onClose={() => setHelping(false)}
                 onGo={(to, section) => {
                   setHelping(false)
                   goTo(to)
