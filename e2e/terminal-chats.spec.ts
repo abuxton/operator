@@ -1,6 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from './app'
+import { offeredHere } from './systems'
+
+test.skip(!offeredHere('ollama/cli'), "The plugin's manifest doesn't offer this on this system")
 
 test('remembers a terminal chat that has closed, and says nothing is missing from it', async ({ launch }, testInfo) => {
   const env = { OPERATOR_OLLAMA_DIR: testInfo.outputPath('models') }
