@@ -1,6 +1,6 @@
 # 26: Mac menus and a menu bar icon
 
-**Needs:** 24. **Spec:** sections 5.2, 5.11, 5.12. **Issue:** #96. For the version after 0.1.0.
+**Needs:** 24. **Spec:** sections 5.2, 5.11, 5.12. **Issue:** #96. In 0.1.1, apart from the try-out by a person.
 
 ## Outcome
 
