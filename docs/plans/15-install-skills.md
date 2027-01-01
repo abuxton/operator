@@ -171,7 +171,7 @@ adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skil
 
 ## Job 15.6: Claude's plugins
 
-**Needs:** 15.4. **Files:** `core/contract/{runtime,package}.ts`, `core/contract/testkit.ts`, `plugins/claude/{operator.plugin.json,lib/packages.ts}` and tests, `core/package-review.ts`, `electron/skills/packages.ts`, `src/screens/Skills/`
+**Needs:** 15.4. **Files:** `core/contract/{runtime,package,skill}.ts`, `core/contract/testkit.ts`, `plugins/claude/{operator.plugin.json,lib/packages.ts}` and tests, `core/package-review.ts`, `electron/skills/packages.ts`, `src/screens/Skills/`
 
 **Build**
 - The core calls these packages, because "plugin" already means something in Operator. The screen uses the agent's own word, from the manifest.
@@ -180,11 +180,14 @@ adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skil
 - `interface PackageStep { program: string; args: string[]; env?: Record<string, string>; cwd?: string }`. The plugin only says what to run. The core shows it, runs it with `runTool`, and refuses a program that isn't in the manifest's new `access.runs`.
 - Staging: `claude plugin install <name> --marketplace <source> --json` with `CLAUDE_CONFIG_DIR` in staging. Installing for a project: `claude plugin marketplace add <source> --scope project`, then `claude plugin install <name>@<marketplace> --scope project --json`. Removing uses the scope it was installed at, and says that Claude Code also deletes the plugin's own saved data.
 - Never `-y`: a marketplace can name a command that runs while installing. If Claude Code reports one, show it and stop: "This one has to be installed in Claude Code."
+- `SkillDef` gets an optional `notLoaded`: one sentence from the plugin that says why its agent passes over a skill that is there, such as "Copilot loads only the first skill of a name: .github/skills/one". Only the plugin can know this, because other agents do load both. The row says NOT LOADED and the page shows the sentence. The skill stays in the list and its counts, and can be reviewed and removed. It is left out when the plugin isn't sure. The sentence is shown as plain text, with 300 characters at most.
+- Copilot's plugin sets it for every skill after the first of its name, in the order that Copilot looks. It can also do so for a skill that Copilot refuses or that is switched off, where that can be told for certain. Then those words leave its `limits`.
 - Review lists everything that can run, with each command and file: hooks, monitors, mods, MCP and LSP servers, and `bin/`. Then agents, commands and skills, the last with ticket 14's facts. It always needs the tick, and says "Nobody rated this" and whether its marketplace updates by itself.
 - After installing or updating, compare the files with the reviewed ones, apart from `.in_use`. If a new plugin differs, uninstall it. If an update differs, switch the plugin off at that scope and say so, because the old version can't be put back.
 - `access.writes` in Claude's manifest stays empty: Claude Code does the writing. Its `README.md` says so, and names the `claude` program and the setting for its path.
 
 **Tests**
+- Two different skills of one name in two folders that Copilot reads: both are listed, and the second says why it isn't loaded. Another agent that loads both says nothing.
 - A marketplace folder with a plugin that has one of everything: each is listed with its command.
 - A command source is shown and not run.
 - With the real `claude` in temporary folders, where CI has it: install in a project, and both the plugin and its marketplace are in `.claude/settings.json`.
