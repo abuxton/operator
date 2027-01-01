@@ -212,7 +212,8 @@ test('a first tap decodes and a second opens', async ({ launch }) => {
 })
 
 test('with less motion it opens in Monitors, still, and every stream still opens', async ({ launch }) => {
-  const { page } = await launch(demo)
+  const { app, page } = await launch(demo)
+  await resize({ app, page }, 900) // Before the first picture: macOS may shrink the window once it shows.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await groupsOf(page)
   await landed(page)
