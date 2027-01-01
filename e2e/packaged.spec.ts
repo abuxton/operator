@@ -34,6 +34,17 @@ test('starts, and lists sessions from the agents\' own files', async ({ launch }
   await expect(page.getByRole('list', { name: 'Sessions' }).getByRole('listitem').filter({ hasText: 'Renamed' })).toBeVisible()
 })
 
+test('shows its commit, unless it is a release', async ({ launch }) => {
+  const git = (...args: string[]) => execFileSync('git', args).toString().trim()
+  const isRelease = git('tag', '--points-at', 'HEAD').split(/\s+/).includes(`v${version}`)
+  const commit = process.env.OPERATOR_COMMIT?.slice(0, 7) || git('rev-parse', '--short', 'HEAD')
+  const { page } = await launch({ executablePath, config })
+  const tag = page.getByRole('navigation').getByRole('button', { name: /^Version / })
+  await expect(tag).toContainText(`v${version}`)
+  if (isRelease) await expect(tag).toHaveText(`v${version}`)
+  else await expect(tag).toContainText(commit)
+})
+
 test('has every plugin with its document, but the demo', async ({ launch }) => {
   const { app, page } = await launch({ executablePath, config, env: { OPERATOR_DEMO: '1' } })
   const files = await app.evaluate(({ app }) => process.getBuiltinModule('node:fs')
