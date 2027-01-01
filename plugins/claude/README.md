@@ -65,6 +65,7 @@ They are in Operator, under PLUGINS.
 
 - Claude desktop: It names and marks sessions that Claude Code lists, so it needs Claude Code switched on.
 - Claude desktop: Chat and Cowork use the skills in your claude.ai account. Operator sees only those that Claude Code has copied to this computer, and only claude.ai can change them.
+- Claude desktop: The skills that come with Claude desktop itself are in the app, so they don't show.
 
 ### What it uses
 

@@ -67,6 +67,18 @@ it('puts each skill where it works, and gives two agents that share one the same
   expect(new Set(skills.map(({ key }) => key)).size).toBe(4)
 })
 
+it("doesn't count a repository's skills for the folder that it is in", async () => {
+  cwds = [at('code'), at('code/shop'), at('code/plain')]
+  for (const dir of ['code/shop/.git', 'code/plain']) fs.mkdirSync(at(dir), { recursive: true })
+  for (const folder of ['code/skills/a', 'code/shop/skills/b', 'code/other/skills/c']) put(folder)
+  fs.mkdirSync(at('code/other/.git'))
+  sources.acme = ['code', 'code/shop', 'code/other'].map((dir) => ({ dir: at(dir, 'skills'), scope: 'project', projectDir: at(dir) }))
+  const { places, skills } = await create().list()
+  const named = (id: string) => places.find((place) => place.id === id)!.name
+  // A folder without a repository has those above it too.
+  expect(skills.map(({ name, places: where }) => [name, ...where.map(named)])).toEqual([['a', 'code', 'plain'], ['b', 'shop'], ['c', 'other']])
+})
+
 it('gives a project that only the plugin knows a place', async () => {
   put('own/a')
   cwds = ['/invented/shop/app']

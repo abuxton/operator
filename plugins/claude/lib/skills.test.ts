@@ -74,3 +74,12 @@ it('finds those of plugins from the account, only the newest of each', async () 
   }
   expect(await list()).toEqual(['plugin new-skill kit'])
 })
+
+it('leaves out a plugin from the account that is switched off', async () => {
+  for (const name of ['on', 'off']) {
+    skill(`home/plugins/synced/org/${name}/skills/${name}-skill`)
+    put(`home/plugins/synced/org/${name}/.claude-plugin/plugin.json`, { name })
+  }
+  put('home/settings.json', { enabledPlugins: { 'off@synced': false, 'on@elsewhere': false } })
+  expect(await list()).toEqual(['plugin on-skill on'])
+})
