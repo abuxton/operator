@@ -9,8 +9,8 @@ import { atomicWrite } from './atomic-json'
 const SAVE_EVERY = 60_000
 const DAY = 24 * 60 * 60_000
 const FILE = /^(\d{4})\.json$/
-/** Those files, and the copies of damaged ones. */
-const OURS = /^\d{4}(\.damaged-\d+)?\.json$/
+/** Those files, the copies of damaged ones, and what a save that was cut off left behind. */
+const OURS = /^\d{4}(\.damaged-\d+)?\.json(\.[\da-f-]+\.tmp)?$/
 
 const historyFile = z.object({ began: z.iso.datetime(), sessions: z.array(z.unknown()) })
 
@@ -62,6 +62,8 @@ export async function openHistoryStore(dir: string): Promise<HistoryStore> {
       if (entries.every(({ success }) => success)) return
       console.error(`Some of ${file} is damaged, so there is a copy of it in ${copy}`)
       await copyFile(file, copy)
+      // Mends it, so the next start doesn't make another copy.
+      unsaved.add(year)
     } catch {
       console.error(`${file} is damaged, so it is now ${copy}`)
       await rename(file, copy).catch((error) => {

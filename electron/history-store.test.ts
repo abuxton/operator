@@ -78,6 +78,9 @@ it('goes on without the entries that are wrong, and keeps a copy of them', async
   const again = await openHistoryStore(dir)
   expect(again.sessions().map(({ key }) => key)).toEqual(['acme:a'])
   expect(await readdir(dir)).toHaveLength(2)
+  // The file itself is mended, so the next start makes no second copy.
+  await reopen(again)
+  expect(await readdir(dir)).toHaveLength(2)
 })
 
 it('saves at most once a minute, and only when something changed', async () => {
@@ -124,4 +127,12 @@ it('takes nothing from a scan that began before it was cleared', async () => {
   expect(store.sessions()).toEqual([])
   store.record([session('b')], Date.now() + 1)
   expect(store.sessions().map(({ key }) => key)).toEqual(['acme:b'])
+})
+
+it('clears what a save that was cut off left behind', async () => {
+  const store = await openHistoryStore(dir)
+  await writeFile(path.join(dir, '2026.json.0f8fad5b-d9cb-469f-a165-70867728950e.tmp'), '{}')
+  await writeFile(path.join(dir, 'mine.txt'), '')
+  await store.clear()
+  expect((await readdir(dir)).sort()).toEqual([expect.stringMatching(/^\d{4}\.json$/), 'mine.txt'])
 })

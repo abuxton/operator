@@ -91,3 +91,16 @@ test('still counts a session that its agent has deleted, until CLEAR', async ({ 
   await open(page)
   await expect(day).toHaveAccessibleName(/no sessions$/)
 })
+
+test('says before CLEAR that it cannot tell about a platform that is off', async ({ launch }, testInfo) => {
+  const env = { CLAUDE_CONFIG_DIR: claudeFolder(testInfo.outputPath('claude'), [on('harbour', 1)]) }
+  const { page } = await launch({ env })
+  await open(page)
+  await expect(page.getByRole('status')).toContainText('1 session')
+  await page.evaluate(() => window.operator.plugins.setEnabled('claude/cli', false))
+  await open(page, 'SETTINGS')
+  const kept = page.locator('#kept-numbers')
+  await expect(kept).toContainText("1 session can't be checked now")
+  await kept.getByRole('button', { name: 'CLEAR' }).click()
+  await expect(page.getByRole('dialog')).toContainText("1 session can't be checked now")
+})

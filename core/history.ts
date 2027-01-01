@@ -25,6 +25,8 @@ export interface History {
   /** Where it is kept. */
   folder: string
   sessions: RememberedSession[]
+  /** How many others may be gone too: nobody can say while their platform is off, starting or unreadable. */
+  unchecked: number
 }
 
 /** Takes what is kept of a session, and leaves the rest. */
@@ -34,16 +36,26 @@ export const toKept = (session: z.input<typeof remembered>, seenAt: string): Kep
 /** Which file a session is in. It never changes while the session does. */
 export const yearOf = ({ createdAt }: Pick<KeptSession, 'createdAt'>): string => String(new Date(createdAt).getUTCFullYear())
 
+type Platforms = (Pick<PluginStatus, 'id' | 'state' | 'problem'> & Pick<ScanInfo, 'lastScanAt'>)[]
+
 /**
- * The remembered sessions that are gone from disk. Those of a platform that is switched off or hasn't answered yet
- * are left out: they may well still be there.
+ * The remembered sessions that are gone from disk. Those of a platform that is switched off, hasn't answered yet or
+ * can't be read are left out: they may well still be there.
  */
 export function goneFromDisk(
   remembered: RememberedSession[],
   listed: { key: string }[],
-  platforms: (Pick<PluginStatus, 'id' | 'state'> & Pick<ScanInfo, 'lastScanAt'>)[],
+  platforms: Platforms,
 ): RememberedSession[] {
   const here = new Set(listed.map(({ key }) => key))
-  const answered = new Set(platforms.filter(({ state, lastScanAt }) => state === 'unavailable' || (state !== 'disabled' && lastScanAt)).map(({ id }) => id))
+  const answered = new Set(platforms.filter(({ state, problem, lastScanAt }) => (state === 'unavailable'
+    ? problem === 'not-installed' || problem === 'no-data'
+    : state !== 'disabled' && lastScanAt)).map(({ id }) => id))
   return remembered.filter(({ key, platforms: [owner] }) => !here.has(key) && answered.has(owner))
+}
+
+/** How many remembered sessions are neither listed nor known to be gone. */
+export function uncheckedCount(remembered: RememberedSession[], listed: { key: string }[], platforms: Platforms): number {
+  const here = new Set(listed.map(({ key }) => key))
+  return remembered.filter(({ key }) => !here.has(key)).length - goneFromDisk(remembered, listed, platforms).length
 }

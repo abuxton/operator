@@ -6,7 +6,7 @@ import { app, BrowserWindow, dialog, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import type { ReadConfig } from '../core/config'
-import { goneFromDisk } from '../core/history'
+import { goneFromDisk, uncheckedCount } from '../core/history'
 import { metaPatch } from '../core/session-meta'
 import { parseSupport } from '../core/support'
 import type { ConfigStore } from './config-store'
@@ -107,11 +107,10 @@ export async function setUpPlugins(
   handle('sessions.setMeta', z.tuple([id, metaPatch]), (key, patch) => sessions.setMeta(key, patch))
   handle('sessions.reveal', z.tuple([id, z.int().nonnegative().optional()]), (key, fileIndex) => reveal.reveal(key, fileIndex))
   handle('sessions.folderGone', z.tuple([id]), (key) => reveal.folderGone(key))
-  handle('history.get', none, () => ({
-    began: history.began,
-    folder: historyFolder,
-    sessions: goneFromDisk(history.sessions(), sessions.list(), pluginList(host.status(), sessions.info, refused).plugins),
-  }))
+  handle('history.get', none, () => {
+    const all = [history.sessions(), sessions.list(), pluginList(host.status(), sessions.info, refused).plugins] as const
+    return { began: history.began, folder: historyFolder, sessions: goneFromDisk(...all), unchecked: uncheckedCount(...all) }
+  })
   handle('history.clear', none, async () => {
     await history.clear()
     send('sessions.changed')
