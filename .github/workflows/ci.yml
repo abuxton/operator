@@ -41,13 +41,14 @@ jobs:
         run: npm test
 
       - name: Window tests
-        run: xvfb-run --auto-servernum npm run test:e2e
+        # Without -noreset, the virtual screen restarts each time its last window closes, and refuses the next one meanwhile.
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" npm run test:e2e
 
       - name: Package
         run: npx electron-builder --dir --publish never
 
       - name: Check the packaged app
-        run: xvfb-run --auto-servernum npm run test:package
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" npm run test:package
 
   desktop:
     name: ${{ matrix.name }}
