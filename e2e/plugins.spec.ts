@@ -64,14 +64,15 @@ test('a setting that changes while another value is being typed leaves the typin
   await expect.poll(() => sessions(page).then((list) => list.some(({ displayTitle }) => displayTitle.startsWith('TYPED ')))).toBe(true)
 })
 
-test('a killed plugin keeps its sessions, and comes back within 2 seconds', async ({ launch }) => {
+test('a killed plugin keeps its sessions, and comes back at the first restart', async ({ launch }) => {
   const { app, page } = await launch(demo)
   await expect.poll(howMany(page)).toBe(24)
   const pid = await app.evaluate(({ app }) => app.getAppMetrics().find(({ name }) => name === 'Operator plugin: demo')!.pid)
   process.kill(pid, 'SIGKILL')
   await expect.poll(state(page, 'demo/cli'), { intervals: [20] }).toBe('stale')
   expect((await sessions(page)).every(({ stale }) => stale)).toBe(true)
-  await expect.poll(async () => (await sessions(page)).every(({ stale }) => !stale), { timeout: 2000, intervals: [50] }).toBe(true)
+  // The first restart is after 1 second and the next one 5 later. A busy Windows machine can need more than a second to start a process.
+  await expect.poll(async () => (await sessions(page)).every(({ stale }) => !stale), { timeout: 5000, intervals: [50] }).toBe(true)
 })
 
 test('quitting leaves no plugin process behind', async ({ launch }) => {
