@@ -30,8 +30,15 @@ it('reads a corrupt file as empty and never overwrites it', async () => {
   await writeFile(file, '{ "tags": [')
   const store = await openMetaStore(dir)
   expect(store.all().size).toBe(0)
-  await expect(store.set('demo:a', { pinned: true })).rejects.toThrow('a.json')
+  await expect(store.set('demo:a', { pinned: true })).rejects.toThrow(`this session's notes file is damaged: ${file}`)
   expect(await readFile(file, 'utf8')).toBe('{ "tags": [')
+})
+
+it('says when everything asked for has been saved', async () => {
+  const store = await openMetaStore(dir)
+  void store.set('demo:a', { notes: 'n' })
+  await store.settled()
+  expect(JSON.parse(await readFile(path.join(dir, 'demo', 'a.json'), 'utf8'))).toMatchObject({ notes: 'n' })
 })
 
 it('refuses keys that would leave its folder', async () => {

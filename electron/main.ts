@@ -134,7 +134,19 @@ async function start(): Promise<void> {
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
 
-start().catch((error) => {
-  console.error('Operator could not start:', error)
-  app.exit(1)
-})
+// Two copies with one data folder would each write over the other's notes and settings.
+if (app.requestSingleInstanceLock()) {
+  app.on('second-instance', () => {
+    if (!win) return
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+  })
+  start().catch((error) => {
+    console.error('Operator could not start:', error)
+    app.exit(1)
+  })
+} else {
+  console.error('Operator is already running. Its window is shown instead.')
+  app.quit()
+}

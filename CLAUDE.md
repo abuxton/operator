@@ -83,6 +83,12 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 The host (`electron/plugins/host-manager.ts`) decides whether a plugin runs. The session store (`electron/session-store.ts`) scans, merges and marks sessions stale.
 
+## The person's own tags, notes, pins and names
+
+`electron/meta-store.ts` keeps them in `meta/<agent>/<id>.json`, and `core/session-meta.ts` has the limits. The window changes them only through `src/screens/Sessions/useMeta.ts`, which shows a change at once and never drops a typed note. Only one copy of Operator runs per data folder, so a second can't write over them: give it its own with `--user-data-dir`.
+
+`electron/reveal.ts` decides what "show in folder" may show. The window sends a session and a file's position, never a path.
+
 ## Adding an IPC call
 
 1. Add the method to `OperatorApi` in `core/api.ts`. The type checker then asks for its name in `CHANNELS`.

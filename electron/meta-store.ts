@@ -16,6 +16,8 @@ export interface MetaStore {
   /** By session key. */
   all(): Map<string, SessionMeta>
   set(key: string, patch: Partial<SessionMeta>): Promise<SessionMeta>
+  /** Settles when everything asked for so far is saved, or has failed. */
+  settled(): Promise<void>
 }
 
 const list = (dir: string) => readdir(dir).catch((error: NodeJS.ErrnoException) => {
@@ -49,7 +51,7 @@ export async function openMetaStore(dir: string): Promise<MetaStore> {
         const parts = parseSessionKey(key)
         if (!parts) throw new Error('That is not a session')
         const file = path.join(dir, parts.agent, `${parts.nativeId}.json`)
-        if (corrupt.has(key)) throw new Error(`${file} is damaged, so it was left as it is. Fix or delete it, then restart Operator.`)
+        if (corrupt.has(key)) throw new Error(`this session's notes file is damaged: ${file} It was left as it is. Fix or delete it, then restart Operator.`)
         const next = { ...EMPTY_META, ...known.get(key), ...patch }
         await atomicWriteJson(file, next)
         known.set(key, next)
@@ -58,5 +60,6 @@ export async function openMetaStore(dir: string): Promise<MetaStore> {
       queue = saved.catch(() => undefined)
       return saved
     },
+    settled: async () => { await queue },
   }
 }

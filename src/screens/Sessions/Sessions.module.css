@@ -10,7 +10,7 @@
 .filters { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; }
 .filters label { display: grid; gap: 2px; }
 .filters label > span { font-size: calc(12px * var(--op-text-scale)); color: var(--op-text-dim); }
-.filters input, .filters select {
+.filters input, .filters select, .inputs input, .notes {
   width: 100%;
   min-height: 40px;
   padding: 0 10px;
@@ -20,8 +20,15 @@
   color: var(--op-text);
   font: inherit;
 }
-.filters input::placeholder { color: var(--op-text-dim); }
+.filters input::placeholder, .inputs input::placeholder, .notes::placeholder { color: var(--op-text-dim); }
 .search { flex: 1 1 260px; }
+.tagFilter { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 6px 8px; }
+.tagFilter button { min-height: 32px; padding: 0 10px; }
+.tagFilter button:hover { background: var(--op-panel-hover); }
+.tagFilter button[aria-pressed='true'] { border-color: var(--op-accent); background: var(--op-accent); color: var(--op-on-accent); }
+.more { color: var(--op-accent-text); }
+/* The person's own words, which the # and the accent set apart from an agent's tags. */
+.mine { padding: 0 6px; border: 1px solid var(--op-border); color: var(--op-accent-text); font-size: calc(12px * var(--op-text-scale)); overflow-wrap: anywhere; }
 
 .layout { display: grid; gap: var(--op-gap); align-items: start; }
 .list { container-type: inline-size; }
@@ -56,11 +63,16 @@
 .title { grid-area: title; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .where { grid-area: where; display: flex; gap: 8px; min-width: 0; overflow: hidden; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); white-space: nowrap; }
 .place { overflow: hidden; text-overflow: ellipsis; }
+.gone { flex-shrink: 0; font-style: italic; }
 .tags { display: flex; flex-shrink: 0; gap: 8px; }
+.myTags { display: flex; gap: 8px; min-width: 0; overflow: hidden; }
+.myTags span { flex-shrink: 0; }
+.myTags .mine { max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
 .context { grid-area: context; text-align: end; white-space: nowrap; }
 .context i, .meter { font-style: normal; color: var(--op-accent-text); }
 .ago { grid-area: ago; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); text-align: end; white-space: nowrap; }
-.badge { padding: 0 6px; border: 1px solid var(--op-border); color: var(--op-text); font-size: calc(12px * var(--op-text-scale)); }
+.badge { flex-shrink: 0; padding: 0 6px; border: 1px solid var(--op-border); color: var(--op-text); font-size: calc(12px * var(--op-text-scale)); }
+.badge[data-badge='PINNED'] { border-color: var(--op-accent-text); color: var(--op-accent-text); }
 .badge[data-badge='STALE'] { border-color: var(--op-warning); color: var(--op-warning); }
 
 /* In em, so larger text gets this layout sooner. */
@@ -71,6 +83,8 @@
       'sigil where where where' auto
       'sigil status context context' auto / 1.5em 9.5em minmax(0, 1fr) auto;
   }
+  .where, .tags, .myTags { flex-wrap: wrap; row-gap: 4px; }
+  .tags { flex-shrink: 1; }
 }
 
 .detail { padding: 16px; border: 1px solid var(--op-border); background: var(--op-panel); overflow-wrap: anywhere; scroll-margin-top: 12px; }
@@ -81,7 +95,23 @@
 .detail li:first-child { border-top: 0; }
 .detail .button { margin-top: 6px; }
 .detailTop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.detailTop .button { margin: 0 0 0 auto; }
+.detailTop .button { margin: 0; }
+.actions { display: flex; gap: 8px; margin-left: auto; }
+.name { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.name .button, .inputs .button { flex-shrink: 0; margin: 0; }
+.field { margin: 12px 0; }
+.field label { color: var(--op-text-dim); font-size: calc(12px * var(--op-text-scale)); }
+.field p { margin: 4px 0 0; font-size: calc(13px * var(--op-text-scale)); }
+.inputs { display: flex; gap: 8px; }
+.inputs input { flex: 1; min-width: 0; }
+.notes { display: block; max-height: 50vh; padding: 8px 10px; resize: vertical; field-sizing: content; }
+.detail .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.detail .chips li { display: flex; align-items: stretch; padding: 0; border: 0; }
+.chips .mine { padding: 4px 8px; }
+.chips button { min-width: 28px; border: 1px solid var(--op-border); border-left: 0; }
+.chips button:hover { background: var(--op-accent); color: var(--op-on-accent); }
+.file { text-align: start; overflow-wrap: anywhere; user-select: text; }
+.file:hover { color: var(--op-accent-text); text-decoration: underline; }
 .detail dl { margin: 0; }
 .detail dl div { display: flex; gap: 12px; }
 .detail dt { flex: 0 0 7.5em; color: var(--op-text-dim); }

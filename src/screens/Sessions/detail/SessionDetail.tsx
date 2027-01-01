@@ -8,10 +8,15 @@ import { useSettings } from '../../../shell/settings-context'
 import type { AgentLook } from '../../../shell/usePlugins'
 import { Sigil, Status, Tags } from '../SessionRow'
 import styles from '../Sessions.module.css'
+import { useMeta } from '../useMeta'
 import { contextChart } from './context-chart'
 import { Continue } from './Continue'
+import { Files } from './Files'
 import { Folded, LongText } from './Folded'
+import { TagsAndNotes } from './TagsAndNotes'
+import { Title } from './Title'
 import { useDetail } from './useDetail'
+import { useFolderGone, useReveal } from './useReveal'
 
 const CHART_WIDTH = 44
 const MISSING = {
@@ -32,7 +37,11 @@ interface Props {
 
 /** Everything known about one session. Each section has an id, so a stream can lead to it. */
 export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Props) {
-  const loaded = useDetail(session.key, `${session.updatedAt} ${gone} ${session.stale}`)
+  const version = `${session.updatedAt} ${gone} ${session.stale}`
+  const loaded = useDetail(session.key, version)
+  const folderGone = useFolderGone(session.key, version)
+  const folder = useReveal(session.key)
+  const { meta, error, change, type } = useMeta(session)
   const detail = loaded?.detail
   const panel = useRef<HTMLElement>(null)
   // Focused, so that the keyboard and screen readers go on from here.
@@ -52,7 +61,7 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
   const uses = (kind: string) => threads.filter((thread) => thread.kind === kind)
   const [tools] = uses('tools')
   const facts: [string, string | undefined][] = [
-    ['Folder', cwd], ['Repository', repository], ['Branch', branch], ['Model', models.join(', ')],
+    ['Folder', cwd && folderGone ? `${cwd} (no longer exists)` : cwd], ['Repository', repository], ['Branch', branch], ['Model', models.join(', ')],
     ['Version', agentVersion], ['Started', new Date(createdAt).toLocaleString()], ['Last active', formatAgo(updatedAt, now)],
   ]
 
@@ -61,11 +70,18 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
       <div className={styles.detailTop}>
         <Sigil agent={agent} /> <Status status={status} />
         <Tags session={session} agent={agent} />
-        <button className={styles.button} onClick={onClose}>CLOSE</button>
+        <span className={styles.actions}>
+          {!gone && <button className={styles.button} onClick={() => change({ pinned: !meta.pinned })}>{meta.pinned ? 'UNPIN' : 'PIN'}</button>}
+          <button className={styles.button} onClick={onClose}>CLOSE</button>
+        </span>
       </div>
-      <h2>{displayTitle}</h2>
+      <Title shown={meta.title || displayTitle} mine={meta.title} original={session.title} fixed={gone} onRename={(title) => change({ title })} />
+      {error && <p role="alert" className={styles.problem}>{error}</p>}
       <dl>{facts.map(([name, value]) => value && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-      {continueCommand && <Continue command={continueCommand} running={status === 'running'} />}
+      {cwd && session.can.reveal && folderGone === false && <button className={styles.button} onClick={() => folder.show()}>SHOW IN FOLDER</button>}
+      {folder.problem && <p role="alert" className={styles.problem}>{folder.problem}</p>}
+      <TagsAndNotes meta={meta} fixed={gone} onTags={(tags) => change({ tags })} onNotes={type} />
+      {continueCommand && folderGone !== undefined && <Continue command={continueCommand} running={status === 'running'} folderGone={folderGone} />}
 
       <Context session={session} detail={detail} />
       <Usage usage={session.usage} />
@@ -84,7 +100,7 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
       {!loaded && <p className={styles.dim}>Reading the session…</p>}
       {loaded?.error && <p role="alert" className={styles.problem}>ERROR: {loaded.error}</p>}
       {loaded && !loaded.error && !detail && <p role="status" className={styles.problem}>This session is no longer on disk.</p>}
-      {detail && <FromDetail detail={detail} cwd={cwd} />}
+      {detail && <FromDetail detail={detail} session={session} />}
     </aside>
   )
 }
@@ -146,9 +162,8 @@ function Usage({ usage }: { usage?: SessionUsage }) {
   )
 }
 
-function FromDetail({ detail, cwd }: { detail: Detail; cwd?: string }) {
+function FromDetail({ detail, session: { key, cwd, can } }: { detail: Detail; session: Session }) {
   const { subagents = [], filesModified, userMessages } = detail
-  const short = (file: string) => (cwd && /^[/\\]/.test(file.slice(cwd.length)) && file.startsWith(cwd) ? file.slice(cwd.length + 1) : file)
   return (
     <>
       {subagents.length > 0 && (
@@ -163,11 +178,7 @@ function FromDetail({ detail, cwd }: { detail: Detail; cwd?: string }) {
           </Folded>
         </Section>
       )}
-      {filesModified.length > 0 && (
-        <Section id="session-files" title={`Files changed (${filesModified.length})`}>
-          <Folded items={filesModified} limit={20}>{(file) => <li key={file}>{short(file)}</li>}</Folded>
-        </Section>
-      )}
+      {filesModified.length > 0 && <Files sessionKey={key} files={filesModified} cwd={cwd} canReveal={can.reveal} />}
       {userMessages.length > 0 && (
         <Section id="session-prompts" title={`Prompts (${userMessages.length})`}>
           <Folded items={userMessages.map((message, index) => ({ ...message, index })).reverse()} limit={10}>

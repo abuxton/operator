@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { expect, resize, test } from './app'
@@ -147,6 +147,9 @@ test('shows Claude Code sessions, with their prompts as plain text', async ({ la
 test('shows Copilot sessions beside those of other agents', async ({ launch }, testInfo) => {
   const dir = testInfo.outputPath('copilot')
   cpSync('plugins/copilot/__fixtures__', dir, { recursive: true })
+  // Its folder has to exist for it to be carried on.
+  const workspace = path.join(dir, 'session-state', 'measured', 'workspace.yaml')
+  writeFileSync(workspace, readFileSync(workspace, 'utf8').replaceAll('/home/dev/project', dir))
   writeFileSync(path.join(dir, 'session-state', 'measured', `inuse.${process.pid}.lock`), String(process.pid))
   const project = path.join(testInfo.outputPath('claude'), 'projects', '-home-dev-project')
   mkdirSync(project, { recursive: true })

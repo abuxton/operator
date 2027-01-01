@@ -1,5 +1,5 @@
-import type { SessionDetail, SettingValues } from './contract'
-import type { Session } from './merge'
+import type { ActionResult, SessionDetail, SettingValues } from './contract'
+import type { Session, SessionMeta } from './merge'
 import type { PluginList } from './plugins'
 import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
@@ -100,6 +100,12 @@ interface Calls {
     detail(key: string): Promise<SessionDetail | null>
     /** Scans now, and settles when every platform has answered. */
     refresh(): Promise<void>
+    /** Changes some of the person's own tags, notes, pin and name for a session. */
+    setMeta(key: string, patch: Partial<SessionMeta>): Promise<ActionResult>
+    /** Shows a session's folder in the system's file manager, or one of `filesModified` in its detail, by position. */
+    reveal(key: string, fileIndex?: number): Promise<ActionResult>
+    /** Whether the folder it ran in is no longer there. */
+    folderGone(key: string): Promise<boolean>
   }
   plugins: {
     list(): Promise<PluginList>
@@ -164,6 +170,9 @@ const CHANNELS: Record<Channel, true> = {
   'sessions.list': true,
   'sessions.detail': true,
   'sessions.refresh': true,
+  'sessions.setMeta': true,
+  'sessions.reveal': true,
+  'sessions.folderGone': true,
   'plugins.list': true,
   'plugins.others': true,
   'plugins.setEnabled': true,
