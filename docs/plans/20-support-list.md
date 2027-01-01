@@ -84,3 +84,23 @@ Writing plugins for more agents. Looking for new entries online. Reading anythin
 - Playwright: search for an unknown agent and get the "doesn't know" answer.
 
 **Done when:** tests pass, and on a machine with no agents at all, every screen explains itself.
+
+## Job 20.4: Steps outside Operator
+
+Added on 2027-01-01. adam: when Operator needs the person's environment or system changed, it has to be open about it and give as much help as possible **[adam]**. Spec section 5.10 has the rules. The first parts of this ticket are finished; this job comes with 18.4 and 19.4, the first to need it.
+
+**Files:** `core/contract/manifest.ts` and test, `core/plugins.ts`, `electron/plugins/`, `src/screens/OutsideStep.tsx` and test, `src/screens/Plugins/`, `src/screens/Settings/About.tsx`, spec section 4.3
+
+**Build**
+- A platform contribution may have `steps: { title, why, how, command?, undo, undoCommand? }[]`, at most 6. `how` and `undo` are sentences, and `undo` is required: if there is no known way back, it says that. It is optional, so the contract stays at version 1.
+- `<OutsideStep>` shows what changes, why Operator needs it, the command with COPY, how to undo it, and CHECK AGAIN. PLUGINS shows a platform's steps under SETUP: open while the platform isn't available, closed otherwise.
+- Operator never runs these commands. They are fixed text from the manifest, one line each, and nothing read from the computer goes into them. One that starts with `sudo` says that it asks for a password.
+- CHECK AGAIN looks again and says what it found, as it does for `not-installed` today.
+- UPDATE in About, the one place where Operator does change something outside its own folders, already says what it will do. Add how to go back: after an update, show the command that returns to the earlier commit.
+
+**Tests**
+- A step without `undo`, or with a command of more than one line, is refused.
+- COPY copies exactly what is shown. No step starts a process.
+- With a platform that isn't available, its steps are in sight without a click, and the keyboard reaches each button.
+
+**Done when:** tests pass, and every step in the tree has been followed and undone once on a real Mac, or says that it can't be undone.

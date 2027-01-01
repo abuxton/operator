@@ -29,8 +29,8 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 06 | [Copilot CLI plugin](06-copilot-cli.md) | 04 | v1 |
 | 07 | [Claude desktop plugin](07-claude-desktop.md) | 04 | v1 |
 | 20 | [What Operator can and can't watch](20-support-list.md) | 02, 04 | v1 |
-| 18 | [Ollama in a terminal](18-ollama.md) | 04, 20 | v1 |
-| 19 | [Apple's model, through apfel](19-apple-apfel.md) | 04, 20, 18 | v1 |
+| 18 | [Ollama: terminal chats and live usage](18-ollama.md) | 04, 20 | v1 |
+| 19 | [Apple's model](19-apple-model.md) | 04, 20, 18 | v1 |
 | 21 | [Our own start-up, error and confirmation art](21-own-art.md) | 04, 05 | v1 |
 | 22 | [One config file, and a map of every default](22-config-file.md) | 04, 05 | v1 |
 | 08 | [Organise and tidy sessions](08-session-actions.md) | 04, 06, 22 | v1 |
@@ -46,7 +46,7 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 
 Voice control ("hey operator", spec section 5.6) and patterns in the rain that give away data (section 5.2) come later and have no tickets yet.
 
-The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's model through apfel, and leaves out Claude cloud (adam, 2026-12-31).
+The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's model, and leaves out Claude cloud (adam, 2026-12-31).
 
 02 and 03 can run side by side. So can 05, 06, 07 and 20.
 
@@ -54,12 +54,12 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 
 | When | What |
 |---|---|
-| Now, side by side | 09. 18.0 and 18.2, for terminal chats with Ollama. 10.2, packaging |
+| Now, side by side | 09. 18.0, 18.2 and 18.4, for Ollama's terminal chats and live usage. 19.0, a look at Apple's `fm` on a Mac. 10.2, packaging |
 | After 09 | 8.3 and 8.4, with the rest of issue #49 |
-| After 18.2 | 19.2, for apfel chats |
+| After 18.2 | 20.4, which shows what has to be done outside Operator. Then 19.4, for chats in Apple's `fm`, or 19.2, for apfel, if `fm` can't be used |
 | Last | 10.9, a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it |
 | First after the release | Skills: 14, then 15 (adam, 2026-12-31) |
-| Later, in any order | 16, load sounds. 17, the three easter eggs adam approved. 8.5, 10.5 to 10.8, 18.1 and 19.1. 11, 12 and 13. The project map (issue #45) |
+| Later, in any order | 16, load sounds. 17, the three easter eggs adam approved. 8.5, 10.5 to 10.8, 18.1, 19.1 and 19.2. 11, 12 and 13. The project map (issue #45) |
 
 16 and 17 aren't built. They need only the live rain, which is done, so either can move ahead of the release if adam wants it there.
 
@@ -94,4 +94,5 @@ Gitflow (adam, 2026-12-31), so every branch up for review has a name that says w
 - No agent names outside `plugins/` (spec section 4.7).
 - Colours come from `--op-*` variables only.
 - New IPC calls are added to `OperatorApi` in `core/api.ts` and answered with `handle()` in `electron/main.ts`.
+- If the person has to change something outside Operator, say what, why and how to undo it, and help (spec section 5.10). Never change it silently. Every setting has a control in the app.
 - If a job can't be done as written, stop and ask. Don't widen the contract or the scope to get past it.
