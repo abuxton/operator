@@ -58,6 +58,8 @@ it('lists what the tool left out, without where it was copied to', () => {
   const said = ['!  [SKILLS_SKILL_SKIPPED] ⚠ Skipped /tmp/skills-fcrdbh/skills/plain/SKILL.md — missing required frontmatter field(s): name, description', '|',
     '!  [SKILLS_SYMLINK_OUTSIDE_SKILL] Skipping symlink that points outside the skill directory: /tmp/skills-fcrdbh/skills/leak/out.txt',
     '!  [SKILLS_BROKEN_SYMLINK] Skipping broken symlink: /work/mine/skills/leak/gone.txt', '!  [SKILLS_OTHER] Something else'].join('\n')
+  const coloured = said.replaceAll('[SKILLS', '\u001B[33m[SKILLS').replaceAll('] ', ']\u001B[39m ')
+  expect(leftOut(coloured, github)).toEqual(leftOut(said, github))
   expect(leftOut(said, { kind: 'folder', source: '/work/mine' })).toEqual([
     { file: 'skills/plain/SKILL.md', why: 'details' }, { file: 'skills/leak/out.txt', why: 'outside' }, { file: 'skills/leak/gone.txt', why: 'broken' },
   ])

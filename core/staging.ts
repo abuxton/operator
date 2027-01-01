@@ -1,5 +1,5 @@
 import type { SkillFact } from './skill-review'
-import { lastWords, type Security, type SkillSource } from './skills-cli'
+import { lastWords, plainText, type Security, type SkillSource } from './skills-cli'
 
 /** Why a skill has no ratings, as far as that is known. */
 export type NotChecked = 'folder' | 'host' | 'not-confirmed' | 'switched-off'
@@ -84,7 +84,7 @@ const LEFT_OUT: [RegExp, LeftOut['why']][] = [
 
 /** What the tool says it left out. It names files by where it put its own copy. */
 export function leftOut(said: string, { kind, source }: SkillSource): LeftOut[] {
-  return said.split('\n').flatMap((line) => LEFT_OUT.flatMap(([form, why]) => {
+  return plainText(said).split('\n').flatMap((line) => LEFT_OUT.flatMap(([form, why]) => {
     const file = lastWords(form.exec(line)?.[1] ?? '')
     if (!file) return []
     const short = kind === 'folder' && file.startsWith(source) ? file.slice(source.length) : file.replace(/^.*?[\\/]skills-[A-Za-z0-9]{6}(?=[\\/])/, '')

@@ -95,8 +95,11 @@ const LINES_KEPT = 8
 // eslint-disable-next-line no-control-regex
 const TERMINAL = /\u001B(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001B]*(?:\u0007|\u001B\\)?|[@-Z\\-_])|[\u0000-\u0009\u000B-\u001F\u007F]/g
 
+/** What a program said, without colours and the like. It can use them here too, if the person's settings say so. */
+export const plainText = (text: string): string => text.replace(TERMINAL, '')
+
 /** The end of what a program said, as plain text. */
-export const lastWords = (text: string): string => text.replace(TERMINAL, '').split('\n').map((line) => line.trimEnd()).filter(Boolean).slice(-LINES_KEPT).join('\n')
+export const lastWords = (text: string): string => plainText(text).split('\n').map((line) => line.trimEnd()).filter(Boolean).slice(-LINES_KEPT).join('\n')
 
 /** What the tool says about each skill. The exit code isn't enough: it is 1 as soon as one of them had a problem. */
 export function readResult<W extends What>(what: W, { stdout, stderr }: { code: number | null; stdout: string; stderr: string }): SkillsResult<W>[] {
