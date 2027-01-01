@@ -2,6 +2,19 @@
 
 Operator is for Macs with an Apple chip (M1 or later). Download the `.dmg` file from [the latest release](https://github.com/abuxton/operator/releases/latest), open it, and drag Operator to Applications.
 
+## With Homebrew
+
+```
+brew tap abuxton/operator https://github.com/abuxton/operator
+brew install --cask abuxton/operator/operator
+```
+
+The first line tells [Homebrew](https://brew.sh) where Operator is, and is needed once. The second installs the same file as above, after comparing its checksum. Its full name makes Homebrew trust this one app, and nothing else from here. macOS still stops it the first time, as below.
+
+- **Is Operator in Applications already?** Move it to the Bin first. Your settings, tags and notes stay.
+- **A new version:** `brew upgrade --cask abuxton/operator/operator`. It closes Operator first. It may come a little later than on GitHub.
+- **Removing it:** `brew uninstall --cask abuxton/operator/operator` keeps your settings, tags and notes. With `--zap` it also moves the two folders [below](#removing-it) to the Bin.
+
 ## Why macOS stops it the first time
 
 Apple checks apps from developers who pay for an Apple account. Operator doesn't have one, so macOS can't say who made it, and asks you to decide. Only go on if the file came from `github.com/abuxton/operator`.
