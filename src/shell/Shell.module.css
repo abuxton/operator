@@ -115,6 +115,6 @@
   .item[data-first='bottom'] { margin-top: 0; }
   .version { width: 56px; border-top: 0; border-left: 1px solid var(--op-border); }
   .label { left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
-  /* Keep the last tooltip inside the window. */
-  .item:nth-last-child(2) .label { left: auto; right: 0; transform: none; }
+  /* Keep the last tooltip inside the window, also before the version tag is there. */
+  .item:nth-last-child(1 of .item) .label { left: auto; right: 0; transform: none; }
 }
