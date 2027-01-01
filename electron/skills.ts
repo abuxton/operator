@@ -120,9 +120,13 @@ export function createSkills({ manifests, host, sessions, store, home }: Options
       const all = asked.flatMap(({ agent, defs }) => defs.map((def): Listed => ({ agent: agent.id, def })))
       listed = new Map(all.map((skill) => [keyOf(skill), skill]))
 
-      const placesOf = ({ projectDir }: SkillDef): string[] => {
+      const tops = new Map<string, string | undefined>()
+      const placesOf = async ({ projectDir }: SkillDef): Promise<string[]> => {
         if (!projectDir || path.resolve(projectDir) === path.resolve(home)) return [GLOBAL]
-        const places = [...found.values()].filter(({ dir, repo }) => isInside(dir, projectDir) || (!repo && isInside(projectDir, dir)))
+        if (!tops.has(projectDir)) tops.set(projectDir, (await projectOf(projectDir))?.dir)
+        const top = tops.get(projectDir)
+        // A folder that only holds repositories doesn't have their skills. One that isn't in a repository has those of the folders above it.
+        const places = [...found.values()].filter(({ dir, repo }) => (top ? dir === top : isInside(dir, projectDir)) || (!repo && isInside(projectDir, dir)))
         if (places.length) return places.map(({ id }) => id)
         // The plugin knows a project that no session names.
         const ran = sessions().filter(({ cwd }) => cwd && isInside(projectDir, cwd)).length
@@ -135,7 +139,7 @@ export function createSkills({ manifests, host, sessions, store, home }: Options
       for (const skill of all) {
         const { refId, files, ...def } = skill.def
         const facts = await factsOf(skill).catch(() => [])
-        skills.push({ ...def, key: `${skill.agent}/${refId}`, agent: skill.agent, files: files.length, places: placesOf(skill.def), review: store.stateOf(def), facts: facts.length + sameName(skill).length })
+        skills.push({ ...def, key: `${skill.agent}/${refId}`, agent: skill.agent, files: files.length, places: await placesOf(skill.def), review: store.stateOf(def), facts: facts.length + sameName(skill).length })
       }
       for (const folderId of reviewed.keys()) if (!all.some(({ def }) => def.folderId === folderId)) reviewed.delete(folderId)
       return {

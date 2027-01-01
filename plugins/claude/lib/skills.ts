@@ -23,8 +23,8 @@ export const managedSkillsDir = (platform: NodeJS.Platform): string => path.join
 interface PluginRoot { root: string; pluginName: string; projectDir?: string }
 
 /**
- * The plugins that Claude Code would load: those installed and not switched off, and the newest copy of each from the
- * person's account. What is in plugins/cache and plugins/marketplaces is only on offer.
+ * The plugins that Claude Code would load: those installed, and the newest copy of each from the person's account,
+ * unless they are switched off. What is in plugins/cache and plugins/marketplaces is only on offer.
  */
 async function pluginRoots(dir: string, projects: string[]): Promise<PluginRoot[]> {
   const found: PluginRoot[] = []
@@ -53,7 +53,8 @@ async function pluginRoots(dir: string, projects: string[]): Promise<PluginRoot[
       if (at > (newest.get(called)?.at ?? -1)) newest.set(called, { root, at })
     }
   }
-  for (const [pluginName, { root }] of newest) found.push({ root, pluginName })
+  const on = await switches(own)
+  for (const [pluginName, { root }] of newest) if (on[`${pluginName}@synced`] !== false) found.push({ root, pluginName })
   return found.sort((a, b) => a.pluginName.localeCompare(b.pluginName) || a.root.localeCompare(b.root))
 }
 

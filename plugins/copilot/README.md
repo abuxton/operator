@@ -18,7 +18,7 @@ Copilot keeps a folder for each session, with a list of what happened in it. Ope
 
 How full the context got is in Copilot's logs, which it deletes after a while. Operator saves those figures, so they stay. A session from before the oldest log may have none.
 
-For skills, Operator looks where Copilot does: in your own folders, in a project and the folders above it, and in the folders that Copilot's settings name. Copilot passes over a skill whose `SKILL.md` has no details at the top. Operator still shows it, so that you can review it.
+For skills, Operator looks where Copilot does: in your own folders, in a project and the folders above it, and in the folders that Copilot's settings name. Copilot passes over a skill whose `SKILL.md` has no details at the top, or has one that it refuses, such as an `argument-hint` that is a list. Operator still shows it, so that you can review it.
 
 <!-- facts -->
 <!-- Written by `npm run docs:plugins` from operator.plugin.json. Change that, not this part. -->

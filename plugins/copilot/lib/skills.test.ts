@@ -73,3 +73,12 @@ it('gives a skill that it shares with another agent the same folder id', async (
   const [theirs] = await skillsFrom(async () => [{ dir: at('repo/.claude/skills'), scope: 'project' }]).listSkills([at('repo')])
   expect((await skills(['repo']))[0].folderId).toBe(theirs.folderId)
 })
+
+it('lists a skill once when its other folders are links to it, as Copilot does', async () => {
+  skill('repo/.agents/skills/a', 'home/.agents/skills/b')
+  for (const dir of ['repo/.git', 'repo/.claude/skills', 'home/.copilot/skills']) fs.mkdirSync(at(dir), { recursive: true })
+  fs.symlinkSync(at('repo/.agents/skills/a'), at('repo/.claude/skills/a'), 'junction')
+  fs.symlinkSync(at('home/.agents/skills/b'), at('home/.copilot/skills/b'), 'junction')
+  const found = await skills(['repo'])
+  expect(found.map(({ name, folder }) => [name, path.relative(base, folder).replaceAll(path.sep, '/')])).toEqual([['a', 'repo/.agents/skills/a'], ['b', 'home/.copilot/skills/b']])
+})

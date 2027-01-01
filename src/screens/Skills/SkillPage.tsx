@@ -111,7 +111,7 @@ export function SkillPage({ skill, placeDir, agent, others, used, onReviewed, on
           </section>
 
           <section id="skill-review" aria-live="polite">
-            {!detail.hash ? <p>It is too large to read whole, so it can’t be marked as reviewed.</p>
+            {!detail.hash ? <p>Operator reads up to 200 files and 5 MB of a skill. This one has more, so it can’t be marked as reviewed: you would be marking files that you didn’t see here.</p>
               : skill.review === 'reviewed' ? <p>You reviewed it as it is now. If a file changes, Operator says so.</p>
                 : <button className={`${sessions.button} ${styles.main}`} onClick={mark}>MARK REVIEWED</button>}
           </section>

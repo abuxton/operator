@@ -39,6 +39,23 @@ describe('finding skills', () => {
     expect(skills[0].hash).not.toBe('')
   })
 
+  // Only some disks take SKILL.md and skill.md for the same file. Agents that ask for one then get the other.
+  it('reads a skill.md in small letters where the disk makes no difference', async () => {
+    await put('skills/small/skill.md', skill('small', 'Is read.'))
+    const same = await fs.stat(at('skills/small/SKILL.md')).then(() => true, () => false)
+    expect(await list()).toMatchObject(same ? [{ name: 'small', description: 'Is read.', files: [{ name: 'SKILL.md' }] }] : [])
+  })
+
+  it('says when a file came here if its own date means nothing, as in an archive', async () => {
+    await put('skills/old/SKILL.md', skill('old'))
+    await put('skills/new/SKILL.md', skill('new'))
+    await fs.utimes(at('skills/old/SKILL.md'), new Date('1980-01-01T00:00:00Z'), new Date('1980-01-01T00:00:00Z'))
+    await fs.utimes(at('skills/new/SKILL.md'), new Date('2026-05-01T00:00:00Z'), new Date('2026-05-01T00:00:00Z'))
+    const [recent, old] = await list()
+    expect(recent.modifiedAt).toBe('2026-05-01T00:00:00.000Z')
+    expect(Date.now() - Date.parse(old.modifiedAt)).toBeLessThan(60_000)
+  })
+
   it('is empty, without an error, where there is no such folder', async () => { expect(await list()).toEqual([]) })
 
   it('lists a linked skill, and says when two are the same folder', async () => {
