@@ -10,7 +10,7 @@ How a finished `develop` becomes a version people can install. It follows the gi
 |---|---|
 | adam | Says when to cut a release, tries the candidate, approves the merge into `main`, and presses Publish |
 | Claude | Makes the branch, the version number, the notes, the pull requests and the tags, once adam has said to |
-| GitHub Actions | Tests, builds the installers and puts them in a draft. It never publishes |
+| GitHub Actions | Tests, builds the Mac app and puts it in a draft. It never publishes |
 
 There is no calendar. A release is cut when `develop` has something worth having.
 
@@ -30,7 +30,7 @@ There is no calendar. A release is cut when `develop` has something worth having
 1. **Branch.** Make `release/0.2.0` from `develop`. From here it only gets fixes. New work carries on in `develop`.
 2. **Number.** Run `npm version 0.2.0-rc.1 --no-git-tag-version`, which also changes `package-lock.json`, and commit.
 3. **Pull request into `main`.** Open it now, as a draft, so that every check runs on each push.
-4. **Candidate.** Tag the branch `v0.2.0-rc.1`. The workflow makes a draft release with the installers.
+4. **Candidate.** Tag the branch `v0.2.0-rc.1`. The workflow makes a draft release with the Mac app.
 5. **Try it.** adam downloads the installer from the draft and uses it for a day. Fixes go into the release branch, each with a new candidate.
 6. **Final number.** Set `0.2.0`, commit, and wait for the checks. adam approves, and the pull request is merged into `main` with a merge commit.
 7. **Tag.** Tag that merge commit `v0.2.0`. The workflow builds again, from the tag, into a new draft.
@@ -44,7 +44,7 @@ Always use merge commits here, never squash. Squashing makes `main` and `develop
 
 Before a candidate:
 
-- Lint, type check, unit tests, build and window tests, on Linux and macOS, and on Windows if that installer is included.
+- Lint, type check, unit tests, build and window tests, on Linux and macOS. Releases are for Apple silicon Macs only, for now **[adam]**.
 - The packaged app starts and lists sessions from an invented home folder. It has the licence texts and no demo plugin.
 - No ticket in the release is waiting for a person's check.
 
