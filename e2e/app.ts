@@ -59,6 +59,9 @@ export const test = base.extend<{ launch: (options?: LaunchOptions) => Promise<L
 
 export { expect }
 
-export const resize = ({ app, page }: Pick<Launched, 'app' | 'page'>, width: number, height = 700) =>
-  app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(size.width, size.height), { width, height })
-    .then(() => page.waitForFunction((expected) => window.innerWidth === expected, width))
+/** Waits for the window to show first, because macOS then shrinks it to fit the screen, and an earlier size would be lost. */
+export async function resize({ app, page }: Pick<Launched, 'app' | 'page'>, width: number, height = 700): Promise<void> {
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible())).toBe(true)
+  await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(size.width, size.height), { width, height })
+  await page.waitForFunction((expected) => window.innerWidth === expected, width)
+}

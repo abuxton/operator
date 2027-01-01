@@ -2,11 +2,9 @@
 
 There is no release yet. These notes are for the test installers that [CI](../.github/workflows/ci.yml) builds, and for the releases to come.
 
-## macOS
+Operator is for Macs with an Apple chip (M1 or later). Open the `.dmg` file, and drag Operator to Applications.
 
-Use the `arm64` file on a Mac with an Apple chip (M1 or later), and `x64` on an Intel one. Open it, and drag Operator to Applications.
-
-### Why macOS stops it the first time
+## Why macOS stops it the first time
 
 Apple checks apps from developers who pay for an Apple account. Operator doesn't have one, so macOS can't say who made it, and asks you to decide. Only go on if the file came from `github.com/abuxton/operator`.
 
@@ -28,19 +26,13 @@ Never turn Gatekeeper, the protection itself, off for Operator. It isn't needed.
 
 A new version is a new download, so macOS asks again.
 
-## Windows
-
-Nobody has tried the installers on a real PC yet. Windows may warn that it doesn't know who made Operator, for the same reason.
-
 ## Removing it
 
-Quit Operator. On macOS, move it from Applications to the Bin. On Windows, uninstall it under Settings, Apps.
+Quit Operator, and move it from Applications to the Bin.
 
-Your settings, tags and notes stay, in case you come back. To remove those too, delete these folders. A clone of Operator uses the same ones.
+Your settings, tags, notes and daily totals stay, in case you come back. To remove those too, delete these two folders. A clone of Operator uses the same ones.
 
-| | Settings | Tags, notes and what it remembers |
-|---|---|---|
-| macOS | `~/.config/operator` | `~/Library/Application Support/Operator` |
-| Windows | `%APPDATA%\Operator` | `%APPDATA%\Operator` |
+- `~/.config/operator`: your settings
+- `~/Library/Application Support/Operator`: everything else that Operator keeps
 
 Your agents' own files are never touched.

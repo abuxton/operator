@@ -58,12 +58,9 @@ test('has the licences, and About opens them', async ({ launch }) => {
   await expect.poll(() => app.evaluate(() => (globalThis as { opened?: string }).opened)).toBe(path.join(resources, 'THIRD_PARTY_NOTICES.txt'))
 })
 
-test('is signed as a whole, for both kinds of Mac', () => {
+test('is signed as a whole', () => {
   test.skip(!mac, 'Only macOS has these signatures')
-  for (const folder of ['mac', 'mac-arm64']) {
-    const bundle = path.join(release, folder, 'Operator.app')
-    execFileSync('codesign', ['--verify', '--deep', '--strict', bundle], { stdio: 'inherit' })
-    const shown = execFileSync('codesign', ['--display', '--entitlements', '-', '--xml', bundle], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-    expect(shown).toContain('com.apple.security.cs.disable-library-validation')
-  }
+  execFileSync('codesign', ['--verify', '--deep', '--strict', mac], { stdio: 'inherit' })
+  const shown = execFileSync('codesign', ['--display', '--entitlements', '-', '--xml', mac], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  expect(shown).toContain('com.apple.security.cs.disable-library-validation')
 })
