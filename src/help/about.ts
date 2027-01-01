@@ -30,6 +30,9 @@ export const ABOUT: Record<KeyPlace, [string, string][]> = {
   skills: [
     ['Places', 'GLOBAL has the skills that work everywhere. Each project has its own, which work only there. Projects are the folders that your sessions ran in.'],
     ['Worth reading', 'What a skill could do, such as run a command as soon as it loads. Fixed rules find it. It doesn’t mean the skill is bad, and finding nothing doesn’t mean it is safe.'],
+    ['Operator, I need…', 'Say what a skill should do and press Return. Your words go to skills.sh, a public list of skills, and nothing else does. Open a result to read all of its collection first. How often a skill was installed is their count, and doesn’t mean it is safe.'],
+    ['INSTALL SKILLS', 'Name a repository or a folder, read what is in it, and choose. Nothing reaches an agent before you press INSTALL. Operator does it with npx skills, so a project’s skills are in its skills-lock.json.'],
+    ['Security ratings', 'What three services said about a public skill, on skills.sh. Operator only passes them on.'],
     ['CHANGED SINCE REVIEW', 'A file in it is not what it was when you marked it REVIEWED.'],
   ],
   plugins: [

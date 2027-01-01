@@ -1,0 +1,61 @@
+.install > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 12px; }
+.install > header h2 { margin: 0; font-size: calc(18px * var(--op-text-scale)); overflow-wrap: anywhere; }
+.install > header h2:focus { outline: none; }
+.main { border-color: var(--op-accent); background: var(--op-accent); color: var(--op-on-accent); }
+.main[aria-disabled='true'] { background: none; }
+.warning { color: var(--op-warning); }
+.about { margin-bottom: 12px; }
+
+.source { max-width: 90ch; }
+.source > div { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.source input { flex: 1 1 20em; min-height: 36px; padding: 0 12px; }
+.source input, .bar select { border: 1px solid var(--op-text-dim); background: var(--op-bg); color: var(--op-text); font: inherit; }
+.source p { margin: 0 0 8px; }
+
+.columns { display: grid; gap: 20px; align-items: start; }
+.list { min-width: 0; container-type: inline-size; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.list li { display: grid; grid-template-columns: 44px minmax(0, 1fr); border-top: 1px solid var(--op-border); }
+.list li[data-current] { background: var(--op-panel); box-shadow: inset 3px 0 var(--op-accent); }
+.tick { display: grid; place-items: center; cursor: pointer; }
+.tick input, .read input { flex: none; width: 24px; height: 24px; accent-color: var(--op-accent); }
+.list li > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 12px 8px 0; text-align: start; }
+.list li > button:hover { background: var(--op-panel-hover); }
+.list li > button:focus-visible { outline-offset: -2px; }
+.list b { overflow-wrap: anywhere; }
+.tags { text-align: end; }
+.says { color: var(--op-text-dim); }
+.figures { display: flex; gap: 10px; justify-content: end; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); }
+@container (max-width: 34em) { .list li > button { grid-template-columns: minmax(0, 1fr); } .tags, .figures { justify-content: start; text-align: start; } }
+.list details { margin-top: 12px; overflow-wrap: anywhere; }
+.list summary { min-height: 24px; color: var(--op-accent-text); cursor: pointer; }
+.list details li { display: list-item; padding: 6px 0; border: 0; }
+
+.review { min-width: 0; container-type: inline-size; }
+@media (min-width: 900px) {
+  .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .review { position: sticky; top: 0; max-height: calc(100vh - 220px); padding: 0 16px 16px; border: 1px solid var(--op-border); background: var(--op-panel); overflow-y: auto; }
+  .review > p { margin: 16px 0 0; }
+  .toList { display: none; }
+}
+@media (max-width: 899px) { .columns[data-open] .list { display: none; } }
+
+.bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; padding: 12px; border-top: 1px solid var(--op-accent); background: var(--op-panel); }
+.bar > p { display: flex; flex: 1 1 auto; gap: 12px; margin: 0; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.who button[aria-pressed='true'] { border-color: var(--op-accent); background: var(--op-accent); color: var(--op-on-accent); }
+.bar label { display: flex; align-items: center; gap: 8px; }
+.bar select { min-height: 36px; max-width: 16em; padding: 0 8px; }
+.bar small { flex-basis: 100%; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); text-align: end; }
+
+.confirm { max-width: 100ch; }
+.confirm h3 { margin: 18px 0 6px; font-size: calc(15px * var(--op-text-scale)); color: var(--op-accent-text); }
+.confirm p { margin: 0 0 10px; }
+.confirm code, .origin code { overflow-wrap: anywhere; user-select: text; }
+.confirm li { padding: 4px 0; }
+.confirm li[data-state='undone'], .confirm li[data-state='failed'] { color: var(--op-warning); }
+.confirm ul { margin-bottom: 12px; }
+.command { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--op-border); background: var(--op-bg); }
+.command code { flex: 1 1 20em; }
+.read { display: flex; gap: 12px; align-items: center; margin: 14px 0; cursor: pointer; }
+.origin p { margin: 0 0 10px; overflow-wrap: anywhere; }

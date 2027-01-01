@@ -48,12 +48,14 @@ export function createInstaller({ manifests, skills, cli, stager, changer, home,
     return skill
   })
 
-  /** Every folder that a skill is in at its place, for agents that Operator doesn't know too. */
-  async function foldersOf(def: SkillDef): Promise<string[]> {
-    const id = path.basename(def.folder)
-    const target = targetOfDef(def)
-    const known = await cli.agents().catch(() => [])
-    return [...new Set([def.folder, ...await changer.existing(id, known, target)])]
+  /** Every folder that a skill is in at its place, and those with another skill of its name, for agents that Operator doesn't know too. */
+  async function foldersOf(def: SkillDef) {
+    // Only the tool's own skills need the tool. Without it, any other can still go to the bin.
+    const known = await cli.agents().catch(async (error) => {
+      if (await entryOf(def)) throw error
+      return []
+    })
+    return changer.existing(def.folder, known, targetOfDef(def))
   }
 
   async function entryOf(def: SkillDef): Promise<LockEntry | undefined> {
@@ -65,9 +67,13 @@ export function createInstaller({ manifests, skills, cli, stager, changer, home,
     const entry = await entryOf(def)
     const cwd = targetOfDef(def).projectDir ?? home
     const source = entry ? sourceOf(entry, cwd, home) : null
+    // Without the tool's agents, only Operator's own view is left. Removing and updating ask again, and then it is an error.
+    const { same, others } = def.removable ? await foldersOf(def).catch(() => ({ same: [def.folder], others: [] })) : { same: [def.folder], others: [] }
     return {
-      id: path.basename(def.folder), source, links: source ? sourceLinks(source, entry?.commit, entry?.skillPath) : null, canUpdate: source !== null && source.kind !== 'folder',
-      folders: def.removable ? await foldersOf(def) : [def.folder],
+      id: path.basename(def.folder), source, links: source ? sourceLinks(source, entry?.commit, entry?.skillPath) : null,
+      // The list has only the name, so with two it can't be told which one the tool put there.
+      canUpdate: source !== null && source.kind !== 'folder' && !others.length,
+      folders: same, others,
       ...(entry && { from: entry.source, commit: entry.commit, updatedAt: entry.updatedAt }),
     }
   }
@@ -121,15 +127,17 @@ export function createInstaller({ manifests, skills, cli, stager, changer, home,
     /** Updates an installed skill to the one of its name in a collection that was fetched from its source. */
     async update(key: string, stagedId: string): Promise<Changed> {
       const def = skills.defOf(key)
-      const { id, folders } = await originOf(def)
-      const [skill] = chosen(stagedId, [id])
-      return changer.update(skill, folders, targetOfDef(def))
+      const { same, others } = await foldersOf(def)
+      if (others.length) throw new Error(`Another skill has this name: ${others.join(', ')}. The tool could change that one instead.`)
+      const [skill] = chosen(stagedId, [path.basename(def.folder)])
+      return changer.update(skill, same, targetOfDef(def))
     },
 
     async remove(key: string): Promise<void> {
       const def = skills.defOf(key)
       if (!def.removable) throw new Error("Operator can't remove this skill. Remove what brought it.")
-      await changer.remove(path.basename(def.folder), await foldersOf(def), targetOfDef(def))
+      const { same, others } = await foldersOf(def)
+      await changer.remove(path.basename(def.folder), same, targetOfDef(def), others.length > 0)
     },
   }
 }

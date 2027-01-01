@@ -12,6 +12,9 @@
 .more { min-height: 36px; padding: 0 12px; color: var(--op-accent-text); font-size: calc(13px * var(--op-text-scale)); text-align: start; }
 .more:hover { text-decoration: underline; }
 
+.views { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.views button[aria-pressed='true'] { border-color: var(--op-accent); background: var(--op-accent); color: var(--op-on-accent); }
+
 .place { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 20px; }
 .place h2 { margin: 0; font-size: calc(18px * var(--op-text-scale)); }
 .place span { flex: 1; color: var(--op-text-dim); overflow-wrap: anywhere; user-select: text; }

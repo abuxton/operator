@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import type { Release, UpdateStatus } from '../core/api'
 import { isNewer } from '../core/version'
+import { readCapped } from './read-capped'
 
 const LATEST = 'https://api.github.com/repos/abuxton/operator/releases/latest'
 const RELEASES = 'https://github.com/abuxton/operator/releases/'
 const LIMIT_MS = 10_000
-const LIMIT_BYTES = 1_000_000
 
 export const CHECK_EVERY_MS = 24 * 3_600_000
 /** How often to look whether a day has passed. One long timer would lose the time a laptop spends asleep. */
@@ -18,21 +18,6 @@ const answer = z.object({
   // Opened in the browser, so it has to be a page of this project. Parsed first, because `..` could lead out of it.
   html_url: z.string().max(500).refine((url) => URL.canParse(url) && new URL(url).href.startsWith(RELEASES)),
 })
-
-async function readCapped(response: Response): Promise<string> {
-  const reader = response.body?.getReader()
-  const decoder = new TextDecoder()
-  let [text, size] = ['', 0]
-  for (let part = await reader?.read(); part && !part.done; part = await reader?.read()) {
-    size += part.value.byteLength
-    if (size > LIMIT_BYTES) {
-      await reader?.cancel()
-      throw new Error('The answer is too large')
-    }
-    text += decoder.decode(part.value, { stream: true })
-  }
-  return text + decoder.decode()
-}
 
 export interface Updates {
   status(): News

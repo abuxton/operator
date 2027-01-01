@@ -1,5 +1,6 @@
+import type { SkillFact } from './skill-review'
 import type { SkillSource } from './skills-cli'
-import type { SourceLinks } from './staging'
+import type { SourceLinks, StagedSkill } from './staging'
 
 /** Why a skill can't be ticked: it is installed there from the same source, or something else has its name. `same` can still be given to another agent. */
 export type Taken = 'same' | 'older' | 'other' | 'tracked'
@@ -33,7 +34,16 @@ export interface Origin {
   id: string
   /** Every folder it is in. They go when it is removed. */
   folders: string[]
+  /** Folders with another skill of the same name. They stay. */
+  others: string[]
 }
 
 export type UpdateState = 'current' | 'available' | 'missing' | 'unknown'
 export interface UpdateCheck { state: UpdateState; changedHere: boolean; why?: string }
+
+/** What a skill can do that has to be read before it is installed. */
+const TO_READ: ReadonlySet<SkillFact['kind']> = new Set(['runs-on-load', 'hooks', 'allowed-tools', 'script'])
+
+/** Why the person has to say that they read it: others flagged it, nobody checked it, or it can run something. */
+export const mustBeRead = ({ ratings, facts }: Pick<StagedSkill, 'ratings' | 'facts'>): boolean =>
+  ratings.flagged || ratings.state !== 'rated' || facts.some(({ kind }) => TO_READ.has(kind))
