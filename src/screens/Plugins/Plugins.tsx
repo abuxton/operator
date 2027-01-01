@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PluginList } from '../../../core/plugins'
 import { colorOfAgent } from '../../../core/settings'
 import { ScreenHeader } from '../../ascii/Ascii'
 import { AgentMark } from '../../shell/AgentMark'
 import { goToSection, sectionTargets, useStreamTargets } from '../../rain/targets'
+import { SectionContext } from '../../shell/navigation-context'
 import { reasonOf } from '../../shell/reason'
 import { useSettings } from '../../shell/settings-context'
 import { useOthers } from '../../shell/useOthers'
@@ -49,6 +50,14 @@ export default function Plugins() {
     left.current = { id, top: scroller()?.scrollTop ?? 0 }
     setPage({ id, section })
   }
+  const asked = useContext(SectionContext)
+  const known = list !== null
+  // Help asked for an agent's page.
+  useEffect(() => {
+    if (!asked || !known) return
+    left.current = { id: asked.id, top: 0 }
+    setPage({ id: asked.id })
+  }, [asked, known])
   const back = useCallback(() => setPage(null), [])
   // A page opens at its top or the part asked for, and the list comes back where it was.
   useLayoutEffect(() => {

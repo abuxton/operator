@@ -11,9 +11,10 @@ test('a wall takes a share of the sessions, opens them in the main window, and g
   await expect.poll(() => keys(page).then(({ length }) => length)).toBeGreaterThan(10)
   const alone = await keys(page)
 
-  const [wall] = await Promise.all([app.waitForEvent('window'), page.getByRole('button', { name: 'USE ALL SCREENS' }).click()])
+  await page.keyboard.press('h')
+  const [wall] = await Promise.all([app.waitForEvent('window'), page.getByRole('button', { name: 'ALL SCREENS' }).click()])
   await expect.poll(() => keys(wall).then(({ length }) => length)).toBeGreaterThan(3)
-  await expect(page.getByText('ON THIS SCREEN')).toBeVisible()
+  await expect(page.getByText(/\d+ ON THIS SCREEN/)).toBeVisible()
   await expect.poll(async () => [...await keys(page), ...await keys(wall)].sort()).toEqual([...alone].sort())
   // Only rain, without the sidebar.
   await expect(wall.getByRole('navigation')).toHaveCount(0)
@@ -45,7 +46,8 @@ test('a wall takes a share of the sessions, opens them in the main window, and g
 
 test('walls are back at the next launch, in the rain', async ({ launch }) => {
   const first = await launch(demo)
-  await Promise.all([first.app.waitForEvent('window'), first.page.getByRole('button', { name: 'USE ALL SCREENS' }).click()])
+  await first.page.keyboard.press('h')
+  await Promise.all([first.app.waitForEvent('window'), first.page.getByRole('button', { name: 'ALL SCREENS' }).click()])
   await expect.poll(() => first.page.evaluate(() => window.operator.settings.get().then(({ walls }) => walls.length))).toBeGreaterThan(0)
   await first.app.close()
 

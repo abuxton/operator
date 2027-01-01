@@ -7,8 +7,10 @@ import type { ScreenId } from './screens'
 export const NavigationContext = createContext<(screen: ScreenId, link?: SessionLink) => void>(() => {})
 /** The session that SESSIONS was asked to open. A new object for each ask. */
 export const LinkContext = createContext<SessionLink | null>(null)
-/** The section that SETTINGS was asked to show, by element id. A new object for each ask. */
+/** The section that SETTINGS was asked to show, by element id, or the agent whose page PLUGINS was asked for. A new object for each ask. */
 export const SectionContext = createContext<{ id: string } | null>(null)
+/** The help panel. `controls` is its place for what the screen can be told to do, while it is open. */
+export const HelpContext = createContext<{ open: boolean; controls: HTMLElement | null; toggle(): void }>({ open: false, controls: null, toggle: () => {} })
 /** Plays the start-up again, which ends on the home screen. */
 export const ReplayContext = createContext<() => void>(() => {})
 /** The home screen's layout as last chosen, until Operator closes. Null is the one it opens in. */

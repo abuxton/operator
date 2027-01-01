@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { SessionLink } from '../../../core/api'
 import { formatTokens } from '../../../core/format'
-import { RAIN_LAYOUTS } from '../../../core/rain-layout'
 import { MAIN_SCREEN } from '../../../core/rain-walls'
 import { sessionLink, toGroups, workloadSummary } from '../../../core/workload'
 import { Solid } from '../../ascii/Ascii'
@@ -10,15 +9,16 @@ import { RainWall, type PickedStream } from '../../rain/RainWall'
 import { RainAgainContext, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { useLetGo } from '../../rain/useLetGo'
 import { useRainLayout } from '../../rain/useRainLayout'
-import { NavigationContext, RainLayoutContext } from '../../shell/navigation-context'
+import { HelpContext, NavigationContext, RainLayoutContext } from '../../shell/navigation-context'
 import { useSettings } from '../../shell/settings-context'
+import { useKeys } from '../../shell/useKeys'
 import { useNow } from '../../shell/useNow'
 import { agentLooks, haveAnswered, usePlugins, type Plugins } from '../../shell/usePlugins'
 import { useSessions } from '../../shell/useSessions'
 import { isOn, useWalls } from '../../shell/useWalls'
 import { PluginReasons } from '../PluginReasons'
+import { Controls } from './Controls'
 import { Decoded } from './Decoded'
-import { Key } from './Key'
 import styles from './Rain.module.css'
 
 const WAITING = sectionTargets({ rain: 'Sessions' })
@@ -42,7 +42,7 @@ export default function Rain() {
   const [refreshing, setRefreshing] = useState(false)
   /** How often the rain was started again. */
   const [round, setRound] = useState(0)
-  const [explained, setExplained] = useState(false)
+  const help = useContext(HelpContext)
   const refresh = () => {
     if (refreshing) return
     setRefreshing(true)
@@ -72,13 +72,14 @@ export default function Rain() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (explained) return setExplained(false)
       setPicked(null)
       if (layout === 'monitors') choose('downpour')
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   })
+
+  useKeys({ layout: () => choose(layout === 'monitors' ? 'downpour' : 'monitors') })
 
   const { running, tokensToday, covers } = workloadSummary(sessions ?? [], now)
   const partly = all.some(({ agent }) => !covers.includes(agent))
@@ -87,30 +88,11 @@ export default function Rain() {
 
   return (
     <div id="rain" className={styles.rain}>
-      <header className={styles.top}>
-        <h1>RAIN</h1>
-        <p>
-          <b>{running} RUNNING</b>
-          {tokensToday !== null && <> · {formatTokens(tokensToday)} TOKENS TODAY{partly && ` (${covers.map((id) => agents.get(id)?.name ?? id).join(', ')})`}</>}
-          {openWalls.length > 0 && <> · {groups.length} ON THIS SCREEN</>}
-          {hidden > 0 && <> · <button className={styles.more} onClick={() => goTo('sessions')}>+{hidden} MORE</button></>}
-        </p>
-        <div className={styles.controls}>
-          <button className={styles.button} aria-expanded={explained} aria-controls="marks" onClick={() => setExplained(!explained)}>MARKS</button>
-          <button className={styles.button} onClick={refresh}>REFRESH</button>
-          {screens > 1 && (
-            <button className={styles.button} onClick={() => void window.operator.walls.setEnabled(spare).catch(console.error)}>
-              {spare ? 'USE ALL SCREENS' : 'USE ONE SCREEN'}
-            </button>
-          )}
-          <div className={styles.choice} role="group" aria-label="Layout">
-            {RAIN_LAYOUTS.map((each) => (
-              <button key={each} className={styles.button} aria-pressed={layout === each} onClick={() => choose(each)}>{each.toUpperCase()}</button>
-            ))}
-          </div>
-        </div>
-      </header>
-      {explained && <Key agents={[...agents.values()]} />}
+      <h1>RAIN</h1>
+      {help.controls && (
+        <Controls into={help.controls} layout={layout} screens={screens > 1 ? !spare : undefined} onLayout={choose} onRefresh={refresh}
+          onScreens={(all) => void window.operator.walls.setEnabled(all).catch(console.error)} />
+      )}
 
       {known && !all.length ? (
         <div className={styles.empty}>
@@ -127,7 +109,12 @@ export default function Rain() {
               onExpand={() => choose('monitors')} onHidden={setHidden} />
           </div>
           <Decoded group={group ?? undefined} session={session ?? undefined} agent={group ? agents.get(group.agent) : undefined} plugins={plugins}
-            picked={picked} onOpen={open} layout={layout} />
+            picked={picked} onOpen={open}>
+            <b>{running} RUNNING</b>
+            {tokensToday !== null && <> · {formatTokens(tokensToday)} TOKENS TODAY{partly && ` (${covers.map((id) => agents.get(id)?.name ?? id).join(', ')})`}</>}
+            {openWalls.length > 0 && <> · {groups.length} ON THIS SCREEN</>}
+            {hidden > 0 && <> · <button className={styles.more} onClick={() => goTo('sessions')}>+{hidden} MORE</button></>}
+          </Decoded>
         </div>
       )}
     </div>

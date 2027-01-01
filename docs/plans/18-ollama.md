@@ -121,7 +121,7 @@ Use `ollama run` for a day with Operator open. Is a model's name and folder wort
 
 Only once someone who uses the Ollama app can try it. Look at a real database before writing code: Ollama changes its tables often. `node:sqlite` works in Electron 45.8.3; a packaged build is still to be checked.
 
-**Files:** `plugins/ollama/{operator.plugin.json,index.ts,desktop.ts,db.ts}` and tests, `plugins/ollama/fixtures/make-db.ts`
+**Files:** `plugins/ollama/{operator.plugin.json,index.ts,desktop.ts,db.ts}` and tests, `plugins/ollama/__fixtures__/make-db.ts`
 
 **Build**
 - Agent `ollama`, sigil `O`. Platform `ollama/desktop`, surface `desktop`, for macOS and Windows. Access: reads the database, network `127.0.0.1` only.

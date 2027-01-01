@@ -2,19 +2,22 @@ import { useEffect, useMemo, useState } from 'react'
 import type { RainLayout } from '../../core/rain-layout'
 import { textScale, type Settings } from '../../core/settings'
 import { toGroups } from '../../core/workload'
+import { HelpPanel } from '../help/HelpPanel'
 import { RainWall, type PickedStream } from '../rain/RainWall'
 import { useLetGo } from '../rain/useLetGo'
 import { useRainLayout } from '../rain/useRainLayout'
 import { SettingsContext, useSettings } from '../shell/settings-context'
+import { useKeys } from '../shell/useKeys'
 import { useNow } from '../shell/useNow'
 import { agentLooks, usePlugins } from '../shell/usePlugins'
 import { useSessions } from '../shell/useSessions'
 import { isOn, useWalls } from '../shell/useWalls'
 import { useLook } from '../theme/look'
 import { LookProvider } from '../theme/LookProvider'
+import styles from './Wall.module.css'
 
 /** A whole screen of rain, beside the main window. Its settings are the main window's. */
-export function Wall({ id, initialSettings }: { id: string; initialSettings: Settings }) {
+export function Wall({ id, initialSettings, version }: { id: string; initialSettings: Settings; version: string }) {
   const [settings, setSettings] = useState(initialSettings)
   useEffect(() => window.operator.on('settings.changed', () => { void window.operator.settings.get().then(setSettings, console.error) }), [])
   useEffect(() => {
@@ -24,12 +27,12 @@ export function Wall({ id, initialSettings }: { id: string; initialSettings: Set
   const access = useMemo(() => ({ settings, update: async () => {} }), [settings])
   return (
     <SettingsContext.Provider value={access}>
-      <LookProvider settings={settings}><WallRain id={id} /></LookProvider>
+      <LookProvider settings={settings}><WallRain id={id} version={version} /></LookProvider>
     </SettingsContext.Provider>
   )
 }
 
-function WallRain({ id }: { id: string }) {
+function WallRain({ id, version }: { id: string; version: string }) {
   const { settings } = useSettings()
   const sessions = useSessions()
   const plugins = usePlugins()?.plugins
@@ -60,10 +63,19 @@ function WallRain({ id }: { id: string }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [id, layout, moving])
 
+  const [helping, setHelping] = useState(false)
+  useKeys({
+    help: () => setHelping(!helping),
+    layout: () => choose(layout === 'monitors' ? 'downpour' : 'monitors'),
+  })
+
   return (
-    <main ref={main} style={{ height: '100%' }} aria-label="Sessions on this screen">
-      <RainWall groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onExpand={() => choose('monitors')}
-        onOpen={(link) => void window.operator.walls.openSession(link)} />
-    </main>
+    <div className={styles.wall}>
+      <main ref={main} aria-label="Sessions on this screen">
+        <RainWall groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onExpand={() => choose('monitors')}
+          onOpen={(link) => void window.operator.walls.openSession(link)} />
+      </main>
+      {helping && <HelpPanel place="wall" label="THIS SCREEN" version={version} onClose={() => setHelping(false)} />}
+    </div>
   )
 }

@@ -45,6 +45,7 @@ export interface Config {
   fontSize: number
   density: (typeof DENSITIES)[number]
   showCost: boolean
+  singleKeys: boolean
   startAgent: string
   autoTags: AutoTagRule[]
   checkForUpdates: boolean
@@ -74,6 +75,7 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   fontSize: { schema: between(FONT_SIZE), default: FONT_SIZE.default, about: 'The size of text alone, in pixels. Headings and small print keep their proportion to it.' },
   density: { schema: z.enum(DENSITIES), default: 'default', about: 'How much room each row takes.' },
   showCost: { schema: z.boolean(), default: true, about: 'Whether to show what sessions cost.' },
+  singleKeys: { schema: z.boolean(), default: true, about: 'Whether single keys, such as ? for help and 1 for RAIN, do something. They never do while you type.' },
   startAgent: { schema: z.string(), default: 'all', about: 'The agent that SESSIONS, TOKENS and ACTIVITY show first, by its id, or "all". An id that is not on this computer counts as "all".' },
   autoTags: { schema: z.array(autoTagRule), default: [], about: 'Tags that sessions get from the folder they ran in, or any folder above it. Your own tags stay as they are.' },
   checkForUpdates: { schema: z.boolean(), default: true, about: 'Whether to ask GitHub once a day if there is a new version of Operator.' },

@@ -52,6 +52,7 @@
 .item[aria-current] { background: var(--op-accent); color: var(--op-on-accent); }
 .item[aria-current] .label { font-weight: 700; }
 .item:focus-visible { outline-offset: -2px; }
+.item kbd { margin-left: auto; font: inherit; font-size: calc(12px * var(--op-text-scale)); }
 .item[aria-current]:focus-visible { outline-color: var(--op-on-accent); outline-offset: -4px; }
 
 /* Small, because it is only for looking up. A newer version makes it stand out. */
@@ -74,6 +75,9 @@
 .newer { padding: 0 6px; background: var(--op-accent); color: var(--op-on-accent); font-weight: 700; }
 
 .content { grid-area: content; overflow: hidden; }
+.help { grid-area: content; display: grid; z-index: 3; justify-self: end; width: 420px; max-width: 100%; overflow: hidden; }
+/* The rain fits any space, so it makes room. Other screens stay as they are, under the panel. */
+@media (min-width: 901px) { .content[data-beside='true'] { padding-right: 420px; } }
 
 .reload { margin-top: 16px; min-height: var(--op-row); padding: 0 16px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }
 .reload:hover { background: var(--op-panel-hover); }
@@ -84,6 +88,7 @@
   .name { visibility: visible; }
   .brand { display: none; }
   .item { justify-content: center; padding: 0; }
+  .item kbd { display: none; }
   .version { justify-content: center; padding: 8px 0; font-size: calc(11px * var(--op-text-scale)); text-align: center; }
   .build { display: none; }
   .newer { padding: 0 2px; }
@@ -110,6 +115,6 @@
   .item[data-first='bottom'] { margin-top: 0; }
   .version { width: 56px; border-top: 0; border-left: 1px solid var(--op-border); }
   .label { left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
-  /* Keep the last tooltip inside the window. */
-  .item:nth-last-child(2) .label { left: auto; right: 0; transform: none; }
+  /* Keep the last tooltip inside the window, also before the version tag is there. */
+  .item:nth-last-child(1 of .item) .label { left: auto; right: 0; transform: none; }
 }

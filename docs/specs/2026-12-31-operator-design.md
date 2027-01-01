@@ -279,7 +279,7 @@ The core owns tags, notes, pins and renames for every agent, in `<userData>/meta
 
 **Continuing a session** **[adam]**: `continueCommand` is shown whole, to copy. Operator never runs it. The plugin quotes any folder name in it, and gives no command when the name can't be pasted safely.
 
-For the four marks (section 5.2), a record gains optional fields for where the session runs, whether it waits for the person, and what it is doing. Job 5.8 settles their form. Like everything here, they are left out when the plugin doesn't know.
+For the marks (section 5.2), a record gains optional fields for where the session runs, whether it waits for the person, and what it is doing. Job 5.8 settles their form. Like everything here, they are left out when the plugin doesn't know.
 
 `status` is `running` only when there is evidence, such as a live process id. A platform that can't tell says `unknown`; the UI doesn't guess.
 
@@ -481,18 +481,21 @@ The marks here stand in for whichever set is chosen.
 
 Pointing at or focusing any stream decodes that session **[adam]**: each stream spells its own label downwards while the rain goes on falling, and a panel of fixed height below gives the session's title, agent, platform and context use, with a button for each stream. What a click does depends on the layout (below). On touch, the first tap decodes and the second counts as the click.
 
-**Four marks [adam, being built]:** every session becomes exactly four columns, and the mark at the top of each says one thing. This replaces the table above once it is merged. adam chose it from a [moving mock-up](https://claude.ai/artifact/Q2MsrP79NmV2BGcgNMvqia):
+**Five marks [adam, being built]:** every session becomes exactly five columns, and the mark at the top of each says one thing. This replaces the table above once it is merged. adam chose it from a [moving mock-up](https://claude.ai/artifact/Q2MsrP79NmV2BGcgNMvqia):
 
 | Column | Says | When it isn't known |
 |---|---|---|
-| 1 | The agent. Its length is the share of the context window in use | Always known |
+| 1 | The agent | Always known |
 | 2 | Where it runs: terminal, desktop app, editor, cloud or in the background | A question mark |
 | 3 | Its state: working, waiting for the person, ready, or ended | What `status` tells, and no more |
 | 4 | What it is doing, such as reading, editing or running a command | A question mark |
+| 5 | How full its context is **[adam]**: a cup, empty below 50%, half filled from 50% and nearly full from 80%. The column's length shows it too | A question mark |
 
-- The marks stay still while the rain falls. Letters are the default, and a setting shows icons instead **[adam]**. Icons are our own drawings, never a company's logo.
+- **The order is random [adam]:** each session has its five columns in an order of its own, so the marks don't line up into a pattern. A setting puts them in the order above, led by the agent. A session keeps its order for as long as it is there **[call]**, so nothing jumps when sessions are read again.
+- The marks stay still while the rain falls. Each has its session's own colour, and each column a slightly different tone, so they can be read without standing out **[adam]**. Only the rabbit is white. Letters are the default, and a setting shows icons instead **[adam]**. Icons are our own drawings, never a company's logo.
+- In a narrow window the columns give way in this order: where it runs, context, what it is doing, state. The agent always stays.
 - The counts of tools, files, subagents and skills lose their own columns. They are listed when the person points at the session.
-- **The white rabbit [adam]** is one white character, an upside-down R whose legs are the ears. It hops down through the four columns of a session that is blocked until the person answers a question or gives a permission, and only then. A session that has finished its turn shows *ready*. The third mark is the same character, standing still, and with reduced motion that is all there is.
+- **The white rabbit [adam]** is one white character, an upside-down R whose legs are the ears. It hops down through the columns of a session that is blocked until the person answers a question or gives a permission, and only then. A session that has finished its turn shows *ready*. The state mark is the same character, standing still, and with reduced motion that is all there is.
 - Nothing is guessed. A platform that can't tell whether a session waits never gets a rabbit.
 - Sessions are read every 10 seconds, so a rabbit can come or go that late.
 
@@ -532,15 +535,15 @@ A monitor is at least 96×78 px. When they don't all fit, ended sessions become 
 **Several monitors.** Sessions are split across the monitors, and each one appears on one screen only **[adam]**. The rest of this list is **[call]**:
 
 - With one screen in use, the main window shows every session.
-- USE ALL SCREENS, on RAIN, opens a wall on every other screen: rain only, edge to edge, with no sidebar. It is off until asked for, because covering someone's screens unasked is rude. Then it is remembered.
+- ALL SCREENS, in the help on RAIN, opens a wall on every other screen: rain only, edge to edge, with no sidebar. It is off until asked for, because covering someone's screens unasked is rude. Then it is remembered.
 - The main window takes a share like any wall. Running sessions are spread evenly, and bigger areas take more. A session stays on its screen while both exist.
 - The main window keeps its share while it shows another screen, such as SESSIONS, so looking around doesn't reshuffle the walls. SESSIONS always lists every session.
-- The header counts everything and says how many are here: `9 RUNNING · 4 ON THIS SCREEN`.
+- The panel below the rain counts everything and says how many are here: `9 RUNNING · 4 ON THIS SCREEN`.
 - Each wall has its own layout, and settles by the same setting.
 - In a wall's Monitors, clicking a stream opens it in the main window. Escape goes back to the rain, and from there closes that wall, and its sessions move to the others.
 - Unplugging a screen moves its sessions to the others, the main window included. Plugging it back in brings its wall back.
 
-A header line shows sessions running and tokens today. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
+RAIN has no bar of its own: the rain fills the window. Its controls, DOWNPOUR, MONITORS, ALL SCREENS and REFRESH, are at the top of the help and show only while it is open **[adam]**. The panel below the rain shows sessions running, tokens today and how many sessions didn't fit, while no session is being read **[call]**. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
 
 **Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target)`. Ticket 13 adds the row to it.
 
@@ -642,6 +645,16 @@ When Operator needs something changed on the person's computer or in their envir
 - A setting that would record what people type is never suggested without saying so plainly.
 
 Ticket 23 builds the page that shows this.
+
+### 5.11 Keyboard and help
+
+`?` or `h` opens a help panel over any screen. The screens have hot keys, and the rain can be steered from the keyboard **[adam]**. The rest is **[call]**, built in ticket 24:
+
+- The panel says what the screen shows, which keys work there and what the marks mean. A button opens it too.
+- `1` to `6` open the screens. In the rain, arrows choose a session and a column, Enter opens it, `r` goes to the next session that waits for the person, and `m` switches the layout.
+- Single keys never act while someone types or holds Cmd, Ctrl or Alt, and a setting turns them off for people whose screen reader or speech control needs those keys.
+- No key deletes, clears or saves anything.
+- One list of keys drives the app, the panel and `docs/keyboard.md`.
 
 ## 6. Failure behaviour
 

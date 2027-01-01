@@ -3,6 +3,8 @@
 .wall canvas[data-fill] { transition: opacity 0.4s; }
 .wall[data-gliding='true'] canvas[data-fill] { opacity: 0; }
 .sessions { position: absolute; inset: 0; }
+.note { position: absolute; top: 12px; left: 50%; z-index: 1; max-width: calc(100% - 24px); padding: 4px 14px; transform: translateX(-50%); border: 1px solid var(--op-border); background: var(--op-panel); color: var(--op-text); pointer-events: none; }
+.note:empty { visibility: hidden; }
 
 .session { position: absolute; color: var(--agent, var(--op-accent)); }
 .session[data-frame='true'] { border: 1px solid color-mix(in srgb, currentColor 45%, transparent); }

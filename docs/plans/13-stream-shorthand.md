@@ -12,7 +12,7 @@ All characters already come from `glyphsFor(target)`. This gives it the row as w
 
 The main stream of each session carries the full code. Its other streams start with one character for their kind, then the first letters of their label.
 
-Since job 5.8, the top of each session's four columns already says the agent, where it runs, its state and what it is doing. Look at this table again before starting: the code only needs what those marks don't say.
+Since job 5.8, the top of each session's five columns already says the agent, where it runs, its state, what it is doing and how full its context is. Look at this table again before starting: the code only needs what those marks don't say.
 
 A starting proposal, for adam to change. Reading down from the head of a main stream:
 

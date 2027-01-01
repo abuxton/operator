@@ -9,6 +9,7 @@ Operator is a rebuild of [gridwatch](https://github.com/abuxton/gridwatch) with 
 - [Design spec](docs/specs/2026-12-31-operator-design.md): what it is and how it fits together
 - [Which agents it can watch](docs/supported-agents.md), which it can't, and why
 - [Configuration](docs/configuration.md): the config file, and every setting with its default
+- [Keyboard](docs/keyboard.md): every key. Press `?` in the app for the same
 - [Installing](docs/installing.md): the macOS warning, and how to remove it all
 - [Contributing](CONTRIBUTING.md), and the [guide to writing a plugin](docs/plugins/guide.md) for an agent it can't watch yet
 - [Plans](docs/plans/README.md): one plan per ticket, broken into jobs, in build order

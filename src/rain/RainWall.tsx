@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import type { SessionLink } from '../../core/api'
 import { blend, EMPTY_LAYOUT, layoutDownpour, layoutMonitors, sameLayout, TITLE_HEIGHT, type Area, type Layout, type Placed, type RainLayout } from '../../core/rain-layout'
 import { sessionLink, type StreamGroup, type WorkloadStream } from '../../core/workload'
 import { AgentMark } from '../shell/AgentMark'
+import { useKeys } from '../shell/useKeys'
 import type { AgentLook } from '../shell/usePlugins'
 import { useLook } from '../theme/look'
 import { drawLive } from './draw-live'
@@ -122,7 +123,12 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
 
 type SessionsProps = Omit<Props, 'layout' | 'onOpen' | 'onExpand' | 'onHidden' | 'onCost'> & { layout: Layout; onPress(link: SessionLink): void }
 
-/** The buttons over the rain. Left and right go from session to session, up and down through one's streams as they stand on the screen. */
+const NOTE_MS = 3000
+
+/** The stream that names the session, wherever it stands among the others. */
+const mainOf = (streams: WorkloadStream[]) => streams.find(({ kind }) => kind === 'main') ?? streams[0]
+
+/** The buttons over the rain. Left and right go from session to session, up and down through one's streams as they stand on the screen, from anywhere in the window. */
 function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsProps) {
   const root = useRef<HTMLDivElement>(null)
   const [tabStop, setTabStop] = useState<PickedStream | null>(null)
@@ -138,7 +144,7 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
 
   const stopAt = shown.find(({ group }) => group.key === tabStop?.key) ?? shown[0]
   const stop: PickedStream | null = stopAt
-    ? { key: stopAt.group.key, stream: stopAt.streams.find(({ id }) => id === tabStop?.stream)?.id ?? stopAt.streams[0].id }
+    ? { key: stopAt.group.key, stream: stopAt.streams.find(({ id }) => id === tabStop?.stream)?.id ?? mainOf(stopAt.streams).id }
     : null
 
   // When the focused stream goes, the keyboard stays with its session.
@@ -147,18 +153,43 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
   const focusOn = ({ key, stream }: PickedStream) =>
     root.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"][data-stream="${CSS.escape(stream)}"]`)?.focus()
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    const at = shown.findIndex(({ group }) => group.key === stop?.key)
-    if (at < 0) return
-    const across = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
-    const along = { ArrowDown: 1, ArrowUp: -1 }[event.key]
-    if (!across && !along) return
-    event.preventDefault()
-    const { place: { streamIds }, group, streams } = shown[across ? (at + across + shown.length) % shown.length : at]
-    const next = streamIds[(streamIds.indexOf(stop!.stream) + (along ?? 0) + streamIds.length) % streamIds.length]
-    // A session is entered at its agent, which stands for all of it. One that is only a title has nothing else.
-    focusOn({ key: group.key, stream: (along && next) || streams[0].id })
-  }
+  /** Why a jump to a waiting session went nowhere. */
+  const [note, setNote] = useState<{ text: string } | null>(null)
+  useEffect(() => {
+    if (!note) return
+    const end = setTimeout(() => setNote(null), NOTE_MS)
+    return () => clearTimeout(end)
+  }, [note])
+
+  /** The session the arrow keys go on from, and whether the person is already at it. */
+  const from = (picked && shown.some(({ group }) => group.key === picked.key) ? picked : stop)
+  const isThere = () => from === picked || Boolean(root.current?.contains(document.activeElement))
+  const at = shown.findIndex(({ group }) => group.key === from?.key)
+  useKeys({
+    sessions: ({ by = 0 }, event) => {
+      if (!from) return
+      event.preventDefault()
+      // The first press shows where the keyboard is.
+      if (!isThere()) return focusOn(from)
+      const { group, streams } = shown[(at + by + shown.length) % shown.length]
+      focusOn({ key: group.key, stream: mainOf(streams).id })
+    },
+    columns: ({ by = 0 }, event) => {
+      // There they scroll.
+      if (!from || (event.target as Element).closest?.('[data-arrows]')) return
+      event.preventDefault()
+      if (!isThere()) return focusOn(from)
+      const { place: { streamIds }, group, streams } = shown[at]
+      // A session that is only a title has no other stream to go to.
+      const next = streamIds[(streamIds.indexOf(from.stream) + by + streamIds.length) % streamIds.length] ?? mainOf(streams).id
+      focusOn({ key: group.key, stream: next })
+    },
+    rabbit: () => {
+      const waiting = (isThere() ? [...shown.slice(at + 1), ...shown.slice(0, at + 1)] : shown).find(({ group }) => group.waiting)
+      setNote(waiting ? null : { text: groups.some((group) => group.waiting) ? 'The session that waits doesn’t fit here. It is in SESSIONS.' : 'No session here is waiting for you.' })
+      if (waiting) focusOn({ key: waiting.group.key, stream: mainOf(waiting.streams).id })
+    },
+  })
 
   const click = (event: MouseEvent, group: StreamGroup, stream: WorkloadStream) => {
     // The first tap decodes a session and the second goes on. A key press reports no clicks.
@@ -170,40 +201,43 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
   }
 
   return (
-    <div ref={root} className={styles.sessions} role="toolbar" aria-label="Sessions" onKeyDown={onKeyDown}
-      onPointerDown={(event) => { press.current = { touch: event.pointerType !== 'mouse', decoded: picked?.key } }}
-      onClick={(event) => { if (event.target === root.current && event.detail < 2) onPick(null) }}
-      onPointerMove={(event) => { if (picked && isPointing(event) && event.target === root.current) onPick(null) }}>
-      {shown.map(({ place, group, streams }) => (
-        <div key={group.key} className={styles.session} role="group" aria-label={group.streams[0].label} data-form={place.form} data-frame={place.frame}
-          data-picked={picked?.key === group.key} data-status={group.status}
-          style={{ left: place.x, top: place.y, width: place.width, height: place.height, '--agent': agents.get(group.agent)?.color } as React.CSSProperties}>
-          {streams.map((stream) => (
-            <button key={stream.id} data-key={group.key} data-stream={stream.id} data-picked={picked?.key === group.key && picked.stream === stream.id}
-              className={stream.kind === 'main' ? styles.main : styles.stream}
-              style={stream.kind === 'main' ? undefined : streamPlace(place, stream.id)}
-              tabIndex={stop?.key === group.key && stop.stream === stream.id ? 0 : -1}
-              aria-label={stream.kind === 'main'
-                ? [stream.label, agents.get(group.agent)?.name, group.status, group.stale && 'stale', group.waiting && 'waiting for you'].filter(Boolean).join(', ')
-                : `${stream.label}, ${KIND[stream.kind]}`}
-              onPointerMove={(event) => {
-                if (isPointing(event) && !(picked?.key === group.key && picked.stream === stream.id)) onPick({ key: group.key, stream: stream.id })
-              }}
-              onFocus={(event) => {
-                focused.current = event.currentTarget
-                setTabStop({ key: group.key, stream: stream.id })
-                if (event.target.matches(':focus-visible')) onPick({ key: group.key, stream: stream.id })
-              }}
-              onBlur={(event) => { if (event.currentTarget.isConnected) focused.current = null }}
-              onClick={(event) => click(event, group, stream)}>
-              {stream.kind === 'main' && (
-                <span aria-hidden="true"><b><AgentMark {...agents.get(group.agent)} /></b> {stream.label}{group.stale && ' (STALE)'}</span>
-              )}
-            </button>
-          ))}
-        </div>
-      ))}
-    </div>
+    <>
+      <p className={styles.note} role="status">{note?.text}</p>
+      <div ref={root} className={styles.sessions} role="toolbar" aria-label="Sessions"
+        onPointerDown={(event) => { press.current = { touch: event.pointerType !== 'mouse', decoded: picked?.key } }}
+        onClick={(event) => { if (event.target === root.current && event.detail < 2) onPick(null) }}
+        onPointerMove={(event) => { if (picked && isPointing(event) && event.target === root.current) onPick(null) }}>
+        {shown.map(({ place, group, streams }) => (
+          <div key={group.key} className={styles.session} role="group" aria-label={mainOf(group.streams).label} data-form={place.form} data-frame={place.frame}
+            data-picked={picked?.key === group.key} data-status={group.status}
+            style={{ left: place.x, top: place.y, width: place.width, height: place.height, '--agent': agents.get(group.agent)?.color } as React.CSSProperties}>
+            {streams.map((stream) => (
+              <button key={stream.id} data-key={group.key} data-stream={stream.id} data-picked={picked?.key === group.key && picked.stream === stream.id}
+                className={stream.kind === 'main' ? styles.main : styles.stream}
+                style={stream.kind === 'main' ? undefined : streamPlace(place, stream.id)}
+                tabIndex={stop?.key === group.key && stop.stream === stream.id ? 0 : -1}
+                aria-label={stream.kind === 'main'
+                  ? [stream.label, agents.get(group.agent)?.name, group.status, group.stale && 'stale', group.waiting && 'waiting for you'].filter(Boolean).join(', ')
+                  : `${stream.label}, ${KIND[stream.kind]}`}
+                onPointerMove={(event) => {
+                  if (isPointing(event) && !(picked?.key === group.key && picked.stream === stream.id)) onPick({ key: group.key, stream: stream.id })
+                }}
+                onFocus={(event) => {
+                  focused.current = event.currentTarget
+                  setTabStop({ key: group.key, stream: stream.id })
+                  if (event.target.matches(':focus-visible')) onPick({ key: group.key, stream: stream.id })
+                }}
+                onBlur={(event) => { if (event.currentTarget.isConnected) focused.current = null }}
+                onClick={(event) => click(event, group, stream)}>
+                {stream.kind === 'main' && (
+                  <span aria-hidden="true"><b><AgentMark {...agents.get(group.agent)} /></b> {stream.label}{group.stale && ' (STALE)'}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+    </>
   )
 }
 

@@ -1,11 +1,13 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { SessionLink } from '../../core/api'
+import type { Pressed } from '../../core/keys'
 import type { RainLayout } from '../../core/rain-layout'
 import { textScale, type Settings, type SettingsPatch } from '../../core/settings'
+import { HelpPanel } from '../help/HelpPanel'
 import { RainLayer } from '../rain/RainLayer'
 import { LookProvider } from '../theme/LookProvider'
 import { useReducedMotion } from '../theme/look'
-import { LinkContext, NavigationContext, RainLayoutContext, ReplayContext, SectionContext } from './navigation-context'
+import { HelpContext, LinkContext, NavigationContext, RainLayoutContext, ReplayContext, SectionContext } from './navigation-context'
 import { createSaver } from './saver'
 import { ScreenBoundary } from './ScreenBoundary'
 import { SCREENS, type ScreenId } from './screens'
@@ -14,6 +16,7 @@ import styles from './Shell.module.css'
 import { Sidebar } from './Sidebar'
 import { StartUp } from './StartUp'
 import { TitleBar } from './TitleBar'
+import { useKeys } from './useKeys'
 import { useUpdates } from './useUpdates'
 
 const BOOTED = 'operator-booted'
@@ -69,6 +72,14 @@ export function App({ initialSettings, platform, version }: {
     goTo('settings')
     setSection({ id: 'about' })
   }, [goTo])
+
+  const [helping, setHelping] = useState(false)
+  const [controls, setControls] = useState<HTMLElement | null>(null)
+  const help = useMemo(() => ({
+    open: helping,
+    controls,
+    toggle: () => setHelping((now) => !now),
+  }), [helping, controls])
   // A wall asked this window to open a session.
   useEffect(() => window.operator.on('link.changed', () => {
     window.operator.walls.takeLink().then((to) => { if (to) goTo('sessions', to) }, console.error)
@@ -81,6 +92,7 @@ export function App({ initialSettings, platform, version }: {
   const replay = useCallback(() => {
     setCurrent('rain')
     setLayout(null)
+    setHelping(false)
     setBooting(true)
   }, [])
 
@@ -95,19 +107,12 @@ export function App({ initialSettings, platform, version }: {
     requestAnimationFrame(() => requestAnimationFrame(() => void window.operator.window.ready()))
   }, [])
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const command = platform === 'darwin' ? event.metaKey : event.ctrlKey
-      if (!command || event.altKey || event.shiftKey) return
-      // The physical key, because some layouts need Shift to type a digit.
-      const screen = SCREENS[Number(/^Digit(\d)$/.exec(event.code)?.[1]) - 1]
-      if (!screen) return
-      event.preventDefault()
-      goTo(screen.id)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [platform, goTo])
+  const openNth = ({ number }: Pressed, event: KeyboardEvent) => {
+    event.preventDefault()
+    goTo(SCREENS[number! - 1].id)
+  }
+  // Any key ends the start-up, and does nothing else. Cmd or Ctrl with a number still opens that screen.
+  useKeys({ screensAlways: openNth, ...(!booting && { screens: openNth, help: () => help.toggle() }) }, { singleKeys: settings.singleKeys })
 
   const { label, component: Screen } = SCREENS.find(({ id }) => id === current)!
 
@@ -116,26 +121,38 @@ export function App({ initialSettings, platform, version }: {
       <LookProvider settings={settings}>
         <div className={styles.shell}>
           <TitleBar platform={platform} />
-          <Sidebar current={current} update={updates} onSelect={goTo} onVersion={showVersion} />
-          <main className={styles.content}>
-            <NavigationContext.Provider value={goTo}>
-              <ReplayContext.Provider value={replay}>
-                <RainLayoutContext.Provider value={rainLayout}>
-                  <LinkContext.Provider value={link}>
-                    <SectionContext.Provider value={section}>
-                      {!booting && (
-                        <RainLayer key={current}>
-                          <ScreenBoundary label={label}>
-                            <Suspense fallback={null}><Screen /></Suspense>
-                          </ScreenBoundary>
-                        </RainLayer>
-                      )}
-                    </SectionContext.Provider>
-                  </LinkContext.Provider>
-                </RainLayoutContext.Provider>
-              </ReplayContext.Provider>
-            </NavigationContext.Provider>
+          <Sidebar current={current} update={updates} onSelect={goTo} onVersion={showVersion} helping={help.open} onHelp={() => help.toggle()} singleKeys={settings.singleKeys} />
+          <main className={styles.content} data-beside={help.open && current === 'rain'}>
+            <HelpContext.Provider value={help}>
+              <NavigationContext.Provider value={goTo}>
+                <ReplayContext.Provider value={replay}>
+                  <RainLayoutContext.Provider value={rainLayout}>
+                    <LinkContext.Provider value={link}>
+                      <SectionContext.Provider value={section}>
+                        {!booting && (
+                          <RainLayer key={current}>
+                            <ScreenBoundary label={label}>
+                              <Suspense fallback={null}><Screen /></Suspense>
+                            </ScreenBoundary>
+                          </RainLayer>
+                        )}
+                      </SectionContext.Provider>
+                    </LinkContext.Provider>
+                  </RainLayoutContext.Provider>
+                </ReplayContext.Provider>
+              </NavigationContext.Provider>
+            </HelpContext.Provider>
           </main>
+          {helping && !booting && (
+            <div className={styles.help}>
+              <HelpPanel place={current} label={label} controls={setControls} version={version} onClose={() => setHelping(false)}
+                onGo={(to, section) => {
+                  setHelping(false)
+                  goTo(to)
+                  if (section) setSection({ id: section })
+                }} />
+            </div>
+          )}
         </div>
         {booting && !still && <StartUp settings={settings} version={version} onDone={endBoot} />}
       </LookProvider>

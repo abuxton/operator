@@ -1,32 +1,34 @@
+import type { ReactNode } from 'react'
 import type { SessionLink } from '../../../core/api'
 import { contextShare } from '../../../core/format'
 import type { Session } from '../../../core/merge'
-import type { RainLayout } from '../../../core/rain-layout'
 import { sessionLink, type StreamGroup } from '../../../core/workload'
 import { stateOf, doingOf, PLACES, STATES, DOINGS } from '../../../core/marks'
 import { bar } from '../../ascii/text'
 import type { PickedStream } from '../../rain/RainWall'
 import { AgentMark } from '../../shell/AgentMark'
+import { useSettings } from '../../shell/settings-context'
 import type { AgentLook, Plugins } from '../../shell/usePlugins'
 import styles from './Rain.module.css'
 
 /** What the pointed-at session is, in plain words, with a button for each of its streams. Always the same size. */
-export function Decoded({ group, session, agent, plugins, picked, layout, onOpen }: {
+export function Decoded({ group, session, agent, plugins, picked, onOpen, children }: {
   group?: StreamGroup
   session?: Session
   agent?: AgentLook
   plugins?: Plugins
   picked: PickedStream | null
-  layout: RainLayout
   onOpen(link: SessionLink): void
+  /** What to say of all sessions together while none is pointed at. */
+  children: ReactNode
 }) {
+  const { settings } = useSettings()
   if (!group || !session) {
     return (
       <aside className={styles.decoded} aria-label="Decoded session">
-        <p><b>Each group is one session, and its five streams are its agent, where it runs, its state, what it’s doing and how full its context is.</b></p>
+        <p>{children}</p>
         <p className={styles.dim}>
-          Fast means working now. The stream under the cup is longer when more context is used. The white rabbit, an upside-down R, hops through a session that waits for you. MARKS explains the others. Point at a group to read it.
-          {layout === 'downpour' ? ' Click one for the block layout.' : ' Click one to open it. Escape goes back to the rain.'}
+          Point at a group to read it, or use the arrow keys. {settings.singleKeys ? 'Press ? for what it all means and for the controls.' : 'HELP has what it all means and the controls.'}
         </p>
       </aside>
     )

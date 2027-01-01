@@ -32,7 +32,7 @@ test('screens start with the agent from Settings, and a link opens any session',
 
   await open(page, 'RAIN')
   await settled(page)
-  await page.getByRole('button', { name: 'MONITORS' }).press('Enter')
+  await page.keyboard.press('m')
   await expect(page.locator('[data-layout="monitors"][data-gliding="false"]')).toBeVisible()
   await page.getByRole('toolbar', { name: 'Sessions' }).locator('[data-key^="claude:"]').first().press('Enter')
   await expect(page.getByRole('complementary', { name: 'harbour' })).toBeVisible()
