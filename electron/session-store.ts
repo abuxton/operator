@@ -120,7 +120,13 @@ export function createSessionStore({ host, meta, folderTags, isVisible, isWatche
     }
   })
 
-  const annotate = (status: HostStatus) => {
+  const annotate = async (status: HostStatus) => {
+    // An answer still on its way is about the sessions of before, so this one may not join it.
+    const busy = platforms.get(status.id)?.busy
+    if (busy) {
+      await busy
+      if (!platformStatuses().some(({ id, state }) => id === status.id && state === 'ready')) return
+    }
     const ids = [...platforms.values()].filter(({ agent }) => agent === status.agent)
       .flatMap(({ records }) => records.map(({ nativeId }) => nativeId))
     return ask(status, async (entry) => {
