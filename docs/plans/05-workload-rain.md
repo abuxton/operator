@@ -71,7 +71,7 @@ Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or scree
 **Needs:** 5.2. **Files:** `src/screens/Rain/*.tsx`, `src/rain/engine.ts`, `e2e/workload.spec.ts`
 
 **Build**
-- Full content area. Header: `4 RUNNING · 1.2M TOKENS TODAY`, naming the agents covered when not every agent on screen reports tokens. Agent names come from manifests. A switch between DOWNPOUR and MONITORS.
+- Full content area. (Job 24.5 later moved the header's controls into the help, and its figures below the rain.) Header: `4 RUNNING · 1.2M TOKENS TODAY`, naming the agents covered when not every agent on screen reports tokens. Agent names come from manifests. A switch between DOWNPOUR and MONITORS.
 - This replaces the stand-in RAIN screen from 03. It keeps calling `useStreamTargets(targets, { ready, strip: false })`.
 - The engine's `live` mode takes its positions from a `Layout` instead of repeating targets.
 - The head of a main stream is the agent's sigil. Other heads are the kind marks in the spec's sketch, added to the bundled font or drawn by us if it lacks them.
@@ -152,31 +152,54 @@ Built on 2027-01-01 in PR 63, as adam asked after seeing wide gaps on a large sc
 
 In a cloud container without a graphics card, Downpour with 20 sessions took about 70 ms a frame, before and after this job. On adam's Mac, `develop` takes about 2 ms in the rain lab, against a limit of 4 ms (measured on 2027-01-01), so it needs no fix.
 
-## Job 5.8: Four marks, icons and the white rabbit
+## Job 5.8: Five marks, icons and the white rabbit
 
 **Needs:** 5.7, 23.1. **Files:** `core/contract/`, `core/workload.ts`, `core/config.ts`, `src/rain/`, `src/screens/{Rain,Settings}/`, `plugins/*/`, and their tests
 
-adam chose this on 2027-01-01, with the rabbit only for a blocked session. Spec section 5.2 has the four columns and the rules.
+adam chose this on 2027-01-01, with the rabbit only for a blocked session. It began as four marks. The fifth, for context, was adam's choice the same day, knowing that wider sessions mean fewer on a small screen. Spec section 5.2 has the columns and the rules.
 
 **Build**
 - First, check on a real Mac what Claude and Copilot note while they wait for a permission, wait for an answer, work, and have finished a turn. Print field names, states and counts only, never prompts, titles or folders.
 - The manifest gains an optional icon beside an agent's `sigil`. Session records gain optional fields for where it runs, whether it waits for the person, and what it is doing. All are optional, so the contract stays at version 1.
 - Each bundled plugin fills in what it knows. Ollama knows where it runs and that a chat is open, and no more.
-- `toGroups` gives every session four streams. Counts of tools, files, subagents and skills stay in the decode panel, and each still opens its part of the session.
+- `toGroups` gives every session five streams. Counts of tools, files, subagents and skills stay in the decode panel, and each still opens its part of the session.
 - The setting for letters or icons, with its control in Settings.
-- MARKS, a button above the rain, explains every mark.
+- MARKS, a button above the rain, explains every mark. Ticket 24 moves this into the help panel.
+- The letter at the top has the session's own colour, and each column a slightly different tone, so it can be read without standing out **[adam]**. Only the rabbit is white.
 - Each mark has words for a screen reader, and none relies on colour alone.
 
 **Tests**
-- A session with any number of tools and subagents has four streams, and so has one that reports nothing.
+- A session with any number of tools and subagents has five streams, and so has one that reports nothing.
+- The cup changes at 50% and at 80% of the context. Opening the fifth column leads to the session's context. The panel under the rain says the figure in words. A session without one shows as not known.
 - A field that a plugin leaves out shows as not known, never as a guess.
 - The rabbit appears for a session that waits for a permission or an answer. It doesn't for one that has finished its turn, and it goes when the person has answered.
-- With reduced motion nothing hops, and the third mark still shows it.
+- With reduced motion nothing hops, and the state mark still shows it.
 - Everything that could be opened from a stream before can still be opened, by keyboard too.
 
 - A session that waits for another reason, such as an open menu in Claude Code, shows as not known and gets no rabbit.
 
 **Done when:** tests pass, on a real Mac a Claude session that shows a permission prompt gets its rabbit, and the frame time there is still under 4 ms with 20 sessions.
+
+## Job 5.9: The columns in a random order
+
+**Needs:** 5.8, and 24.3 if that is in first. **Files:** `core/workload.ts` and test, `core/config.ts`, `src/rain/`, `src/screens/{Rain,Settings}/`, the help panel, and tests
+
+adam asked for this on 2027-01-01: a random order makes the marks more subtle. It is the default, and a setting brings back the fixed order, led by the agent.
+
+**Build**
+- The order is worked out from the session's key. So each session has its own, and it is the same after a reading, in the other layout, on another screen and after a restart.
+- A setting with two choices, random and fixed, with its control in Settings. A change shows at once.
+- The tones that tell columns apart stay with what a column says, not with its place.
+- In a narrow window the same columns give way as in the fixed order.
+- The arrows follow the order on screen. The panel under the rain and the help panel keep the fixed order, because that is where people learn the marks. Help says that the order in the rain is random when it is.
+
+**Tests**
+- The same session has the same order every time, and 100 sessions use many different orders.
+- Every session still has all five columns, once each.
+- With the fixed order, everything is as in 5.8.
+- A rabbit still hops through all five, and its still mark is where that session's state is.
+
+**Done when:** tests pass.
 
 ## Task 5.6: Leave it running (person)
 
