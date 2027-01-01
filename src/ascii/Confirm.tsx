@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import { Solid } from './Ascii'
 import styles from './Ascii.module.css'
 
@@ -16,7 +16,8 @@ export function Confirm({ title, children, action, onConfirm, onCancel }: Props)
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
-  useEffect(() => {
+  // A layout effect, because closing gives the focus back only while the dialog is still on the page.
+  useLayoutEffect(() => {
     const element = dialog.current!
     element.showModal()
     return () => element.close()

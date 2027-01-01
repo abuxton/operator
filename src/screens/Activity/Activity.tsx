@@ -7,6 +7,7 @@ import { bar, column } from '../../ascii/text'
 import type { StreamTarget } from '../../rain/engine'
 import { goToSection, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { NavigationContext } from '../../shell/navigation-context'
+import { useLook } from '../../theme/look'
 import { AgentFilters } from '../AgentFilters'
 import counts from '../Counts.module.css'
 import { NoSessions } from '../NoSessions'
@@ -25,6 +26,7 @@ const EMPTY_TARGETS = sectionTargets({ calendar: 'Activity' })
 export default function Activity() {
   const { ready, plugins, agents, onDisk, history, any, counted, filter, setFilter, today } = useCounted()
   const goTo = useContext(NavigationContext)
+  const { accessible } = useLook()
   const [picked, setPicked] = useState<string>()
 
   const days = useMemo(() => activityGrid(counted, WEEKS, today), [counted, today])
@@ -70,7 +72,7 @@ export default function Activity() {
           </section>
 
           <section id="day" className={styles.list}>
-            <h2 role="status">{formatDay(chosen)}, {formatSessions(sessions.length)}</h2>
+            <h2><span role="status">{formatDay(chosen)}, {formatSessions(sessions.length)}</span></h2>
             <Folded key={chosen} items={sessions} limit={20}>
               {({ key, agent, cwd }) => {
                 const session = listed.get(key)
@@ -110,6 +112,8 @@ export default function Activity() {
                   )
                 })}
               </ul>
+              {/* Otherwise a figure only shows while its bar is pointed at. */}
+              {accessible && <p className={screen.dim} aria-hidden="true">{hours.flatMap((count, hour) => (count ? [`${String(hour).padStart(2, '0')}:00 ${count}`] : [])).join(' · ')}</p>}
             </section>
             <section id="weekdays">
               <h2>Active, by weekday</h2>

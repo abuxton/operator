@@ -10,7 +10,8 @@ body {
 }
 h1, h2, p { margin: 0; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--op-accent-text); outline-offset: 2px; }
+/* Accessible mode makes it thicker. */
+:focus-visible { outline: var(--op-focus, 2px) solid var(--op-accent-text); outline-offset: 2px; }
 input { font: inherit; }
 pre { font-family: var(--op-font); }
 

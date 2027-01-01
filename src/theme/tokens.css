@@ -10,5 +10,7 @@
   --op-gap: 24px;
 }
 
+:root[data-accessible='on'] { --op-focus: 3px; }
+
 :root[data-density='compact'] { --op-row: 36px; --op-gap: 16px; }
 :root[data-density='comfortable'] { --op-row: 56px; --op-gap: 32px; }

@@ -9,6 +9,7 @@ import { choicesOf, usePlugins } from '../../shell/usePlugins'
 import { useUpdates } from '../../shell/useUpdates'
 import screen from '../Screen.module.css'
 import { About } from './About'
+import { Accessibility } from './Accessibility'
 import { Appearance } from './Appearance'
 import { AutoTags } from './AutoTags'
 import { ConfigFile } from './ConfigFile'
@@ -22,6 +23,7 @@ const HOURS: [number, string][] = [[6, '6 hours'], [24, '24 hours'], [72, '3 day
 const SETTLE_AFTER: [number, string][] = [[6, '6 seconds'], [30, '30 seconds'], [60, '1 minute'], [300, '5 minutes']]
 
 const TARGETS = sectionTargets({
+  accessibility: 'Accessibility',
   colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display', keyboard: 'Keyboard',
   'folder-tags': 'Tags by folder', 'kept-notes': 'Your notes and tags', 'kept-numbers': 'Daily numbers', 'config-file': 'Config file', about: 'About',
 })
@@ -65,6 +67,8 @@ export default function Settings() {
           <button className={styles.toProblems} onClick={() => goToSection('config-file')}>SHOW</button>
         </p>
       )}
+
+      <Accessibility value={settings.accessible} locked={locked} onChange={save} act={act} />
 
       <Appearance settings={settings} agents={agents} locked={locked} onChange={save} onReplay={replay} />
 

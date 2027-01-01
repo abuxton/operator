@@ -16,10 +16,10 @@ const TONE: Record<WorkloadStream['kind'], number> = { main: 1, where: 0.6, stat
 
 export interface AgentRain { color: string; glyphs?: string; sigil: string; icon?: string }
 
-/** Draws one frame. The `hot` session spells its labels as `decoded` goes from 0 to 1, while the others dim. A rabbit hops through each of those `waiting`. */
+/** Draws one frame. The `hot` session spells its labels as `decoded` goes from 0 to 1, while the others dim. A rabbit hops through each of those `waiting`. `plain` keeps every mark at full strength. */
 export function drawLive(
   ctx: CanvasRenderingContext2D, live: Live, layout: Layout, atlas: Atlas, agents: Map<string, AgentRain>,
-  hot: string | null, decoded: number, waiting: string[],
+  hot: string | null, decoded: number, waiting: string[], plain = false,
 ): void {
   const put = painter(ctx, atlas)
   const places = new Map(layout.groups.map((group) => [group.key, group]))
@@ -54,7 +54,7 @@ export function drawLive(
 
     const tone = TONE[stream.kind]
     // Of the marks, only the rabbit is white. A mark's tone changes less than its rain's, so that it stays readable.
-    const lit = strength * (stream.mark === 'waiting' ? 1 : (0.55 + 0.45 * stream.brightness) * (0.6 + 0.4 * tone))
+    const lit = plain ? place.opacity * stream.shown : strength * (stream.mark === 'waiting' ? 1 : (0.55 + 0.45 * stream.brightness) * (0.6 + 0.4 * tone))
     if (stream.mark) putIcon(ctx, atlas, stream.mark === 'waiting' ? RABBIT : ICONS[stream.mark], stream.mark === 'waiting' ? HEAD : color, x, y, cell, lit)
     else if (agent?.icon) putIcon(ctx, atlas, agent.icon, color, x, y, cell, lit)
     else put(agent?.sigil ?? '?', color, x, y, cell, lit)

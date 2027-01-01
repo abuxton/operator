@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis, ResponsiveContaine
 import { formatDay, formatShortDay, formatTokens } from '../../../core/format'
 import type { DayTokens } from '../../../core/stats'
 import type { AgentLook } from '../../shell/usePlugins'
+import { useLook } from '../../theme/look'
 import styles from './Tokens.module.css'
 
 interface Props {
@@ -21,6 +22,7 @@ const sum = (day: DayTokens) =>
 
 /** Tokens per day, stacked by agent. The colours are the agents' own, so they follow the palette. */
 export function DayChart({ days, agentIds, agents }: Props) {
+  const { accessible } = useLook()
   const nameOf = (id: string) => agents.get(id)?.name ?? id
   const swatch = (id: string) => <i className={styles.swatch} style={{ background: agents.get(id)?.color }} aria-hidden="true" />
 
@@ -28,7 +30,7 @@ export function DayChart({ days, agentIds, agents }: Props) {
     const day = payload?.[0]?.payload as DayTokens | undefined
     if (!active || !day) return null
     return (
-      <div className={styles.tooltip}>
+      <div className={styles.tooltip} role="status">
         <p>{formatDay(day.date)}</p>
         {agentIds.filter((id) => day.perAgent[id]).map((id) => <p key={id}>{swatch(id)} <b>{amount(day, id)}</b> {nameOf(id)}</p>)}
         {!Object.keys(day.perAgent).length && <p>Nothing</p>}
@@ -41,7 +43,7 @@ export function DayChart({ days, agentIds, agents }: Props) {
       {agentIds.length > 1 && <ul className={styles.legend} aria-label="Agents">{agentIds.map((id) => <li key={id}>{swatch(id)} {nameOf(id)}</li>)}</ul>}
       <div className={styles.chart} data-chart>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={days} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <BarChart data={days} aria-label="Tokens per day, stacked by agent. Left and right go from day to day, and the table below has every figure." margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--op-border)" />
             <XAxis dataKey="date" tickFormatter={formatShortDay} tick={TICK} tickLine={false} stroke="var(--op-border)" minTickGap={28} />
             <YAxis width="auto" tickFormatter={formatTokens} tick={TICK} tickLine={false} axisLine={false} />
@@ -53,7 +55,7 @@ export function DayChart({ days, agentIds, agents }: Props) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <details className={styles.details}>
+      <details key={String(accessible)} className={styles.details} open={accessible}>
         <summary>SHOW AS A TABLE</summary>
         <div className={styles.scroll}>
           <table>

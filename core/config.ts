@@ -4,7 +4,8 @@ import type { PluginManifest, SettingField, SettingValues } from './contract'
 import { PRESETS } from './palette'
 
 export const DENSITIES = ['compact', 'default', 'comfortable'] as const
-export const SCALE = { min: 0.8, max: 1.35, step: 0.05 } as const
+/** Its top is twice the normal size, which WCAG 1.4.4 asks for. */
+export const SCALE = { min: 0.8, max: 2, step: 0.05 } as const
 /** The size of ordinary text, in pixels before the UI scale. */
 export const FONT_SIZE = { min: 12, max: 20, default: 15 } as const
 /** Slider ranges, in percent. */
@@ -21,11 +22,16 @@ export type RainGlyphs = (typeof RAIN_GLYPHS)[number]
 export const COLUMN_ORDERS = ['random', 'agent-first'] as const
 export type ColumnOrder = (typeof COLUMN_ORDERS)[number]
 
+/** Whether accessible mode is on: as the computer asks for more contrast, or always, or never. */
+export const ACCESSIBLE = ['system', 'on', 'off'] as const
+export type Accessible = (typeof ACCESSIBLE)[number]
+
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 const between = ({ min, max }: { min: number; max: number }) => z.number().min(min).max(max)
 
 /** Everything a person can set, apart from plugins. */
 export interface Config {
+  accessible: Accessible
   accent: string
   background: string
   agentColors: Record<string, string>
@@ -56,6 +62,7 @@ export interface Config {
  * and docs/configuration.md all come from here. After a change, run `npm run docs:config`.
  */
 export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; default: Config[K]; about: string } } = {
+  accessible: { schema: z.enum(ACCESSIBLE), default: 'system', about: 'Accessible mode: still rain, stronger colours and lines, larger targets, and figures beside the charts. "system" switches it on while the computer asks for more contrast.' },
   accent: { schema: color, default: PRESETS.Phosphor.accent, about: 'The main colour. Every other shade is worked out from it and the background.' },
   background: { schema: color, default: PRESETS.Phosphor.background, about: 'The colour behind everything. A light one works too.' },
   agentColors: { schema: z.record(z.string(), color), default: {}, about: 'Colours for single agents, by agent id. The others follow the accent.' },

@@ -9,7 +9,7 @@ import { useRainLayout } from '../rain/useRainLayout'
 import { SettingsContext, useSettings } from '../shell/settings-context'
 import { useKeys } from '../shell/useKeys'
 import { useNow } from '../shell/useNow'
-import { agentLooks, usePlugins } from '../shell/usePlugins'
+import { useAgentLooks, usePlugins } from '../shell/usePlugins'
 import { useSessions } from '../shell/useSessions'
 import { isOn, useWalls } from '../shell/useWalls'
 import { useLook } from '../theme/look'
@@ -42,7 +42,7 @@ function WallRain({ id, version }: { id: string; version: string }) {
   const main = useLetGo<HTMLElement>(() => setPicked(null))
   const { moving } = useLook()
 
-  const agents = useMemo(() => agentLooks(plugins, settings), [plugins, settings])
+  const agents = useAgentLooks(plugins)
   const groups = useMemo(() => (walls ? toGroups(sessions ?? [], now, { windowHours: settings.rainHours }).filter(({ key }) => isOn(walls, id, key)) : []),
     [sessions, now, settings.rainHours, walls, id])
   const [chosen, choose] = useState<RainLayout | null>(null)

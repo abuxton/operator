@@ -6,7 +6,8 @@ import { textScale, type Settings, type SettingsPatch } from '../../core/setting
 import { HelpPanel } from '../help/HelpPanel'
 import { RainLayer } from '../rain/RainLayer'
 import { LookProvider } from '../theme/LookProvider'
-import { useReducedMotion } from '../theme/look'
+import { useAccessible, useReducedMotion } from '../theme/look'
+import { Announcer } from './Announcer'
 import { HelpContext, LinkContext, NavigationContext, RainLayoutContext, ReplayContext, SectionContext } from './navigation-context'
 import { createSaver } from './saver'
 import { ScreenBoundary } from './ScreenBoundary'
@@ -17,6 +18,7 @@ import { Sidebar } from './Sidebar'
 import { StartUp } from './StartUp'
 import { TitleBar } from './TitleBar'
 import { useKeys } from './useKeys'
+import { useTips } from './useTips'
 import { useUpdates } from './useUpdates'
 
 const BOOTED = 'operator-booted'
@@ -28,7 +30,9 @@ export function App({ initialSettings, platform, version }: {
 }) {
   const [current, setCurrent] = useState<ScreenId>('rain')
   const [settings, setSettings] = useState(initialSettings)
-  const still = useReducedMotion()
+  const lessMotion = useReducedMotion()
+  const accessible = useAccessible(settings)
+  const still = lessMotion || accessible
   // Reloading the page isn't a new launch.
   const [booting, setBooting] = useState(!still && !sessionStorage.getItem(BOOTED))
   const [save] = useState(() => createSaver<SettingsPatch>((patch) => window.operator.settings.set(patch)))
@@ -93,8 +97,10 @@ export function App({ initialSettings, platform, version }: {
     setCurrent('rain')
     setLayout(null)
     setHelping(false)
-    setBooting(true)
-  }, [])
+    // When nothing may move there is no start-up, so nothing would end it.
+    setBooting(!still)
+  }, [still])
+  useEffect(() => { if (still) endBoot() }, [still, endBoot])
 
   useLayoutEffect(() => {
     document.documentElement.dataset.density = settings.density
@@ -114,6 +120,22 @@ export function App({ initialSettings, platform, version }: {
   // Any key ends the start-up, and does nothing else. Cmd or Ctrl with a number still opens that screen.
   useKeys({ screensAlways: openNth, ...(!booting && { screens: openNth, help: () => help.toggle() }) }, { singleKeys: settings.singleKeys })
 
+  useTips()
+
+  // What had the focus can go with its screen. The keyboard and screen readers then go on from the new one.
+  const main = useRef<HTMLElement>(null)
+  const before = useRef(current)
+  useEffect(() => {
+    if (before.current === current) return
+    before.current = current
+    const element = main.current
+    if (!element || document.activeElement !== document.body) return
+    // Only for now: otherwise every click between two buttons would take the focus there.
+    element.tabIndex = -1
+    element.addEventListener('blur', () => element.removeAttribute('tabindex'), { once: true })
+    element.focus({ preventScroll: true })
+  }, [current])
+
   const { label, component: Screen } = SCREENS.find(({ id }) => id === current)!
 
   return (
@@ -122,7 +144,7 @@ export function App({ initialSettings, platform, version }: {
         <div className={styles.shell}>
           <TitleBar platform={platform} />
           <Sidebar current={current} update={updates} onSelect={goTo} onVersion={showVersion} helping={help.open} onHelp={() => help.toggle()} singleKeys={settings.singleKeys} />
-          <main className={styles.content} data-beside={help.open && current === 'rain'}>
+          <main ref={main} className={styles.content} data-beside={help.open && current === 'rain'}>
             <HelpContext.Provider value={help}>
               <NavigationContext.Provider value={goTo}>
                 <ReplayContext.Provider value={replay}>
@@ -154,6 +176,7 @@ export function App({ initialSettings, platform, version }: {
             </div>
           )}
         </div>
+        <Announcer label={label} />
         {booting && !still && <StartUp settings={settings} version={version} onDone={endBoot} />}
       </LookProvider>
     </SettingsContext.Provider>

@@ -43,7 +43,7 @@ interface Props {
 
 /** The sessions as rain, with a real button over every stream. It fills the element around it. */
 export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen, onExpand, onHidden, onCost }: Props) {
-  const { atlas, moving, rainSpeed, rainDensity, mixed } = useLook()
+  const { accessible, atlas, moving, rainSpeed, rainDensity, mixed } = useLook()
   const [area, setArea] = useState<Area>({ width: 0, height: 0 })
   const stage = useRef<HTMLDivElement>(null)
 
@@ -108,7 +108,7 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
     const done = now.elapsed >= now.lasts
     now.shown = done ? now.to : blend(now.from, now.to, now.elapsed / now.lasts, now.lasts > RESIZE_MS ? STAGGER : 0)
     if (done && gliding) setGliding(false)
-    drawLive(ctx, live.current, now.shown, atlas, agents, hot, decoded.current, moving ? waiting : [])
+    drawLive(ctx, live.current, now.shown, atlas, agents, hot, decoded.current, moving ? waiting : [], accessible)
     onCost?.(performance.now() - started + fillCost.current)
   })
 

@@ -75,6 +75,7 @@
 .newer { padding: 0 6px; background: var(--op-accent); color: var(--op-on-accent); font-weight: 700; }
 
 .content { grid-area: content; overflow: hidden; }
+.content:focus { outline: none; }
 .help { grid-area: content; display: grid; z-index: 3; justify-self: end; width: 420px; max-width: 100%; overflow: hidden; }
 /* The rain fits any space, so it makes room. Other screens stay as they are, under the panel. */
 @media (min-width: 901px) { .content[data-beside='true'] { padding-right: 420px; } }
@@ -104,7 +105,10 @@
     opacity: 0;
     pointer-events: none;
   }
-  .item:hover .label, .item:focus-visible .label { opacity: 1; }
+  /* The pointer can go on to the label, over the gap between them. */
+  .label::before { content: ''; position: absolute; inset: 0 0 0 -9px; z-index: -1; }
+  .item:hover .label, .item:focus-visible .label { opacity: 1; pointer-events: auto; }
+  :root[data-tips='off'] .item .label { opacity: 0; pointer-events: none; }
 }
 
 /* Narrowest: a row of icons along the top. */
@@ -115,6 +119,8 @@
   .item[data-first='bottom'] { margin-top: 0; }
   .version { width: 56px; border-top: 0; border-left: 1px solid var(--op-border); }
   .label { left: 50%; top: calc(100% + 6px); transform: translateX(-50%); }
-  /* Keep the last tooltip inside the window, also before the version tag is there. */
+  .label::before { inset: -7px 0 0; }
+  /* Keep the first and the last tooltip inside the window, the last also before the version tag is there. */
+  .item:nth-child(1 of .item) .label { left: 0; transform: none; }
   .item:nth-last-child(1 of .item) .label { left: auto; right: 0; transform: none; }
 }

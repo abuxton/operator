@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, type Ref } from 'react'
 import { capOf, KEYS, keysFor, type KeyId, type KeyPlace } from '../../core/keys'
 import { useSettings } from '../shell/settings-context'
 import { MAC, useKeys } from '../shell/useKeys'
-import { agentLooks, usePlugins } from '../shell/usePlugins'
+import { useAgentLooks, usePlugins } from '../shell/usePlugins'
 import { ABOUT } from './about'
 import styles from './Help.module.css'
 import { Marks } from './Marks'
@@ -27,7 +27,7 @@ export function HelpPanel({ place, label, controls, version, onClose, onGo }: {
 }) {
   const { settings } = useSettings()
   const plugins = usePlugins()?.plugins
-  const agents = useMemo(() => [...agentLooks(plugins, settings)], [plugins, settings])
+  const agents = [...useAgentLooks(plugins)]
   const panel = useRef<HTMLElement>(null)
   const close = useRef(onClose)
   close.current = onClose

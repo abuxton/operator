@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { PluginList } from '../../core/plugins'
 import { colorOfAgent, type Settings } from '../../core/settings'
+import { useLook } from '../theme/look'
+import { useSettings } from './settings-context'
 
 export type Plugins = PluginList['plugins']
 
@@ -21,9 +23,16 @@ export const startAgentOf = ({ startAgent }: Pick<Settings, 'startAgent'>, plugi
 export interface AgentLook { name: string; sigil: string; icon?: string; glyphs?: string; color: string }
 
 /** How each agent is shown, by id. */
-export const agentLooks = (plugins: Plugins | undefined, settings: Settings): Map<string, AgentLook> =>
+const agentLooks = (plugins: Plugins | undefined, settings: Settings, accessible: boolean): Map<string, AgentLook> =>
   new Map((plugins ?? []).filter(({ kind }) => kind === 'agent')
-    .map(({ id, name, sigil, icon, glyphs }) => [id, { name, sigil: sigil ?? '?', icon: settings.agentIcons ? icon : undefined, glyphs, color: colorOfAgent(settings, id) }]))
+    .map(({ id, name, sigil, icon, glyphs }) => [id, { name, sigil: sigil ?? '?', icon: settings.agentIcons ? icon : undefined, glyphs, color: colorOfAgent(settings, id, accessible) }]))
+
+/** What each agent looks like with the person's settings, by its id. */
+export function useAgentLooks(plugins: Plugins | undefined): Map<string, AgentLook> {
+  const { settings } = useSettings()
+  const { accessible } = useLook()
+  return useMemo(() => agentLooks(plugins, settings, accessible), [plugins, settings, accessible])
+}
 
 /** The plugins as they are now, or null until they are known. */
 export function usePlugins(): PluginList | null {
