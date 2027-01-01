@@ -1,8 +1,8 @@
-import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import type { PluginContext, SessionRecord } from './contract'
 import { isSame, trackProcesses, type Place, type Process } from './process-watch'
+import { createSavedJson } from './saved-json'
 
 const KEEP_FOR = 30 * 24 * 60 * 60_000
 
@@ -32,41 +32,14 @@ const idOf = ({ pid, startedAt }: Chat) => `run-${pid}-${Date.parse(startedAt) /
 
 /** Chats of a terminal program that keeps no record of them: seen while they are open, and remembered for 30 days. */
 export function createTerminalChats({ match, dataDir, log, system, now = Date.now }: Options) {
-  const file = path.join(dataDir, 'chats.json')
+  const file = createSavedJson({ file: path.join(dataDir, 'chats.json'), schema: z.array(chat), empty: [], log })
   let chats: Chat[] | undefined
-  let saved = ''
-  let saveFailed = false
   /** Looked at, and not chats. */
   let others: Process[] = []
   let busy: Promise<SessionRecord[]> | undefined
 
-  const load = async (): Promise<Chat[]> => {
-    try {
-      saved = await fs.promises.readFile(file, 'utf8')
-      return z.array(chat).parse(JSON.parse(saved))
-    } catch {
-      return []
-    }
-  }
-
-  /** Writes what changed, whole or not at all. */
-  async function save(): Promise<void> {
-    const text = JSON.stringify(chats)
-    if (text === saved) return
-    try {
-      await fs.promises.mkdir(dataDir, { recursive: true })
-      await fs.promises.writeFile(`${file}.tmp`, text)
-      await fs.promises.rename(`${file}.tmp`, file)
-      saved = text
-      saveFailed = false
-    } catch (error) {
-      if (!saveFailed) log('warn', `Could not save the chats seen: ${(error as Error).message}`)
-      saveFailed = true
-    }
-  }
-
   async function look(): Promise<SessionRecord[]> {
-    const known = chats ??= await load()
+    const known = chats ??= await file.load()
     const inTerminals = (await system.processes()).filter(({ terminal }) => terminal)
     others = others.filter((other) => inTerminals.some((process) => isSame(process, other)))
     const open = await Promise.all(inTerminals.map(async (process) => {
@@ -83,14 +56,14 @@ export function createTerminalChats({ match, dataDir, log, system, now = Date.no
     const at = now()
     chats = trackProcesses(known, open.flat(), new Date(at).toISOString())
       .filter(({ lastSeenAt }) => at - Date.parse(lastSeenAt) <= KEEP_FOR)
-    await save()
+    await file.save(chats)
     return chats.map(recordOf)
   }
 
   return {
     scan: () => busy ??= look().finally(() => { busy = undefined }),
     async revealRoots(nativeId: string): Promise<string[]> {
-      const folder = (chats ??= await load()).find((each) => idOf(each) === nativeId)?.folder
+      const folder = (chats ??= await file.load()).find((each) => idOf(each) === nativeId)?.folder
       return folder ? [folder] : []
     },
   }

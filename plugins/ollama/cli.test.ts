@@ -40,7 +40,7 @@ describePlatformContract('ollama', async () => {
   return {
     manifest: (parsed as { manifest: PluginManifest }).manifest,
     module: createOllama(system()),
-    ctx: { dataDir, settings: () => ({}), log: () => {}, unreadable: () => {} },
+    ctx: { dataDir, settings: () => ({ port: '1' }), log: () => {}, unreadable: () => {} },
     expectedIds: [`run-501-${START / 1000}`],
   }
 })

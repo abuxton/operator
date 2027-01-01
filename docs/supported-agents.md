@@ -12,6 +12,7 @@ PLUGINS, in the app, shows the same list, and says which of these are on your co
 | Claude desktop | LIMITED | macOS only. It names and marks sessions that Claude Code lists, so it needs Claude Code switched on. |
 | Copilot CLI | WORKS |  |
 | Ollama in a terminal | LIMITED | macOS and Linux only. It names the model of a chat opened with ollama run. One opened from Ollama's own menu shows as "Ollama menu or chat", because nothing tells which it is. A chat is seen only while Operator's window is open too. Prompts and tokens don't show, because Ollama keeps no record of them for each chat. Operator can't tell a chat that is answering from one that is waiting, so every open chat is RUNNING. |
+| Ollama server | LIMITED | macOS and Linux only. Requests and tokens need Ollama 0.41 or later. Before that, only the models in use show. Totals start when Operator first looks. What was used while Operator was closed counts on the day it looks again. Ollama doesn't say which program used it, and what another agent does with an Ollama model counts there and here. Requests to Ollama's cloud models aren't counted. Each time Operator looks at the loaded models, Ollama adds a line to its own log. |
 
 ## No plugin yet
 
