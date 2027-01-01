@@ -173,12 +173,33 @@ adam chose this on 2027-01-01, with the rabbit only for a blocked session. It be
 - The cup changes at 50% and at 80% of the context. Opening the fifth column leads to the session's context. The panel under the rain says the figure in words. A session without one shows as not known.
 - A field that a plugin leaves out shows as not known, never as a guess.
 - The rabbit appears for a session that waits for a permission or an answer. It doesn't for one that has finished its turn, and it goes when the person has answered.
-- With reduced motion nothing hops, and the third mark still shows it.
+- With reduced motion nothing hops, and the state mark still shows it.
 - Everything that could be opened from a stream before can still be opened, by keyboard too.
 
 - A session that waits for another reason, such as an open menu in Claude Code, shows as not known and gets no rabbit.
 
 **Done when:** tests pass, on a real Mac a Claude session that shows a permission prompt gets its rabbit, and the frame time there is still under 4 ms with 20 sessions.
+
+## Job 5.9: The columns in a random order
+
+**Needs:** 5.8, and 24.3 if that is in first. **Files:** `core/workload.ts` and test, `core/config.ts`, `src/rain/`, `src/screens/{Rain,Settings}/`, the help panel, and tests
+
+adam asked for this on 2027-01-01: a random order makes the marks more subtle. It is the default, and a setting brings back the fixed order, led by the agent.
+
+**Build**
+- The order is worked out from the session's key. So each session has its own, and it is the same after a reading, in the other layout, on another screen and after a restart.
+- A setting with two choices, random and fixed, with its control in Settings. A change shows at once.
+- The tones that tell columns apart stay with what a column says, not with its place.
+- In a narrow window the same columns give way as in the fixed order.
+- The arrows follow the order on screen. The panel under the rain and the help panel keep the fixed order, because that is where people learn the marks. Help says that the order in the rain is random when it is.
+
+**Tests**
+- The same session has the same order every time, and 100 sessions use many different orders.
+- Every session still has all five columns, once each.
+- With the fixed order, everything is as in 5.8.
+- A rabbit still hops through all five, and its still mark is where that session's state is.
+
+**Done when:** tests pass.
 
 ## Task 5.6: Leave it running (person)
 

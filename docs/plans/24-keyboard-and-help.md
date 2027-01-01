@@ -59,7 +59,7 @@ Choosing your own keys. Any key that deletes, archives, clears or saves somethin
 **Needs:** 24.1. **Files:** `src/rain/RainWall.tsx`, `src/screens/Rain/`, `src/wall/`, and tests
 
 **Build**
-- On RAIN and on a wall, the arrows work without pressing Tab first. Left and right go to the next session, up and down to the next of its columns. The chosen session is decoded, as when it is pointed at.
+- On RAIN and on a wall, the arrows work without pressing Tab first. Left and right go to the next session, up and down to the next of its columns, in the order they have on screen. The chosen session is decoded, as when it is pointed at.
 - Enter does what a click does in that layout. Escape goes back, as now.
 - `r` goes to the next session that waits for the person, and says so when there is none. `m` switches between Downpour and Monitors.
 - The choice stays on its session when sessions are read again or the layout changes. If that session goes, the nearest one is chosen.
