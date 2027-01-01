@@ -140,7 +140,9 @@ Browsing plugin marketplaces. Restoring a whole project from its lock file: Oper
 adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skills presented then dig down to review and install". The pictures in the project's files show it. adam hasn't answered on the look yet.
 
 **Build**
-- SKILLS gets FIND NEW beside INSTALLED. The person finishes the line "Operator, I need a skill to …".
+- SKILLS gets FIND NEW beside INSTALLED. The line always starts with the fixed words "Operator, I need…" (adam, 2027-01-01), before, during and after a search. The person types after them, and can't change them. A screen reader hears them as the field's name.
+- `searchWords(typed: string): string` leaves out the filler at the start, once: `a`, `an`, `some` or `the`, then `skill` or `skills`, or `something`, and then `to`, `for`, `that`, `which`, `can`, `with` or `about`. "a skill to review a migration" becomes "review a migration". The rest goes as it was typed. If nothing is left, nothing is sent: "Say what it should do."
+- The results start with the words that were sent: "12 skills for 'review a migration'".
 - `searchSkills(words: string): Promise<{ name: string; source: string; installs: number; page: string }[]>` asks `https://skills.sh/api/search?q=<words>` from the main process, with a 10-second limit, 200 characters at most and 25 results. One request for each search, only on Return or SEARCH, never while typing. `SKILLS_API_URL` is ignored.
 - Under the line, always: "Sends these words to skills.sh, a public list of skills, when you press Return. Nothing about your projects or sessions."
 - The answer is checked with a schema, and a result whose source or name doesn't pass the rules of 15.1 is dropped. There is no description before staging, and the screen doesn't pretend otherwise. Installs are skills.sh's own count and not a sign of safety.
@@ -151,6 +153,8 @@ adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skil
 
 **Tests**
 - With a local server: results, none, an answer in another form, HTTP 429, and no answer. Each has its own words, and INSTALL SKILL with an address still works.
+- `searchWords`: `a skill to review a migration`, `something that writes tests`, `skills for React`, `to do lists`, which stays whole, `a skill`, which is empty, and `skill-creator`, which stays whole.
+- The fixed words are there before, during and after a search, and never in the request.
 - Typing sends nothing. Return sends exactly one request, with only the words in it.
 - A name or source with markup, or one that starts with `-`, is never shown as markup or run.
 - With Reduce Motion and in accessible mode nothing falls, and the accessibility scan passes.
@@ -189,7 +193,7 @@ An easter egg that adam asked for, and wants here (2027-01-01). It came from tic
 
 **Build**
 - It starts only in the skills search, on Return or SEARCH. Nobody's typing is watched anywhere else, so it can't get in the way of the single keys.
-- `matchesKitPhrase(words: string): boolean` on what the person typed after "Operator, I need a skill to". Lower-case it, treat punctuation as spaces, and split into words. It matches with at least two `guns`, since the line already has the rest.
+- `matchesKitPhrase(words: string): boolean` on what the person typed after "Operator, I need…", before `searchWords` changes it. Lower-case it, treat punctuation as spaces, and split into words. It matches with at least two `guns`, since the line already has the rest.
 - A match sends nothing to skills.sh.
 - The kit drop, about 6 seconds: the rain lets go of its characters, which land as ASCII equipment and pile up from the bottom edge until the window is full. Then the pile breaks up into rain, and the search is back with its words still in it.
 - The equipment is our own joke about what agents carry: foam-dart blasters, water pistols, spanners, cable reels, rubber ducks, floppy disks. At least 8 pieces, each at most 24 by 8. No real weapons.

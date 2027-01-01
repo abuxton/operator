@@ -89,7 +89,7 @@ Installing and removing (15). Editing. gridwatch's skills graph and orchestrator
 
 **Build**
 - `reviewSkill(files: { name: string; text: string | null; linkTarget?: 'inside' | 'outside' }[], installedNames: string[]): SkillFact[]`. `text: null` means binary.
-- `interface SkillFact { kind: 'runs-on-load' | 'allowed-tools' | 'hooks' | 'script' | 'binary' | 'url' | 'hidden-text' | 'outside-link' | 'same-name'; file: string; line?: number; detail: string }`, with the rules in spec section 4.9.
+- `interface SkillFact { kind: 'runs-on-load' | 'allowed-tools' | 'hooks' | 'script' | 'binary' | 'url' | 'hidden-text' | 'outside-link' | 'same-name' | 'unread'; file: string; line?: number; detail: string }`, with the rules in spec section 4.9.
 - The skill store keeps `{ [folderId]: { hash, reviewedAt } }` in `<userData>/skills.json`, and the project folders the person has added.
 - Review state: `never`, `reviewed`, `changed`.
 
