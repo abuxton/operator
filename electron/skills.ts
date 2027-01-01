@@ -135,8 +135,8 @@ export function createSkills({ manifests, host, sessions, store, home }: Options
       const skills: Skill[] = []
       for (const skill of all) {
         const { refId, files, ...def } = skill.def
-        const facts = await factsOf(skill).catch(() => [])
-        skills.push({ ...def, key: `${skill.agent}/${refId}`, agent: skill.agent, files: files.length, places: placesOf(skill.def), review: store.stateOf(def), facts: facts.length + sameName(skill).length })
+        const facts = await factsOf(skill).catch(() => null)
+        skills.push({ ...def, key: `${skill.agent}/${refId}`, agent: skill.agent, files: files.length, places: placesOf(skill.def), review: store.stateOf(def), facts: facts && facts.length + sameName(skill).length })
       }
       placeDirs = new Map([...found.values()].map(({ id, dir }) => [id, dir]))
       for (const folderId of reviewed.keys()) if (!all.some(({ def }) => def.folderId === folderId)) reviewed.delete(folderId)

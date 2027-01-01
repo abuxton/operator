@@ -80,7 +80,7 @@ export default function SkillsScreen() {
   useKeys(open ? { back } : {})
 
   const targets = useMemo((): StreamTarget[] => (here.length ? here.slice(0, 40).map((skill) => ({
-    id: skill.key, label: skill.name, weight: skill.review === 'reviewed' ? 0.5 : 1, speed: skill.facts ? 0.7 : 0.4,
+    id: skill.key, label: skill.name, weight: skill.review === 'reviewed' ? 0.5 : 1, speed: skill.facts !== 0 ? 0.7 : 0.4,
     accent: agents.get(skill.agent)?.color, glyphs: agents.get(skill.agent)?.glyphs, activate: () => show(skill.key),
   })) : EMPTY_TARGETS), [here, agents, show])
   useStreamTargets(targets, { ready })

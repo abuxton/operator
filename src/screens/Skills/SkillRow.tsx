@@ -32,7 +32,7 @@ export function SkillRow({ id, skill, placeDir, others, used, onOpen }: {
         <span className={styles.state}><ReviewTag review={skill.review} /></span>
         <span className={styles.about}>{skill.description || 'It doesn’t say what it is for.'}</span>
         <span className={styles.figures}>
-          {skill.facts > 0 && <span className={styles.facts}>{skill.facts} worth reading</span>}
+          {skill.facts !== 0 && <span className={styles.facts}>{skill.facts === null ? 'couldn’t be checked' : `${skill.facts} worth reading`}</span>}
           {used > 0 && <span>used in {count(used, 'session')}</span>}
           <span>{formatTokens(skill.estimatedTokens)} tokens</span>
         </span>
