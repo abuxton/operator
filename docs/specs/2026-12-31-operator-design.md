@@ -344,6 +344,7 @@ interface SkillDef {
 - runs commands when it loads (Claude's `` !`command` `` and ` ```! ` blocks), with each command shown
 - pre-approves tools (`allowed-tools`), or adds `hooks`
 - contains scripts or binary files
+- has files that Operator couldn't show: too large, no access, or git's history
 - mentions web addresses, listed
 - contains HTML comments or invisible characters
 - links outside its own folder
@@ -351,7 +352,7 @@ interface SkillDef {
 
 It never says a skill is safe. With nothing found it says "Nothing flagged. Read it before you trust it." The person can mark a skill REVIEWED. That stores its hash, and if the files change it shows CHANGED SINCE REVIEW.
 
-**Finding them.** The person finishes the line "Operator, I need a skill to …", rain falls, and skills settle out of it. From there they go on to review and install **[adam]**. The search is skills.sh's public one, asked only when they press Return, and only with their words **[call]**.
+**Finding them.** The search line always starts with "Operator, I need…", and the person finishes it. Rain falls, and skills settle out of it. From there they go on to review and install **[adam]**. The search is skills.sh's public one, asked only when they press Return, and only with their words **[call]**.
 
 **Installing them.** `npx skills` does the work, in a project or globally. Skills in a project stay maintainable through its `skills-lock.json`. Claude's plugins are handled the same way, and there is a security check **[adam]**. How it works is **[call]**:
 
