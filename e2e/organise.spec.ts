@@ -144,7 +144,12 @@ test('shows a session folder and its files, and says when they have gone', async
   await expect(detail(page).locator('code')).toContainText('claude --resume')
 
   await page.keyboard.press('Escape')
+  await expect(rows(page).first()).not.toContainText('folder gone')
   rmSync(cwd, { recursive: true })
+  await page.getByRole('navigation').getByRole('button', { name: 'RAIN' }).click()
+  await open({ page })
+  // The list says so before the session is opened.
+  await expect(rows(page).first()).toContainText('folder gone')
   await openSession(page, 'Tidy the shelves')
   await expect(detail(page)).toContainText('The folder it ran in no longer exists')
   await expect(detail(page).locator('code')).toHaveCount(0)

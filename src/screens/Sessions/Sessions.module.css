@@ -63,6 +63,7 @@
 .title { grid-area: title; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .where { grid-area: where; display: flex; gap: 8px; min-width: 0; overflow: hidden; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); white-space: nowrap; }
 .place { overflow: hidden; text-overflow: ellipsis; }
+.gone { flex-shrink: 0; font-style: italic; }
 .tags { display: flex; flex-shrink: 0; gap: 8px; }
 .myTags { display: flex; gap: 8px; min-width: 0; overflow: hidden; }
 .myTags span { flex-shrink: 0; }

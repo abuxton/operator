@@ -2,6 +2,7 @@ import type { Session } from '../../../core/merge'
 import { contextShare, formatAgo, formatTokens } from '../../../core/format'
 import { bar } from '../../ascii/text'
 import type { AgentLook } from '../../shell/usePlugins'
+import { useFolderGone } from './detail/useReveal'
 import styles from './Sessions.module.css'
 
 const MARKS: Record<Session['status'], string> = { running: '▓', idle: '▒', ended: '░', unknown: '?' }
@@ -50,6 +51,7 @@ export function SessionRow({ id, session, agent, now, open, onOpen }: {
 }) {
   const { displayTitle, repository, cwd, branch, status, updatedAt, stale, context, meta } = session
   const used = contextShare(context)
+  const folderGone = useFolderGone(session.key, updatedAt)
   return (
     <li>
       <button id={id} className={styles.row} aria-expanded={open} data-stale={stale} onClick={onOpen}>
@@ -58,6 +60,7 @@ export function SessionRow({ id, session, agent, now, open, onOpen }: {
         <span className={styles.title}>{displayTitle}</span>
         <span className={styles.where}>
           <span className={styles.place}>{[repository ?? folder(cwd) ?? 'no folder', branch].filter(Boolean).join(' · ')}</span>
+          {folderGone && <span className={styles.gone}>(folder gone)</span>}
           {meta.pinned && <span className={styles.badge} data-badge="PINNED">PINNED</span>}
           <Tags session={session} agent={agent} />
           <MyTags tags={meta.tags} />
