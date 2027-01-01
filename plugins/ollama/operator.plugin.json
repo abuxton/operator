@@ -1,0 +1,49 @@
+{
+  "id": "ollama",
+  "name": "Ollama",
+  "version": "1.0.0",
+  "contract": 1,
+  "main": "index.js",
+  "contributes": [
+    { "kind": "agent", "id": "ollama", "name": "Ollama", "sigil": "O", "glyphs": "OLAMｵﾗﾏ()" },
+    {
+      "kind": "platform",
+      "id": "ollama/cli",
+      "agent": "ollama",
+      "surface": "cli",
+      "name": "Ollama in a terminal",
+      "os": ["darwin", "linux"],
+      "limits": [
+        "It names the model of a chat opened with ollama run. One opened from Ollama's own menu shows as \"Ollama menu or chat\", because nothing tells which it is.",
+        "A chat is seen only while Operator's window is open too.",
+        "Prompts and tokens don't show, because Ollama keeps no record of them for each chat.",
+        "Operator can't tell a chat that is answering from one that is waiting, so every open chat is RUNNING."
+      ]
+    },
+    {
+      "kind": "platform",
+      "id": "ollama/server",
+      "agent": "ollama",
+      "surface": "other",
+      "name": "Ollama server",
+      "os": ["darwin", "linux"],
+      "settings": [
+        {
+          "key": "port",
+          "label": "Port",
+          "help": "Where Ollama's server listens on this computer: a whole number from 1 to 65535. Ollama uses 11434, unless OLLAMA_HOST was set to something else when it started.",
+          "type": "text",
+          "default": "11434"
+        }
+      ],
+      "limits": [
+        "Requests and tokens need Ollama 0.41 or later. Before that, only the models in use show.",
+        "Totals start when Operator first looks. What was used while Operator was closed counts on the day it looks again.",
+        "Ollama doesn't say which program used it, and what another agent does with an Ollama model counts there and here.",
+        "Requests to Ollama's cloud models aren't counted.",
+        "Each time Operator looks at the loaded models, Ollama adds a line to its own log."
+      ]
+    }
+  ],
+  "access": { "reads": ["The list of your running programs", "The folder each Ollama chat was opened in"], "writes": [], "network": ["Ollama's server on this computer, to read and never to change: 127.0.0.1"] }
+}

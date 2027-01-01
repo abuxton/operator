@@ -101,7 +101,7 @@ function aboutSession({ repository, cwd, branch, models, promptCount, status }: 
     ['project', repository || cwd?.split(/[\\/]/).filter(Boolean).at(-1)],
     ['branch', branch],
     ['model', models[0]],
-    ['prompts', `${promptCount} ${promptCount === 1 ? 'prompt' : 'prompts'}`],
+    ['prompts', promptCount ? `${promptCount} ${promptCount === 1 ? 'prompt' : 'prompts'}` : undefined],
     ['status', status],
   ]
   return facts.filter((fact): fact is [string, string] => Boolean(fact[1]))

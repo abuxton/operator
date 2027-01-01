@@ -4,7 +4,7 @@
 
 ## Outcome
 
-Pushing a version tag publishes installers for macOS and Windows that open and work, and the app says when a newer version is out.
+Pushing a version tag prepares a Mac app that opens and works, for adam to publish. People install and upgrade it with Homebrew or from the release page, and the app says when a newer version is out.
 
 ## Approach
 
@@ -20,7 +20,9 @@ Reuse gridwatch's release workflow, with its fix for macOS builds that claimed t
 
 ## Out of scope
 
-App stores. Linux installers. Updates that install without the person pressing a button.
+**Windows and Linux releases** are a long way off: for now this is for adam, on an Apple silicon Mac **[adam]**. Linux stays as a place where the checks run. When Windows comes, Chocolatey is a way to install it **[adam]**.
+
+Intel Macs, until someone asks **[call]**. App stores. Updates that install without the person pressing a button.
 
 ## Task 10.1: Choose how macOS builds are signed (person)
 
@@ -31,11 +33,11 @@ Decided on 2026-12-31: **ad-hoc**, which needs no registered Apple developer acc
 **Files:** `electron-builder.json5`, `build/`, `vite.config.ts`, `scripts/third-party.mjs`, `THIRD_PARTY_NOTICES.md`, `package.json`, `.github/workflows/ci.yml`, tests
 
 **Build**
-- Extend the minimal electron-builder config from 02 with gridwatch's `electron-builder.json5`, app id `com.abuxton.operator` and the ad-hoc identity, `"-"`. Keep the hardened runtime: electron-builder then adds the entitlement that ad-hoc builds need to start, as long as we don't supply an entitlements file of our own. Mac arm64 and x64 DMG, Windows x64 and arm64 NSIS. Artifacts named `Operator-<platform>-<version>-<arch>`.
+- Extend the minimal electron-builder config from 02 with gridwatch's `electron-builder.json5`, app id `com.abuxton.operator` and the ad-hoc identity, `"-"`. Keep the hardened runtime: electron-builder then adds the entitlement that ad-hoc builds need to start, as long as we don't supply an entitlements file of our own. A Mac arm64 DMG. Anything else that already builds can stay, but isn't published or tried. Artifacts named `Operator-<platform>-<version>-<arch>`.
 - An original icon: a column of falling characters, drawn by us, readable at 16 pixels.
 - `demo` is left out of installers, and a test checks the package for it. It stays in a clone. Every other plugin is included, with `plugins/support.json`, and utility processes can load them.
 - `scripts/third-party.mjs` writes the licence texts of everything that is bundled, fonts included, into `THIRD_PARTY_NOTICES.md`. `lint` fails while it is out of date. The file and `LICENSE` go into the package, and About opens the notices.
-- CI gets a macOS job: unit tests, window tests, and a packaged build that starts. A Windows job does the same. If Windows needs more than small fixes, leave its installer out of the first release and say so in the README.
+- CI can be called from another workflow (`workflow_call`), because the release runs the same checks. It gets a macOS job: unit tests, window tests, and a packaged build that starts. A Windows job may stay, but it never blocks anything: a failure there is no reason to hold a merge or a release, or to spend time on it.
 
 **Checks**
 - `codesign --verify --deep --strict` passes on the built Mac app.
@@ -49,8 +51,7 @@ Decided on 2026-12-31: **ad-hoc**, which needs no registered Apple developer acc
 **Needs:** 10.2 and everything else in the first version. **Files:** `.github/workflows/{release,codeql}.yml`, `README.md`, `package.json`
 
 **Build**
-- Releases follow the gitflow table in `docs/plans/README.md`: a `release/<version>` branch, merged into `main`, tagged there, then merged back into `develop`. Release candidates are tagged on the release branch.
-- A `v*` tag builds the installers and puts them in a draft release. Nothing in the workflow publishes. It stops if the tag and the `package.json` version differ.
+- [How a release is cut](../releasing.md) says what happens, in which order and who does it. Build the workflow it describes, and correct that page where reality differs.
 - README for someone who has never seen the project: what it is, which agents it can watch, install steps with Open Anyway, and what it reads, keeps and sends. Following spec section 5.10, the steps say why macOS warns, that Open Anyway is for this app only, and how to remove Operator and everything it keeps. Screenshots are made with demo data only, never with real sessions. Its "Status" paragraph is out of date today.
 - Release notes say what is limited and what hasn't been tried.
 
@@ -83,6 +84,54 @@ adam asked for a version tag in the left column, and for the app to update when 
 
 **Done when:** tests pass.
 
+## Job 10.10: Install and upgrade with Homebrew
+
+**Needs:** 10.2, and 10.9 for the release itself. The cask is written after the first release is published. **Files:** `scripts/brew-cask.mjs` and test, `Casks/operator.rb`, `.github/workflows/ci.yml`, `electron/build-info.ts`, `core/api.ts`, `src/screens/Settings/About.tsx` and tests, `README.md`
+
+adam asked for this on 2027-01-01: this repository is its own Homebrew tap **[adam]**. The rest is **[call]**, from Homebrew's documentation. None of it has been tried on a Mac.
+
+**A cask, not a formula.** Both live in a tap, and both are installed with `brew install`.
+
+| | Cask | Formula |
+|---|---|---|
+| Meant for | [Finished Mac apps](https://docs.brew.sh/Acceptable-Formulae) | Command-line tools, mostly built on the person's computer |
+| What people get | `Operator.app` in Applications, found by Spotlight and the Dock | An app inside Homebrew's own folder, with a command to start it |
+| On each upgrade | Downloads the DMG we tested | Needs Node, and downloads and builds everything again, or unpacks a download in a way formulae aren't meant for |
+| macOS warning | Yes, as with any download of ours | Probably none, because nothing is marked as downloaded. That skips a check without saying so |
+
+**In this repository, not a separate one.**
+
+| | This repository **[adam]** | A separate `homebrew-operator` |
+|---|---|---|
+| To install | Two commands, and the first has the full address | One command |
+| To keep up | One place. The cask is reviewed beside the app | A second repository with its own rules and access |
+| What brew downloads | This whole repository, under 1 MB today | A few files |
+
+```
+brew tap abuxton/operator https://github.com/abuxton/operator
+brew install --cask abuxton/operator/operator
+```
+
+Moving later is possible, but everyone who installed it would have to tap again.
+
+**The macOS warning stays.** Homebrew's official list [stopped taking apps that fail Apple's check](https://github.com/Homebrew/brew/issues/20755) in September 2026, and its option to skip the check is going away. Our own tap may still offer the app. Some taps then remove macOS's download mark with a script during the install. Ours doesn't: that would switch off a check on the person's computer **[call]**. So the first start needs Open Anyway, and so may the first start after each upgrade, because macOS may see each ad-hoc build as a new app. The cask's `caveats` say this before anyone is surprised by it. Since [Homebrew 6](https://docs.brew.sh/Tap-Trust), people also have to trust a tap that isn't Homebrew's own. Installing by the full name trusts this one cask only.
+
+**Build**
+- `scripts/brew-cask.mjs <version>` writes `Casks/operator.rb`. It downloads the DMG from the published release, works out its SHA-256 and fills in the version. It refuses a draft, a pre-release, and a version that isn't newer. Nobody types a checksum.
+- The cask has the Apple silicon DMG, `depends_on arch: :arm64` and the lowest macOS the built app names. `uninstall quit:` closes Operator before an upgrade replaces it. There is no `auto_updates`, because Operator doesn't replace itself, and no script that runs on the person's computer.
+- `zap` lists Operator's data and config folders. Only `brew uninstall --zap` removes them: a plain uninstall keeps tags, notes and settings. The README says so.
+- The cask changes only after adam has pressed Publish, by a pull request from `release/<version>-brew` into `main`. `brew` reads the default branch, which is `main`, so `develop` never matters to it. The change reaches `develop` with the next merge back.
+- CI runs `brew style` and `brew audit --cask` on a Mac when the cask changes, then installs it, starts it and removes it. The runner is thrown away afterwards, so nothing there needs Open Anyway to be skipped on anyone's computer.
+- **In the app.** `electron/build-info.ts` tells three kinds of install apart: a clone, brew (`Caskroom/operator` exists in Homebrew's folder and the app isn't a clone), and a plain download. For brew, About shows `brew upgrade --cask abuxton/operator/operator` with COPY in place of GET, and that brew closes Operator first. Operator never runs it. It adds that brew may have a new version a little later than GitHub.
+- 10.7, if it is ever built, leaves brew installs alone.
+
+**Tests**
+- The script gives the same file for the same release. A draft, a pre-release, an older version, and a download that stops half-way each change nothing.
+- The cask holds no `postflight`, no `xattr`, and no address outside this repository's releases.
+- Each of the three kinds of install shows its own way to update, and only that.
+
+**Done when:** on adam's Mac, with their yes: tap, install, Open Anyway, an upgrade from one release to the next with tags and notes intact, and an uninstall that keeps them. Write down whether Open Anyway is asked for again.
+
 ## Task 10.4: Publish (person)
 
 Try the draft release on your own machine, then publish it.
@@ -99,9 +148,8 @@ Jobs 10.5 to 10.7 come after the first release, and are a proposal that adam has
 - Make two ad-hoc signed builds. Let the first download the second, close, be replaced by a script and open again. Do it on a real Mac, with the person.
 - Write down every prompt, and the macOS version. Look for: Open Anyway again after an update; a request to manage apps; folder access being asked for again, because macOS may not see a new ad-hoc build as the same app.
 - Never remove the mark macOS puts on downloads to get past a warning.
-- Windows: try running the new installer from the app, and note what SmartScreen says.
 
-**Done when:** each system has a yes or no, with what the person would see. After a no, UPDATE keeps opening the release page there, and 10.6 and 10.7 leave that system out.
+**Done when:** there is a yes or no, with what the person would see. After a no, UPDATE keeps opening the release page, and 10.6 and 10.7 aren't built.
 
 ## Job 10.6: Prove a download is ours
 

@@ -59,7 +59,7 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 | After 09 | 8.3 and 8.4, with the rest of issue #49 |
 | After 18.2 | 23.1, the two standard files, for every plugin there is. Then, side by side: 23.2 and 23.3, the page, and 23.4, the guide for contributors |
 | After 23.4 | 19.4, for chats in Apple's `fm`, written by following that guide |
-| Last | 10.9, a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it |
+| Last | 10.9, a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it, and 10.10, which puts it in Homebrew |
 | First after the release | Skills: 14, then 15 (adam, 2026-12-31) |
 | Later, in any order | 16, load sounds. 17, the three easter eggs adam approved. 8.5, 10.5 to 10.8, 18.1, 19.1 and 19.2. 11, 12 and 13. The project map (issue #45) |
 
@@ -79,6 +79,8 @@ Gitflow (adam, 2026-12-31), so every branch up for review has a name that says w
 | `bugfix/<what-it-fixes>` | `develop` | `develop` | A fix to unreleased work |
 | `release/<version>` | `develop` | `main`, then back into `develop` | Version number and last fixes |
 | `hotfix/<what-it-fixes>` | `main` | `main`, then back into `develop` | An urgent fix to a release |
+
+[How a release is cut](../releasing.md) has the steps, from the release branch to the Publish button.
 
 `Closes #12` only works for pull requests into the default branch. While that is `main`, close the issue by hand when its last job merges into `develop`.
 
