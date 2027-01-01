@@ -27,6 +27,11 @@ export const ABOUT: Record<KeyPlace, [string, string][]> = {
     ['The calendar', 'One mark for each day, a column for each week. A fuller mark is a day with more sessions.'],
     ['No longer on disk', 'The agent deleted the session. Operator remembers its numbers, but never its title or your prompts.'],
   ],
+  skills: [
+    ['Places', 'GLOBAL has the skills that work everywhere. Each project has its own, which work only there. Projects are the folders that your sessions ran in.'],
+    ['Worth reading', 'What a skill could do, such as run a command as soon as it loads. Fixed rules find it. It doesn’t mean the skill is bad, and finding nothing doesn’t mean it is safe.'],
+    ['CHANGED SINCE REVIEW', 'A file in it is not what it was when you marked it REVIEWED.'],
+  ],
   plugins: [
     ['Agents and platforms', 'An agent is a tool such as a coding assistant. A platform is a place it runs, such as the terminal. Each has its own switch. Choose an agent’s name for its page.'],
     ['LIMITED', 'Operator works with it, but can’t show everything. The plugin says what is missing.'],

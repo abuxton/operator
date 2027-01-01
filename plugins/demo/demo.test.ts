@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
@@ -6,6 +6,7 @@ import { parseManifest, type PluginManifest } from '../../core/contract'
 import { describeAgentContract, describePlatformContract } from '../../core/contract/testkit'
 import demo from '.'
 import { COUNT, makeSessions } from './sessions'
+import { demoSkills } from './skills'
 
 const NOW = Date.parse('2026-06-15T12:00:00Z')
 let dataDir = ''
@@ -48,4 +49,13 @@ it('removes a session, but not one that is running', async () => {
   expect(await cli.remove!('demo-01')).toMatchObject({ ok: false })
   expect(await cli.remove!('demo-03')).toEqual({ ok: true })
   expect(await cli.scan!()).toHaveLength(COUNT - 1)
+})
+
+it('lists all its skills to everyone who asks while it still writes them', async () => {
+  const dir = path.join(dataDir, 'asked-twice')
+  const skills = demoSkills(dir)
+  const first = skills.listSkills([])
+  while (!await stat(path.join(dir, 'skills')).catch(() => undefined)) await new Promise(setImmediate)
+  expect(await skills.listSkills([])).toHaveLength(4)
+  expect(await first).toHaveLength(4)
 })

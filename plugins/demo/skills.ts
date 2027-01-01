@@ -30,12 +30,16 @@ async function write(dir: string): Promise<void> {
   await fs.symlink('../../../../elsewhere.md', path.join(dir, 'own', 'chart-maker', 'more.md')).catch(() => undefined)
 }
 
-export const demoSkills = (dataDir: string) => skillsFrom(async () => {
+export function demoSkills(dataDir: string) {
   const dir = path.join(dataDir, 'skills')
-  await write(dir)
-  return [
-    { dir: path.join(dir, 'own'), scope: 'user' },
-    { dir: path.join(dir, 'project'), scope: 'project', projectDir: '/home/demo/harbour-web' },
-    { dir: path.join(dir, 'plugin'), scope: 'plugin', pluginName: 'data-kit' },
-  ]
-})
+  // Once, even if they are asked for twice at the same moment: the second would find half of them.
+  let written: Promise<void> | undefined
+  return skillsFrom(async () => {
+    await (written ??= write(dir))
+    return [
+      { dir: path.join(dir, 'own'), scope: 'user' },
+      { dir: path.join(dir, 'project'), scope: 'project', projectDir: '/home/demo/harbour-web' },
+      { dir: path.join(dir, 'plugin'), scope: 'plugin', pluginName: 'data-kit' },
+    ]
+  })
+}

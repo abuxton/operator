@@ -36,8 +36,8 @@ it('opens the help, its parts and an agent\'s page', () => {
 it('uses only shortcuts that are in the list of keys, and never a letter alone', () => {
   const known = Object.values(KEYS).flatMap(({ keys }) => keys).map((key) => key.replace('Mod', 'CmdOrCtrl'))
   const used = make().all.flatMap(({ accelerator }) => (accelerator ? [String(accelerator)] : []))
-  // Cmd with 1 to 6 is one entry there.
-  expect(used.filter((key) => !/^CmdOrCtrl\+[1-6]$/.test(key)).every((key) => known.includes(key))).toBe(true)
+  // Cmd with 1 to 7 is one entry there.
+  expect(used.filter((key) => !/^CmdOrCtrl\+[1-7]$/.test(key)).every((key) => known.includes(key))).toBe(true)
   expect(used.every((key) => key.includes('+'))).toBe(true)
   expect(new Set(used).size).toBe(used.length)
 })

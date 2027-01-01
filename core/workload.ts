@@ -1,4 +1,4 @@
-import type { SessionLink } from './api'
+import type { SessionLink, SkillLink } from './api'
 import type { ThreadRecord } from './contract'
 import { contextShare } from './format'
 import { DOINGS, doingOf, fullnessOf, NOT_KNOWN, NOTHING, PLACES, STATES, stateOf, type Mark } from './marks'
@@ -120,9 +120,15 @@ function shownThreads(threads: ThreadRecord[], now: number): ThreadRecord[] {
   ]
 }
 
-/** Where a stream or a part leads. Until there is a SKILLS screen, a skill leads to its place in the session. */
+/** The place of a stream or a part in its session. */
 export const sessionLink = (group: StreamGroup, stream: Pick<SessionPart, 'link'>): SessionLink =>
   (stream.link.to === 'session' ? { key: stream.link.key, anchor: stream.link.anchor } : { key: group.key, anchor: 'session-skills' })
+
+/** Where a stream or a part leads. A skill that isn't installed any more leads to its place in the session. */
+export const streamLink = (group: StreamGroup, stream: Pick<SessionPart, 'link'>): SessionLink | SkillLink => {
+  const session = sessionLink(group, stream)
+  return stream.link.to === 'skill' ? { skill: stream.link.name, agent: stream.link.agent, session } : session
+}
 
 /** `tokensToday` is null when no agent reports tokens by day. `covers` lists the agents that do. */
 export function workloadSummary(sessions: Session[], now: number): { running: number; tokensToday: number | null; covers: string[] } {

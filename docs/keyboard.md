@@ -10,8 +10,8 @@ Press `?` or `h` in Operator for the keys of the screen you are on. HELP in the 
 |---|---|
 | `?` or `h` | Open or close this help |
 | `Esc` | Close the help, or go back a step |
-| `1` to `6` | Open a screen, in the order of the sidebar |
-| `⌘1` to `6` | The same, even while you type |
+| `1` to `7` | Open a screen, in the order of the sidebar |
+| `⌘1` to `7` | The same, even while you type |
 | `⌘,` | Open Settings |
 | `⌘R` | Read the sessions again |
 | `⌘0` | Bring back Operator’s window |
@@ -43,4 +43,4 @@ These work once the calendar has the focus.
 
 ## Single keys
 
-These are `?` or `h`, `1` to `6`, `r`, `m`. They do nothing while you type in a field or hold Cmd, Ctrl or Alt. If they get in the way of a screen reader or of speaking to your computer, switch off Single keys under SETTINGS, Keyboard. HELP in the sidebar, the arrow keys and `⌘` with a digit go on working.
+These are `?` or `h`, `1` to `7`, `r`, `m`. They do nothing while you type in a field or hold Cmd, Ctrl or Alt. If they get in the way of a screen reader or of speaking to your computer, switch off Single keys under SETTINGS, Keyboard. HELP in the sidebar, the arrow keys and `⌘` with a digit go on working.

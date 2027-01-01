@@ -115,6 +115,10 @@ Every session has five streams, each with a mark on top: its agent, where it run
 
 `electron/history-store.ts` keeps each session's numbers in `history/<year>.json` in the app's data folder, because agents delete old sessions. `core/history.ts` lists what is kept: never a title, a prompt or a note.
 
+## SKILLS
+
+Each plugin lists its own agent's skills. `electron/skills.ts` asks them all, puts each skill in its places (GLOBAL, or the projects that sessions ran in and the folders the person added) and counts a shared folder once. `core/skill-review.ts` finds what is worth reading, by fixed rules: a fact says what a skill can do, never that it is bad. It must stay quick with a megabyte on one line. `electron/skill-store.ts` keeps `skills.json`: the hash of what the person reviewed, so a change shows as CHANGED SINCE REVIEW, and their added folders. Nothing in a skill is ever rendered: `Source.tsx` shows it as text, with hidden characters spelt out. The window imports only types from `core/skill-review.ts` and `core/skill-folders.ts`, because both use Node.
+
 ## Adding a plugin
 
 The [guide](docs/plugins/guide.md) goes through it step by step, and the [reference](docs/plugins/reference.md) has every field and method. In short:

@@ -1,5 +1,4 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import type { SessionLink } from '../../../core/api'
 import { formatTokens } from '../../../core/format'
 import { MAIN_SCREEN } from '../../../core/rain-walls'
 import { sessionLink, toGroups, workloadSummary } from '../../../core/workload'
@@ -9,7 +8,7 @@ import { RainWall, type PickedStream } from '../../rain/RainWall'
 import { RainAgainContext, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { useLetGo } from '../../rain/useLetGo'
 import { useRainLayout } from '../../rain/useRainLayout'
-import { HelpContext, NavigationContext, RainLayoutContext, RefreshContext } from '../../shell/navigation-context'
+import { HelpContext, NavigationContext, RainLayoutContext, RefreshContext, type ScreenLink } from '../../shell/navigation-context'
 import { useSettings } from '../../shell/settings-context'
 import { useKeys } from '../../shell/useKeys'
 import { useNow } from '../../shell/useNow'
@@ -61,7 +60,7 @@ export default function Rain() {
 
   const known = plugins !== undefined && sessions !== null && walls !== null && (sessions.length > 0 || haveAnswered(plugins))
   const ready = known && !refreshing
-  const open = useCallback((link: SessionLink) => goTo('sessions', link), [goTo])
+  const open = useCallback((link: ScreenLink) => goTo('skill' in link ? 'skills' : 'sessions', link), [goTo])
 
   const targets = useMemo((): StreamTarget[] => (groups.length ? groups.flatMap((group) => group.streams.map((stream) => ({
     id: `${group.key} ${stream.id}`, label: stream.label, weight: stream.brightness, speed: stream.speed,

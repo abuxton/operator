@@ -1,7 +1,7 @@
 // Every key that Operator answers to. The window, the help panel and docs/keyboard.md all read this list.
 // After a change, run `npm run docs:keys`.
 
-export type KeyPlace = 'rain' | 'sessions' | 'tokens' | 'activity' | 'plugins' | 'settings' | 'wall'
+export type KeyPlace = 'rain' | 'sessions' | 'tokens' | 'activity' | 'skills' | 'plugins' | 'settings' | 'wall'
 
 interface Key {
   /** As `KeyboardEvent.key` names them. `Mod` is Cmd on macOS and Ctrl elsewhere. */
@@ -20,14 +20,14 @@ interface Key {
 }
 
 const RAINS: KeyPlace[] = ['rain', 'wall']
-const SCREENS: KeyPlace[] = ['rain', 'sessions', 'tokens', 'activity', 'plugins', 'settings']
+const SCREENS: KeyPlace[] = ['rain', 'sessions', 'tokens', 'activity', 'skills', 'plugins', 'settings']
 
 const keys = <K extends string>(list: Record<K, Key>): Record<K, Key> => list
 export const KEYS = keys({
   help: { keys: ['?', 'h'], single: true, words: 'Open or close this help' },
   back: { keys: ['Escape'], words: 'Close the help, or go back a step' },
-  screens: { keys: ['1', '6'], range: true, single: true, on: SCREENS, words: 'Open a screen, in the order of the sidebar' },
-  screensAlways: { keys: ['Mod+1', '6'], range: true, on: SCREENS, words: 'The same, even while you type' },
+  screens: { keys: ['1', '7'], range: true, single: true, on: SCREENS, words: 'Open a screen, in the order of the sidebar' },
+  screensAlways: { keys: ['Mod+1', '7'], range: true, on: SCREENS, words: 'The same, even while you type' },
   toSettings: { keys: ['Mod+,'], menu: true, on: SCREENS, words: 'Open Settings' },
   refresh: { keys: ['Mod+R'], menu: true, on: SCREENS, words: 'Read the sessions again' },
   window: { keys: ['Mod+0'], menu: true, on: SCREENS, words: 'Bring back Operator’s window' },

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, resize, test } from './app'
 
-const LABELS = ['RAIN', 'SESSIONS', 'TOKENS', 'ACTIVITY', 'PLUGINS', 'SETTINGS']
+const LABELS = ['RAIN', 'SESSIONS', 'TOKENS', 'ACTIVITY', 'SKILLS', 'PLUGINS', 'SETTINGS']
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
 
 for (const width of [480, 700, 1200]) {

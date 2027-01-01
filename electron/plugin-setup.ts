@@ -23,6 +23,8 @@ import { otherAgents } from './plugins/others'
 import { spawnPlugin } from './plugins/spawn'
 import { createReveal } from './reveal'
 import { createSessionStore, type SessionStore } from './session-store'
+import { openSkillStore } from './skill-store'
+import { createSkills } from './skills'
 import { hasTray } from './tray'
 
 interface Plugins {
@@ -74,6 +76,10 @@ export async function setUpPlugins(
     folderTags: (cwd) => autoTagsFor(cwd, config.get().autoTags, { platform: process.platform, home: homedir() }),
     isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
     isWatched: () => hasTray(config.get()),
+  })
+  const skills = createSkills({
+    manifests: packages.map(({ manifest }) => manifest), host, sessions: () => sessions.list(), home: homedir(),
+    store: await openSkillStore(path.join(userData, 'skills.json')),
   })
   const reveal = createReveal({ sessions, home: homedir(), show: (file) => shell.showItemInFolder(file) })
   sessions.onChange(() => send('sessions.changed'))
@@ -138,6 +144,16 @@ export async function setUpPlugins(
     await history.clear()
     send('sessions.changed')
   })
+  handle('skills.list', none, () => skills.list())
+  handle('skills.detail', z.tuple([id]), (key) => skills.detail(key))
+  handle('skills.markReviewed', z.tuple([id, z.string().max(100)]), (key, hash) => skills.markReviewed(key, hash))
+  handle('skills.addProject', none, async () => {
+    const win = window()
+    if (!win) return
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { properties: ['openDirectory'] })
+    if (!canceled) await skills.addProject(filePaths[0])
+  })
+  handle('skills.removeProject', z.tuple([id]), (placeId) => skills.removeProject(placeId))
   handle('plugins.list', none, () => pluginList(host.status(), sessions.info, refused))
   handle('plugins.others', none, async () => otherAgents(
     parseSupport(JSON.parse(await readFile(path.join(BUNDLED, 'support.json'), 'utf8'))), packages.map(({ manifest }) => manifest), homedir()))

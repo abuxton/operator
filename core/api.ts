@@ -5,9 +5,13 @@ import type { MenuCommand, View } from './menu'
 import type { PluginList } from './plugins'
 import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
+import type { SkillDetail, SkillList } from './skills'
 
 /** A session to open, and the part of its detail to go to. */
 export interface SessionLink { key: string; anchor?: string }
+
+/** A skill by its name in a session's record. In SKILLS it opens it, or goes to `session` if it isn't installed. In SESSIONS it shows those that used it. */
+export interface SkillLink { skill: string; agent: string; pluginName?: string; session?: SessionLink }
 
 /** What the person added to sessions: where it is, and how much for each agent that has any. */
 export interface KeptNotes { folder: string; counts: { agent: string; sessions: number; damaged: number }[] }
@@ -137,6 +141,18 @@ interface Calls {
     /** Forgets them, and begins to count again. */
     clear(): Promise<void>
   }
+  skills: {
+    /** Every agent's skills, and the places they can work in. Looks at the disk each time. */
+    list(): Promise<SkillList>
+    /** A skill's files as they are now, and what is worth reading in them. */
+    detail(key: string): Promise<SkillDetail>
+    /** Remembers that the person reviewed it as it was with this `hash`. */
+    markReviewed(key: string, hash: string): Promise<void>
+    /** Asks for a project's folder in the system's own window. */
+    addProject(): Promise<void>
+    /** Takes away a folder that the person added. */
+    removeProject(placeId: string): Promise<void>
+  }
   plugins: {
     list(): Promise<PluginList>
     /** The agents without a plugin, those on this computer first. */
@@ -215,6 +231,11 @@ const CHANNELS: Record<Channel, true> = {
   'notes.clear': true,
   'history.get': true,
   'history.clear': true,
+  'skills.list': true,
+  'skills.detail': true,
+  'skills.markReviewed': true,
+  'skills.addProject': true,
+  'skills.removeProject': true,
   'plugins.list': true,
   'plugins.others': true,
   'plugins.setEnabled': true,
