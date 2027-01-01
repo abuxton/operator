@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from 'vitest'
 
-const PAGES = ['README.md', 'docs/installing.md', 'CONTRIBUTING.md', 'docs/plugins/guide.md', 'docs/plugins/reference.md', 'examples/plugin-template/README.md']
+const PAGES = ['README.md', 'docs/installing.md', 'docs/reading-the-rain.md', 'CONTRIBUTING.md', 'docs/plugins/guide.md', 'docs/plugins/reference.md', 'examples/plugin-template/README.md']
 
 const withoutCode = (text) => text.replace(/^```[^]*?^```/gm, '')
 /** As GitHub names them. */

@@ -16,6 +16,7 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 | `npm run lint` | ESLint, no warnings allowed, then `scripts/check-style.mjs`: no fixed colours outside `src/theme/`, and ASCII art within 80 by 16 |
 | `npm run docs:config` | Writes `docs/configuration.md` from the settings in `core/config.ts`. `lint` fails while it is out of date. |
 | `npm run docs:keys` | Writes `docs/keyboard.md` from the keys in `core/keys.ts`. `lint` fails while it is out of date. |
+| `npm run docs:rain` | Writes `docs/reading-the-rain.md` and `docs/pictures/marks/` from the marks in `core/marks.ts`, their drawings, the help's words and the plugins' manifests. `lint` fails while they are out of date. |
 | `npm run docs:agents` | Writes `docs/supported-agents.md` from the plugins' manifests and `plugins/support.json`. `lint` fails while it is out of date. |
 | `npm run docs:plugins` | Writes the facts in each `plugins/<id>/README.md` and in the template's from its `operator.plugin.json`, and the tables in `docs/plugins/reference.md` from `core/contract/`. `lint` fails while one is out of date, or if any plugin lacks either file. |
 | `npm run typecheck` | TypeScript |
