@@ -62,7 +62,7 @@ They live in one place, the GitHub release. GitHub's list of merged pull request
 - What is new, in a few sentences
 - What was fixed
 - What is limited, and what nobody has tried
-- How to install it, with Homebrew or by hand, and the Open Anyway step
+- How to install it, with Homebrew or by hand, and the Open Anyway step. [Installing](installing.md) has the words
 
 No real session names, paths or pictures.
 

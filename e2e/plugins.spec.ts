@@ -47,6 +47,23 @@ test('remembers a switch and a setting after a restart', async ({ launch }) => {
   expect(await state(page, 'demo/desktop')()).toBe('disabled')
 })
 
+test('a setting that changes while another value is being typed leaves the typing alone', async ({ launch }) => {
+  const { page } = await launch(demo)
+  await page.getByRole('navigation').getByRole('button', { name: 'PLUGINS' }).click()
+  const platform = page.getByRole('group', { name: 'Demo CLI' })
+  await platform.getByText('Settings', { exact: true }).click()
+  const field = platform.getByLabel('Title prefix')
+  const change = (titlePrefix: string) => page.evaluate((given) => window.operator.plugins.saveSettings('demo/cli', { titlePrefix: given }), titlePrefix)
+  await change('FIRST')
+  await expect(field).toHaveValue('FIRST')
+  await field.fill('TYPED')
+  await change('SECOND')
+  await expect.poll(() => sessions(page).then((list) => list.some(({ displayTitle }) => displayTitle.startsWith('SECOND ')))).toBe(true)
+  await expect(field).toHaveValue('TYPED')
+  await platform.getByRole('button', { name: 'SAVE' }).click()
+  await expect.poll(() => sessions(page).then((list) => list.some(({ displayTitle }) => displayTitle.startsWith('TYPED ')))).toBe(true)
+})
+
 test('a killed plugin keeps its sessions, and comes back within 2 seconds', async ({ launch }) => {
   const { app, page } = await launch(demo)
   await expect.poll(howMany(page)).toBe(24)
