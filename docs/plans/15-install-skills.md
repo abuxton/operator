@@ -32,7 +32,7 @@ Tried on 2027-01-01 with `skills` 1.13.1 and Claude Code 2.1.358 on Linux. Check
 | Inside a project, `npx` obeys that project's `.npmrc` and runs its `node_modules/.bin/skills` if there is one | Give it Operator's own folder with `--prefix`, or a project could choose what runs |
 | Skills that lie deep in a repository are found only with `--full-depth` when all are asked for. Asked for by name, they are found without it | Pass it when staging. Installing names each skill, so it doesn't need it |
 | The tool's own configuration can change whether project or global is the default | Always pass `-p` or `-g` |
-| `remove <name>` also deletes a different skill of that name in another agent's folder, one that the person wrote included | Keep those, and say so |
+| `remove <name>` also deletes a different skill of that name in another agent's folder, one that the person wrote included | Never run it then |
 | `skills find` has no JSON output, and sends the words to usage tracking as well | Ask the same public search directly |
 
 Not seen: real ratings and real search results, because skills.sh can't be reached from the container. Their form is from the tool's source. 15.7 checks it.
@@ -97,7 +97,7 @@ Installing on Windows isn't checked. Jobs 15.1 to 15.3 come as one pull request.
 - It refuses when a target folder exists, unless the same skill from the same source, with the same hash, is only being added for another agent: "A skill called x is already there." Nothing is changed.
 - `update`: stage the source again, show what changed since the installed version, then `update <name> -y` with `-p` or `-g`, and compare. Local edits are named first, because updating loses them.
 - `check`: `check --json`, only when the person presses CHECK FOR UPDATES. It gives UPDATE AVAILABLE, CHANGED LOCALLY and MISSING.
-- `remove`: `remove <name> -y`, with `-p` or `-g`, for all agents that use it. A skill that isn't in a lock file goes to the system's bin instead, and for a link only the link goes. A skill of the same name in another agent's folder that isn't the same one stays: after the tool has run, it is put back from the copy. Only what is `removable`.
+- `remove`: `remove <name> -y`, with `-p` or `-g`, for all agents that use it. A skill that isn't in a lock file goes to the system's bin instead, and for a link only the link goes. When a different skill has the same name in another agent's folder, the tool isn't run. Only the opened skill goes to the bin, and its name leaves the lock file, because the file doesn't say which of the two the tool installed. The page and the dialog say so, with the folder that stays. Neither can be updated while both are there. Only what is `removable`.
 - Before each change, `backup` copies the affected folders and the lock file into staging. If the tool fails as a whole, is stopped, or an update differs, they are put back exactly, links included, and anything new is removed.
 - Changes run one at a time.
 
