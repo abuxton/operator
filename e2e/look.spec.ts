@@ -21,7 +21,7 @@ test('a screen loads as rain, then its streams lead to its sections', async ({ l
   await expect(page.locator('#effects')).toBeFocused()
   await expect(page.locator('#effects')).toBeInViewport()
 
-  await strip.getByRole('button', { name: 'Colours', exact: true }).focus()
+  await strip.getByRole('button', { name: 'Accessibility' }).focus()
   await page.keyboard.press('ArrowLeft')
   await expect(strip.getByRole('button', { name: 'About' })).toBeFocused()
   await expect(strip.locator('button[tabindex="0"]')).toHaveCount(1)

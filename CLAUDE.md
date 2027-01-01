@@ -78,6 +78,17 @@ What the app remembers by itself goes in `State` in `core/settings.ts`, not here
 
 To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in a browser. It has every rain mode and layout with its frame cost, and every ASCII piece.
 
+## Accessibility
+
+[docs/accessibility.md](docs/accessibility.md) says what was checked against WCAG 2.2 AA, and what wasn't. Keep it true: if a change alters an answer there, change the page too. Never write that Operator is compliant.
+
+Accessible mode is the setting `accessible`, read with `useLook().accessible` or, in CSS, `:root[data-accessible='on']`. `shownIn` in `core/settings.ts` says which settings it overrules. It never changes them. Something that the usual look can't meet gets its answer there.
+
+- An agent's colour comes from `useAgentLooks`, or from `colorOfAgent` with `accessible`. Only then can it be read as text.
+- What shows when something is pointed at also shows when it has the focus, goes with Escape (`:root[data-tips='off']`), and is somewhere without pointing in accessible mode.
+- A target is at least 24 by 24 pixels, a chart has its figures in text, and colour is never the only sign.
+- `src/shell/Announcer.tsx` tells screen readers about another screen and about waiting sessions. What closes gives the focus back to what opened it.
+
 ## Keys and help
 
 `core/keys.ts` lists every key. The window, the help panel (`src/help/`) and `docs/keyboard.md` read that list, so none of them can say something else. To add one, put it there, teach `pressOf` its press if it is a new kind, answer it with `useKeys` from `src/shell/useKeys.ts`, and run `npm run docs:keys`. Don't add a `keydown` listener for a letter: `useKeys` is what keeps keys quiet while someone types, holds Cmd, Ctrl or Alt, confirms something, or has switched single keys off. No key deletes, clears or saves anything.
