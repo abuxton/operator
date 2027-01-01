@@ -36,6 +36,8 @@ describe('which streams a session has', () => {
     expect(labels({ cwd: '/work/harbour-web/' })).toEqual(['one', 'harbour-web', '1 prompt'])
     expect(labels({ cwd: 'C:\\work\\harbour-web', promptCount: 2, models: ['m1'] })).toEqual(['one', 'harbour-web', 'm1'])
     expect(labels({ promptCount: 2 })).toEqual(['one', '2 prompts', 'running'])
+    // Some agents don't say, so none isn't worth a stream.
+    expect(labels({ promptCount: 0, models: ['m'] })).toEqual(['one', 'm', 'running'])
     expect(streams(about)[1]).toMatchObject({ id: 'about:project', kind: 'about', link: { to: 'session', key: 'one' } })
   })
 

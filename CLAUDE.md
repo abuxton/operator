@@ -86,6 +86,8 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 `detect` names its `problem` when it is one of those in `core/contract/runtime.ts`: each has its own words and next step in `src/screens/Plugins/Problem.tsx`. A `scan` that meets data it doesn't know throws `PlatformError('unreadable', why)`, and one that skips sessions says how many with `ctx.unreadable`. What a platform can't show goes in `limits` in its manifest, which labels it LIMITED.
 
+An agent that keeps no record of its terminal chats can use `core/terminal-chats.ts`: it finds them among the running programs and remembers them for 30 days. The plugin says which command lines are chats. A command line can hold a prompt, so nothing but what `match` gives back is kept.
+
 `plugins/support.json` lists the agents that have no plugin. `cannot` needs a reason that someone has checked, and the date. `looksFor` is only asked whether it exists.
 
 The host (`electron/plugins/host-manager.ts`) decides whether a plugin runs. The session store (`electron/session-store.ts`) scans, merges and marks sessions stale.
