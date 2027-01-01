@@ -10,7 +10,7 @@ Shows your chats with Apple's own model, made with `fm chat`, the command that c
 - "Open fm chat" for one that has saved nothing since you opened it. It gets its own name after the first answer.
 - A command that carries the chat on in a terminal. Operator only copies it.
 
-The model's name is the one in the file. `system` is the model on your Mac. `pcc` is Apple's larger one, which runs on Apple's servers. Any other is one you added to `fm` yourself.
+The model's name is the one in the file. `system` is the model on your Mac. Any other runs somewhere else: Apple's larger model on Apple's servers, or one you added to `fm` yourself.
 
 ## How it works
 
