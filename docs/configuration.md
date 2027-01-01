@@ -39,6 +39,7 @@ Don't put passwords or keys in this file.
 | `glow` | `60` | a number from 0 to 100 | How much bright text and rain glow, in percent. A light background has no glow. |
 | `rainGlyphs` | `"katakana"` | "katakana" or "switchboard" | The characters that fall. |
 | `agentIcons` | `false` | true or false | Shows each agent by its icon instead of its letter. An agent without an icon keeps its letter. |
+| `columnOrder` | `"random"` | "random" or "agent-first" | The order of the five columns of a session in the rain: random for each session, or the agent first in all of them. |
 | `rainSpeed` | `100` | a number from 20 to 220 | How fast the rain falls, in percent. |
 | `rainDensity` | `100` | a number from 60 to 160 | How close together the streams are, in percent. |
 | `rainFill` | `100` | a number from 0 to 150 | How much quiet rain fills the space around the sessions, in percent. 0 is none. |

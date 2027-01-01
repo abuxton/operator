@@ -1,4 +1,4 @@
-import { EFFECTS, RAIN_GLYPHS, colorOfAgent, pickPreset, presetOf, type Settings, type SettingsPatch } from '../../../core/settings'
+import { COLUMN_ORDERS, EFFECTS, RAIN_GLYPHS, colorOfAgent, pickPreset, presetOf, type Settings, type SettingsPatch } from '../../../core/settings'
 import { PRESETS, type PresetName } from '../../../core/palette'
 import { AgentMark } from '../../shell/AgentMark'
 import { useLook } from '../../theme/look'
@@ -89,6 +89,14 @@ export function Appearance({ settings, agents, locked, onChange, onReplay }: Pro
             <div className={styles.choices}>
               {RAIN_GLYPHS.map((set) => (
                 <button key={set} aria-pressed={settings.rainGlyphs === set} onClick={() => onChange({ rainGlyphs: set })}>{set.toUpperCase()}</button>
+              ))}
+            </div>
+          </div>
+          <div className={styles.field} role="group" aria-label="Order of a session's columns">
+            <span>Order of a session's columns</span>
+            <div className={styles.choices}>
+              {COLUMN_ORDERS.map((order) => (
+                <button key={order} aria-pressed={settings.columnOrder === order} onClick={() => onChange({ columnOrder: order })}>{order.toUpperCase().replace('-', ' ')}</button>
               ))}
             </div>
           </div>

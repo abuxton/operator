@@ -218,6 +218,8 @@ test('with less motion it opens in Monitors, still, and every stream still opens
   await landed(page)
   const picture = () => page.locator('[data-layout] canvas').evaluateAll((all) => all.map((canvas) => (canvas as HTMLCanvasElement).toDataURL()))
   const before = await picture()
+  // Drawing it again, as any change in the window does, gives the same picture.
+  await page.evaluate(() => { window.dispatchEvent(new Event('resize')) })
   await page.waitForTimeout(300)
   expect(before).toHaveLength(2)
   expect(await picture()).toEqual(before)
@@ -260,4 +262,45 @@ test('a session that waits for the person says so', async ({ launch }) => {
   await rain(page).locator(`[data-key="${waiting[0].key}"]`).first().focus()
   await page.keyboard.press('ArrowDown')
   await expect(decoded(page)).toContainText('waiting for you')
+})
+
+test("a session's columns stand in an order of their own, or with the agent first", async ({ launch }) => {
+  const { page } = await launch(demo)
+  const keys = (await groupsOf(page)).map(({ key }) => key)
+  /** Each session's streams from left to right. The agent's button covers the whole session, so the gap shows its place. */
+  const orders = () => rain(page).evaluate((root, keys) => keys.map((key) => {
+    const buttons = [...root.querySelectorAll<HTMLElement>(`[data-key="${key}"]`)]
+    const columns = buttons.filter((button) => button.dataset.stream !== 'main').map((button) => ({ id: button.dataset.stream, at: button.offsetLeft, width: button.offsetWidth }))
+    const middle = buttons.find((button) => button.dataset.stream === 'main')!.offsetWidth / 2
+    const width = columns[0].width
+    const slots = Array.from({ length: 5 }, (_, slot) => middle + (slot - 2.5) * width)
+    return slots.map((at) => columns.find((column) => Math.abs(column.at - at) < width / 2)?.id ?? 'main').join(' ')
+  }), keys)
+  const fixed = 'main where state doing context'
+  const mixed = await orders()
+  expect(new Set(mixed).size).toBeGreaterThan(keys.length / 2)
+  expect(new Set(mixed.map((order) => order.split(' ')[0])).size).toBeGreaterThan(2)
+  await settle(page)
+  expect(await orders()).toEqual(mixed)
+
+  // Down goes one column to the right, wherever the agent's is.
+  const order = mixed[0].split(' ')
+  await rain(page).locator(`[data-key="${keys[0]}"][data-stream="main"]`).focus()
+  await page.keyboard.press('ArrowDown')
+  const next = order[(order.indexOf('main') + 1) % order.length]
+  await expect(rain(page).locator(`[data-key="${keys[0]}"][data-stream="${next}"]`)).toBeFocused()
+
+  const random = page.getByText('an order of its own')
+  await page.keyboard.press('h')
+  await expect(random).toBeVisible()
+  await page.keyboard.press('h')
+
+  await goTo(page, 'SETTINGS')
+  await page.getByRole('group', { name: "Order of a session's columns" }).getByRole('button', { name: 'AGENT FIRST' }).click()
+  await goTo(page, 'RAIN')
+  await landed(page)
+  await expect.poll(async () => new Set(await orders())).toEqual(new Set([fixed]))
+  await page.keyboard.press('h')
+  await expect(page.getByRole('region', { name: 'What the marks mean' })).toBeVisible()
+  await expect(random).toHaveCount(0)
 })

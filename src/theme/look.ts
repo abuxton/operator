@@ -13,6 +13,8 @@ export interface LookAccess {
   rainDensity: number
   /** How much rain fills the space around the sessions. 0 is none. */
   rainFill: number
+  /** Each session's columns have an order of their own. */
+  mixed: boolean
 }
 
 export const LookContext = createContext<LookAccess | null>(null)

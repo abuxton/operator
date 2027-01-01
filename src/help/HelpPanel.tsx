@@ -90,7 +90,13 @@ export function HelpPanel({ place, label, controls, version, onClose, onGo }: {
         <Keys ids={settings.singleKeys ? everywhere : everywhere.filter((id) => !KEYS[id].single)} />
         {!settings.singleKeys && <p className={styles.dim}>Single keys are off in Settings, under Keyboard.</p>}
       </section>
-      {rains && <section id="marks" aria-label="What the marks mean"><h3>The marks</h3><Marks agents={agents} onAgent={onGo && ((id) => onGo('plugins', id))} /></section>}
+      {rains && (
+        <section id="marks" aria-label="What the marks mean">
+          <h3>The marks</h3>
+          {settings.columnOrder === 'random' && <p className={styles.dim}>In the rain, each session has these columns in an order of its own. Effects in Settings can put the agent first.</p>}
+          <Marks agents={agents} onAgent={onGo && ((id) => onGo('plugins', id))} />
+        </section>
+      )}
       <section>
         <h3>What you are looking at</h3>
         <dl>{ABOUT[place].map(([term, text]) => <div key={term}><dt>{term}</dt><dd>{text}</dd></div>)}</dl>

@@ -18,6 +18,8 @@ export const EFFECTS = {
 /** The rain's characters: katakana, or marks from a telephone switchboard. */
 export const RAIN_GLYPHS = ['katakana', 'switchboard'] as const
 export type RainGlyphs = (typeof RAIN_GLYPHS)[number]
+export const COLUMN_ORDERS = ['random', 'agent-first'] as const
+export type ColumnOrder = (typeof COLUMN_ORDERS)[number]
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 const between = ({ min, max }: { min: number; max: number }) => z.number().min(min).max(max)
@@ -30,6 +32,7 @@ export interface Config {
   glow: number
   rainGlyphs: RainGlyphs
   agentIcons: boolean
+  columnOrder: ColumnOrder
   rainSpeed: number
   rainDensity: number
   rainFill: number
@@ -59,6 +62,7 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   glow: { schema: between(EFFECTS.glow), default: 60, about: 'How much bright text and rain glow, in percent. A light background has no glow.' },
   rainGlyphs: { schema: z.enum(RAIN_GLYPHS), default: 'katakana', about: 'The characters that fall.' },
   agentIcons: { schema: z.boolean(), default: false, about: 'Shows each agent by its icon instead of its letter. An agent without an icon keeps its letter.' },
+  columnOrder: { schema: z.enum(COLUMN_ORDERS), default: 'random', about: 'The order of the five columns of a session in the rain: random for each session, or the agent first in all of them.' },
   rainSpeed: { schema: between(EFFECTS.rainSpeed), default: 100, about: 'How fast the rain falls, in percent.' },
   rainDensity: { schema: between(EFFECTS.rainDensity), default: 100, about: 'How close together the streams are, in percent.' },
   rainFill: { schema: between(EFFECTS.rainFill), default: 100, about: 'How much quiet rain fills the space around the sessions, in percent. 0 is none.' },
