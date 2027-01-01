@@ -181,6 +181,32 @@ adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skil
 
 **Done when:** a plugin installed this way appears in `/plugin` in Claude Code.
 
+## Job 15.8: The phrase and the kit drop
+
+**Needs:** 15.5. Comes before the try in 15.7. **Files:** `core/eggs.ts` and test, `src/eggs/KitDrop.tsx` and test, `src/ascii/art/kit-*.txt`, `core/config.ts`, `src/screens/{Skills/find,Settings}/`
+
+An easter egg that adam asked for, and wants here (2027-01-01). It came from ticket 17. The rules of its plan hold: a nod and not a copy, so the drawings, movement and words are ours, and no scene of the film is restaged.
+
+**Build**
+- It starts only in the skills search, on Return or SEARCH. Nobody's typing is watched anywhere else, so it can't get in the way of the single keys.
+- `matchesKitPhrase(words: string): boolean` on what the person typed after "Operator, I need a skill to". Lower-case it, treat punctuation as spaces, and split into words. It matches with at least two `guns`, since the line already has the rest.
+- A match sends nothing to skills.sh.
+- The kit drop, about 6 seconds: the rain lets go of its characters, which land as ASCII equipment and pile up from the bottom edge until the window is full. Then the pile breaks up into rain, and the search is back with its words still in it.
+- The equipment is our own joke about what agents carry: foam-dart blasters, water pistols, spanners, cable reels, rubber ducks, floppy disks. At least 8 pieces, each at most 24 by 8. No real weapons.
+- Escape, a click or any key ends it at once. With Reduce Motion and in accessible mode, one still picture of the full pile shows for 3 seconds. Screen readers hear "Kit delivered."
+- Agents carry on being read throughout. If the window is hidden, the drop ends.
+- One setting, "Surprises", on by default, with its control in SETTINGS. Off, the phrase is an ordinary search.
+- It isn't in the help or the README.
+
+**Tests**
+- `matchesKitPhrase` is true for `guns, lots of guns`, `i need, guns lost of guns` and `Guns. Lots of GUNS!`, and false for `guns`, `gunshot guns` and an empty string.
+- With a local server: the phrase sends no request. With Surprises off it sends one.
+- Afterwards the same words, scroll position and focus are back, also after Escape.
+- With Reduce Motion nothing falls.
+- It stays under the frame budget.
+
+**Done when:** tests pass, and nothing in it looks taken from the film.
+
 ## Task 15.7: Try it on a Mac (person)
 
 With the app opened from the Dock: search for something, and install a public skill you want in a test project, for one agent, and look at its ratings. Open a repository of several, such as `abuxton/skills` from its `shields` skill, review them and install some. Use it, and watch its stream in the rain. Check for updates, then remove it. Do the same with one Claude plugin.

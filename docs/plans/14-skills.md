@@ -18,7 +18,7 @@ On the same day adam decided how the screen is ordered: a session's agent runs e
 |---|---|
 | Claude desktop, Code tab | The same folders as the terminal |
 | Claude desktop, Chat and Cowork | The person's claude.ai account only. Operator can show the copies in `skills/synced`, if there are any. Only claude.ai can change them |
-| Copilot in VS Code | The same as in the terminal, and also `~/.claude/skills` |
+| Copilot in VS Code | The same as in the terminal, and by VS Code's documentation also `~/.claude/skills`, which Copilot CLI 1.0.129 doesn't read |
 | Ollama | Its own folders and `.agents/skills`, since 0.32.2 |
 | Apple's `fm` | None found. adam knows of none either |
 
@@ -34,7 +34,6 @@ Installing and removing (15). Editing. gridwatch's skills graph and orchestrator
 - Add `SkillDef`, `listSkills` and `readSkillFile` to the contract, with schemas. `describeAgentContract` in the test kit checks unique `refId`s, that an unknown `refId` or file name gives `null`, and that a scan changes nothing on disk. The guide, the reference and the template get them in the same pull request.
 - Port `listClaudeSkills`, `resolveSkillFile` and `claudePluginRoots` from gridwatch `electron/claude-config.ts`, with their tests.
 - Folders: `<claude dir>/skills` (`user`), `skills/synced/<org>` (`synced`), enabled plugins (`plugin`), and `.claude/skills` in each project folder and its parents up to the repository root (`project`). Also managed skills (`managed`). A plugin that is switched off isn't listed, and one that belongs to one project counts only there. Check the current [Claude Code docs](https://code.claude.com/docs/en/skills).
-- `SkillDef` gets `platforms?: string[]`, ids from the manifest, for a skill that only some of an agent's clients load. Without it, all of them do.
 - An agent's entry in the manifest gets `noSkills?: true`, for an agent that has none, which someone has checked. An agent with neither `listSkills` nor `noSkills` shows "Operator doesn't know where this agent keeps its skills". So a plugin that forgets to say can't make a false claim. What one client can't show goes in that platform's `limits`.
 - Claude desktop's `limits` say that skills for Chat and Cowork are in the claude.ai account. Apple's plugin gets `noSkills`.
 - `hash` covers sorted relative names and contents. `folderId` is a hash of the real path.
@@ -57,7 +56,8 @@ Installing and removing (15). Editing. gridwatch's skills graph and orchestrator
 
 **Build**
 - Personal: `~/.copilot/skills` and `~/.agents/skills`. Project: `.github/skills`, `.claude/skills` and `.agents/skills`, in the project's folder and its parents up to the repository root. Also its plugins, and the folders in the variable `COPILOT_SKILLS_DIRS`.
-- `~/.claude/skills` too, with `platforms` naming only VS Code. VS Code's own setting for more folders, `chat.agentSkillsLocations`, isn't read, and `limits` say so.
+- Checked against Copilot CLI 1.0.129 on 2027-01-01: it also finds skills in group folders, reads `skillDirectories` and `ignoredSkillsLocations` from its settings, and outside a repository looks in every parent folder.
+- `~/.claude/skills` isn't listed, because only VS Code reads it, and the plugin has one platform for both. `limits` say so, and that VS Code's own setting `chat.agentSkillsLocations` isn't read.
 - An app opened from the Dock doesn't get variables that are set in a terminal. So Operator can miss `COPILOT_SKILLS_DIRS`, and the plugin's `limits` say so.
 - Read on 2026-12-31 from [GitHub's docs](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills); check them again.
 
@@ -72,8 +72,8 @@ Installing and removing (15). Editing. gridwatch's skills graph and orchestrator
 **Needs:** 14.1. Comes after 14.2. **Files:** `plugins/ollama/` and tests
 
 **Build**
-- Project: `.ollama/skills`, then `.agents/skills`. Personal: Ollama's own folder, which `OLLAMA_SKILLS` can move, then `~/.agents/skills`. A project's skill wins over a personal one of the same name, and Ollama's folder over `.agents`.
-- Read from [Ollama's package documentation](https://pkg.go.dev/github.com/ollama/ollama/agent), 0.40.26, on 2026-12-27. It doesn't name the folders in full: take them from the source of that version.
+- Project: `.ollama/skills`, then `.agents/skills`, only in the chat's own folder and not in its parents. Personal: `OLLAMA_SKILLS`, else `$XDG_CONFIG_HOME/ollama/skills`, else `~/.ollama/skills`, and then `~/.agents/skills`. A project's skill wins over a personal one of the same name, and Ollama's folder over `.agents`.
+- From the source of Ollama 0.40.26 and its [package documentation](https://pkg.go.dev/github.com/ollama/ollama/agent). An app opened from the Dock misses both variables, and `limits` say so.
 - A skill that another one hides is listed, with its `description` unchanged. The screen says which one wins.
 - An Ollama older than 0.32.2 has no skills: `limits` say from which version they work.
 
@@ -124,7 +124,7 @@ Installing and removing (15). Editing. gridwatch's skills graph and orchestrator
 - Playwright with `demo`: marking a skill reviewed and then changing its file shows CHANGED SINCE REVIEW.
 - A `SKILL.md` containing `<script>` or `<img onerror>` appears as text.
 - The all-facts skill lists each fact, and choosing one scrolls to its line.
-- An agent with `noSkills`, one that says nothing, and a skill for VS Code only each have their own words.
+- An agent with `noSkills` and one that says nothing each have their own words.
 - A session in the home folder adds no project.
 - With no skills anywhere, the empty state names the folders looked in.
 - The accessibility scan covers SKILLS and an open skill, in both modes.
