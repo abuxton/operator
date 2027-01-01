@@ -53,7 +53,7 @@ On a Mac, open `ollama run` with a model, and the bare `ollama` command. Note ho
 Found on 2027-01-01 with Ollama 0.40.25:
 
 - `ollama run <model>` shows as exactly that, with no child process. `lsof` gives its folder in about 30 ms, spaces included.
-- Bare `ollama` opens a menu. A chat picked from it stays in the same process, and its line stays `ollama`. So nothing tells a menu from a chat, or gives the model. 18.2 doesn't list these, and `limits` says so.
+- Bare `ollama` opens a menu. A chat picked from it stays in the same process, and its line stays `ollama`. So nothing tells a menu from a chat, or gives the model. 18.2 lists it as "Ollama menu or chat", and `limits` says why.
 - `/api/ps` gives each loaded model's name, size, `expires_at` and context length, and no counts.
 
 Still open, for 18.4: whether `expires_at` moves each time a model is used.
@@ -72,7 +72,7 @@ Still open, for 18.4: whether `expires_at` moves each time a model is used.
 - `nativeId` is `run-<pid>-<start time>`. The title is the model's name, `kind` is `chat`, `badges` is `['CLI']`, `models` has the model, and `contextMissing` is `not-recorded`. There is no `continueCommand`: a closed chat can't be picked up again.
 - `running` while the process is there. Operator can't tell a working chat from a waiting one, and `limits` says so.
 - Ended chats are kept in the plugin's `dataDir` for 30 days.
-- `limits`: "Seen only while Operator's window is open." (Scans stop while it is hidden.) "Ollama records no prompts or tokens for these chats." "Chats picked from the menu of a bare `ollama` command can't be told from the menu."
+- `limits`: "Seen only while Operator's window is open." (Scans stop while it is hidden.) "Ollama records no prompts or tokens for these chats." One opened from the bare `ollama` command has no model, because nothing tells its menu from a chat.
 
 **Tests**
 - The contract test kit passes.
