@@ -18,7 +18,7 @@ Copilot keeps a folder for each session, with a list of what happened in it. Ope
 
 How full the context got is in Copilot's logs, which it deletes after a while. Operator saves those figures, so they stay. A session from before the oldest log may have none.
 
-For skills, Operator looks where Copilot does: in your own folders, in a project and the folders above it, and in the folders that Copilot's settings name. Copilot passes over a skill whose `SKILL.md` has no details at the top, or has one that it refuses, such as an `argument-hint` that is a list. Operator still shows it, so that you can review it.
+For skills, Operator looks where Copilot does: in your own folders, in a project and the folders above it, and in the folders that Copilot's settings name. Copilot loads only the first skill of a name. It also passes over one that you switched off, and one whose `SKILL.md` has no details at the top or one that it refuses, such as an `argument-hint` that is a list. Operator still shows those, so that you can review them, and says why Copilot doesn't load each. What it refuses was checked with Copilot 1.0.129.
 
 <!-- facts -->
 <!-- Written by `npm run docs:plugins` from operator.plugin.json. Change that, not this part. -->
@@ -57,7 +57,6 @@ They are in Operator, under PLUGINS.
 
 - Copilot CLI: Skills in folders named by COPILOT\_SKILLS\_DIRS can be missing, because an app opened from the Dock doesn't see variables from your shell. Folders in Copilot's own settings do show.
 - Copilot CLI: Skills that VS Code adds from \~/.claude/skills, from its setting chat.agentSkillsLocations or from extensions don't show under Copilot.
-- Copilot CLI: A skill that you switched off in Copilot shows like the others.
 
 ### What it uses
 

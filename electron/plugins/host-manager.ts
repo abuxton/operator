@@ -46,7 +46,7 @@ const CRASH_WINDOW = 10 * 60_000
 const LOG_LINES = 200
 const EXIT_LIMIT = 1_000
 const timeLimit = (method: string) =>
-  (method === 'scan' || method === 'annotate' || method === 'listSkills' ? 60_000 : method === 'dispose' ? EXIT_LIMIT : 10_000)
+  (method === 'scan' || method === 'annotate' || method === 'listSkills' || method === 'listPackages' ? 60_000 : method === 'dispose' ? EXIT_LIMIT : 10_000)
 
 /** One life of a package's process. */
 interface Run {

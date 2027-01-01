@@ -133,7 +133,9 @@ One phrase there gets a surprise instead of a search (`core/eggs.ts`, `src/eggs/
 2. `change.ts` installs, updates and removes, one at a time. It copies every folder and lock file that it can touch first, and puts back whatever isn't exactly what was reviewed. A skill that is already there is never replaced.
 3. `service.ts` is what the window talks to. It takes names of agents, places and skills, never a path.
 
-The screens are in `src/screens/Skills/install/`. `Install.tsx` has the steps and asks for everything; the others draw one step each. `mustBeRead` in `core/installing.ts` says which skills need the person's tick. Window tests use `e2e/fake-npx/npx.mjs` in place of npx.
+An agent's own packages, such as plugins, go another way: `electron/skills/packages.ts` asks the agent's plugin for the commands (`packageCommand`), shows them, and runs them with a program that the manifest names in `access.runs`. It stages a package first, apart from the person's settings, `core/package-review.ts` lists what can run, and what arrives is compared with what was read. One that runs a command to be installed, or brings others, is only shown. The screens are in `src/screens/Skills/packages/`. `plugins/claude/lib/packages.real.test.ts` tries it with the real Claude Code, where that is installed. The demo's packages are invented and stay in its data folder.
+
+The screens for skills are in `src/screens/Skills/install/`. `Install.tsx` has the steps and asks for everything; the others draw one step each. `mustBeRead` in `core/installing.ts` says which skills need the person's tick. Window tests use `e2e/fake-npx/npx.mjs` in place of npx.
 
 `real-tool.test.ts` tries all of it with the real tool in folders of its own. It needs npm's registry, and is left out without it, except on CI.
 

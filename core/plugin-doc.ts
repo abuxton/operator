@@ -102,6 +102,7 @@ function facts({ contributes, access }: PluginManifest): string {
     ...access.reads.map((each) => `- Reads: ${place(each)}`),
     ...access.writes.map((each) => `- Writes: ${place(each)}`),
     ...access.network.map((each) => `- Network: ${place(each)}`),
+    ...(access.runs ?? []).map(({ program, use, least }) => `- Runs: \`${program}\`${least ? `, ${least} or later` : ''}. ${plain(use)}`),
     ...(access.env ?? []).map(({ name, use }) => `- Variable: \`${name}\`. ${plain(use)}`),
   ]
   return [

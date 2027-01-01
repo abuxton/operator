@@ -6,10 +6,8 @@ import { CopyButton } from '../../../shell/CopyButton'
 import { reasonOf } from '../../../shell/reason'
 import type { AgentLook } from '../../../shell/usePlugins'
 import sessions from '../../Sessions/Sessions.module.css'
-import { count } from '../words'
+import { count, list } from '../words'
 import styles from './Install.module.css'
-
-const list = (words: string[]) => words.join(', ').replace(/, ([^,]*)$/, ' and $1')
 
 /** The last step before anything changes: what runs, what it touches, and how to undo it. */
 export function Confirm({ staged, chosen, plan, place, agentIds, names, agents, onDone }: {

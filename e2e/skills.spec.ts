@@ -50,6 +50,25 @@ test('shows skills by place and agent, and counts one that two agents share once
   await expect(shop).toHaveCount(0)
 })
 
+test('says which of two skills with one name an agent passes over', async ({ launch }, info) => {
+  const project = path.join(info.outputPath('files'), 'shop')
+  await put(path.join(project, '.github/skills/tidy'), 'One way.')
+  await put(path.join(project, '.claude/skills/tidy'), 'Another way.')
+  await mkdir(path.join(project, '.git'))
+  const { app, page } = await launch()
+  await app.evaluate(({ dialog }, chosen) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chosen] }) }, project)
+  await open(page)
+  await places(page).getByRole('button', { name: 'ADD A FOLDER' }).click()
+  await places(page).getByRole('button', { name: /^shop/ }).click()
+  const passedOver = agent(page, 'GitHub Copilot').getByRole('button').filter({ hasText: 'NOT LOADED' })
+  await expect(agent(page, 'GitHub Copilot').getByRole('button')).toHaveCount(2)
+  await expect(passedOver).toHaveCount(1)
+  await expect(agent(page, 'Claude').getByRole('button')).not.toContainText(/NOT LOADED|Copilot/)
+  await passedOver.click()
+  await expect(page.getByText('Copilot loads only the first skill of a name: .github/skills/tidy')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'MARK REVIEWED' })).toBeVisible()
+})
+
 test('a skill shows what is worth reading, and leads to its line', async ({ launch }) => {
   const { page } = await launch(demo)
   await open(page)

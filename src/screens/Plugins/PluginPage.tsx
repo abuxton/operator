@@ -98,6 +98,7 @@ export function PluginPage({ agent, icons, platforms, color, act, onBack }: Prop
         {packages.map((plugin) => {
           const { access } = plugin
           const declared = ACCESS.flatMap(([key, word]) => access[key].map((each) => `${word}: ${each}`))
+            .concat((access.runs ?? []).map(({ program, use, least }) => `Runs: ${program}${least ? `, ${least} or later` : ''}. ${use}`))
           return (
             <div key={plugin.packageId} className={styles.document}>
               {named(plugin)}

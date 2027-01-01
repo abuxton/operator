@@ -1,5 +1,5 @@
 import type { Taken } from '../../../core/installing'
-import type { SkillFact } from '../../../core/skill-review'
+import type { PackageFact, StagedPackage } from '../../../core/packages'
 import type { ReviewState, Skill } from '../../../core/skills'
 import type { LeftOut, NotChecked } from '../../../core/staging'
 
@@ -20,7 +20,7 @@ export function sourceOf({ scope, pluginName, projectDir }: Pick<Skill, 'scope' 
 }
 
 /** What each kind of fact means. It says what the skill can do, never that it is bad. */
-export const FACTS: Record<SkillFact['kind'], [tag: string, words: string]> = {
+export const FACTS: Record<PackageFact['kind'], [tag: string, words: string]> = {
   'runs-on-load': ['RUNS ON LOAD', 'runs as soon as the skill loads'],
   hooks: ['HOOK', 'runs by itself while the skill is in use'],
   'allowed-tools': ['TOOLS', 'may be used without asking you'],
@@ -31,6 +31,13 @@ export const FACTS: Record<SkillFact['kind'], [tag: string, words: string]> = {
   'hidden-text': ['HIDDEN', 'doesn’t show in a preview'],
   'same-name': ['SAME NAME', 'is also the name of another skill you have'],
   url: ['ADDRESS', 'is mentioned'],
+  'package-hook': ['HOOK', 'runs by itself when that happens'],
+  'package-monitor': ['AT START', 'runs by itself from the start of each session'],
+  'package-mod': ['MOD', 'runs inside the agent itself'],
+  'package-mcp': ['SERVER', 'is started or called to give the agent tools'],
+  'package-lsp': ['SERVER', 'is started for files of that language'],
+  'package-program': ['PROGRAM', 'can be run by the agent by its name'],
+  'package-workflow': ['WORKFLOW', 'can be started by the agent'],
 }
 
 export const UNREAD: Record<string, string> = {
@@ -62,3 +69,13 @@ export const LEFT_OUT: Record<LeftOut['why'], string> = {
   details: 'its SKILL.md has no name or description at the top', outside: 'it is a link that leads out of the skill', broken: 'it is a link that leads nowhere',
   loop: 'it is a link that leads back to itself', name: 'its folder has a name that the skills tool doesn’t take',
 }
+
+/** With `a` or `an` in front. */
+export const oneOf = (word: string) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`
+export const list = (words: string[]) => words.join(', ').replace(/, ([^,]*)$/, ' and $1')
+/** The page of a source, if it has one. */
+export const pageOf = (source: string) => (/^https:\/\//.test(source) ? source : /^[\w-][\w.-]*\/[\w.-]+$/.test(source) ? `https://github.com/${source}` : undefined)
+
+/** Why Operator doesn't install a package, if it doesn't. */
+export const refusalOf = ({ hash, brings }: StagedPackage, agent: string): string => (!hash ? 'It is too large for Operator to compare, so it couldn’t tell whether what is installed is what you read here. It doesn’t install this one.'
+  : brings.length ? `It brings others with it that you haven’t read: ${list(brings)}. Operator doesn’t install those, so it doesn’t install this one either. ${agent} itself can.` : '')

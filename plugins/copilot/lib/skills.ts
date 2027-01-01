@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import yaml from 'js-yaml'
+import type { SkillDef } from '../../../core/contract'
 import { pluginSkills, projectFolders, skillsFrom, type SkillSource } from '../../../core/skill-folders'
 
 type Json = Record<string, unknown>
@@ -112,8 +114,61 @@ interface Places {
   more?: string
 }
 
-/** The skills that Copilot finds by itself, in its own order. Those built into it aren't here. */
-export const copilotSkills = ({ dir, agentsDir, home, more = '' }: Places) => skillsFrom(async (projectDirs) => {
+const isText = (value: unknown) => typeof value === 'string'
+/** What Copilot 1.0.129 asks of the details in a SKILL.md, when they are there. */
+const DETAILS: [name: string, fits: (value: unknown) => boolean, words: string][] = [
+  ['name', isText, 'text'],
+  ['description', isText, 'text'],
+  ['argument-hint', isText, 'text'],
+  ['allowed-tools', (value) => isText(value) || (Array.isArray(value) && value.every(isText)), 'text or a list of texts'],
+  ['user-invocable', (value) => typeof value === 'boolean', 'true or false'],
+]
+
+/** Why Copilot would refuse a skill with this SKILL.md. Undefined when it wouldn't. */
+function refusal(text: string, folder: string): string | undefined {
+  const details = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?\n)?---[ \t]*(?:\r?\n|$)/.exec(text)
+  if (!details) return 'its SKILL.md has no details at the top'
+  let data: Json
+  try { data = asObject(yaml.load(details[1] ?? '', { schema: yaml.CORE_SCHEMA })) } catch { return 'the details at the top of its SKILL.md can\'t be read' }
+  const wrong = DETAILS.find(([name, fits]) => name in data && !fits(data[name]))
+  if (wrong) return `${wrong[0]} in its SKILL.md isn't ${wrong[2]}`
+  if (!/^[A-Za-z0-9][\w.: -]*$/.test(String(data.name ?? folder).trim())) return 'its name has characters that Copilot doesn\'t allow'
+}
+
+/** Says of each skill that Copilot passes over why it does. They have to be in Copilot's order. */
+async function withReasons(skills: SkillDef[], { dir, home }: Places): Promise<SkillDef[]> {
+  const off = new Set(textsIn((await readJson(path.join(dir, 'settings.json'))).disabledSkills).map((name) => name.toLowerCase()))
+  /** The first of each name, in each project and for all of them. */
+  const first = new Map<string, string>()
+  const said: SkillDef[] = []
+  for (const skill of skills) {
+    const text = await fs.readFile(path.join(skill.folder, 'SKILL.md'), 'utf8').catch(() => undefined)
+    const refused = text === undefined ? undefined : refusal(text, path.basename(skill.folder))
+    const name = skill.name.trim().toLowerCase().replaceAll(' ', '-')
+    // One that loads in only some projects leaves the name free in the others.
+    const before = first.get(`\0${name}`) ?? first.get(`${skill.projectDir ?? ''}\0${name}`)
+    const why = refused ? `Copilot refuses it, because ${refused}.`
+      : before ? firstOnly(before)
+        : off.has(name) ? 'It is switched off in Copilot.' : undefined
+    // One that couldn't be read may be refused or not, so it says nothing about the next.
+    if (!refused && !before && text !== undefined) {
+      const { folder, projectDir } = skill
+      const from = [projectDir && { root: projectDir, sign: '' }, { root: home, sign: '~/' }].find((each) => each && isInside(each.root, folder))
+      first.set(`${projectDir ?? ''}\0${name}`, (from ? from.sign + path.relative(from.root, folder) : folder).replaceAll(path.sep, '/'))
+    }
+    said.push(why ? { ...skill, notLoaded: why } : skill)
+  }
+  return said
+}
+const firstOnly = (where: string) => `Copilot loads only the first skill of a name${where.length < 200 ? `: ${where}` : ', and another one comes before this'}`
+
+/** The skills that Copilot finds by itself, in its own order, and why it passes over some. Those built into it aren't here. */
+export function copilotSkills(places: Places): ReturnType<typeof skillsFrom> {
+  const { listSkills, readSkillFile } = foundBy(places)
+  return { listSkills: async (projectDirs) => withReasons(await listSkills(projectDirs), places), readSkillFile }
+}
+
+const foundBy = ({ dir, agentsDir, home, more = '' }: Places) => skillsFrom(async (projectDirs) => {
   const settings = await readJson(path.join(dir, 'settings.json'))
   const full = (names: string[]) => names.map((name) => name.trim().replace(/^~(?=$|[\\/])/, home)).filter((name) => path.isAbsolute(name)).map((name) => path.resolve(name))
   const own = [path.join(dir, 'skills'), path.join(agentsDir, 'skills')]

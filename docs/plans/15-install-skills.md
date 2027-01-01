@@ -32,7 +32,7 @@ Tried on 2027-01-01 with `skills` 1.13.1 and Claude Code 2.1.358 on Linux. Check
 | Inside a project, `npx` obeys that project's `.npmrc` and runs its `node_modules/.bin/skills` if there is one | Give it Operator's own folder with `--prefix`, or a project could choose what runs |
 | Skills that lie deep in a repository are found only with `--full-depth` when all are asked for. Asked for by name, they are found without it | Pass it when staging. Installing names each skill, so it doesn't need it |
 | The tool's own configuration can change whether project or global is the default | Always pass `-p` or `-g` |
-| `remove <name>` also deletes a different skill of that name in another agent's folder, one that the person wrote included | Keep those, and say so |
+| `remove <name>` also deletes a different skill of that name in another agent's folder, one that the person wrote included | Never run it then |
 | `skills find` has no JSON output, and sends the words to usage tracking as well | Ask the same public search directly |
 
 Not seen: real ratings and real search results, because skills.sh can't be reached from the container. Their form is from the tool's source. 15.7 checks it.
@@ -97,7 +97,7 @@ Installing on Windows isn't checked. Jobs 15.1 to 15.3 come as one pull request.
 - It refuses when a target folder exists, unless the same skill from the same source, with the same hash, is only being added for another agent: "A skill called x is already there." Nothing is changed.
 - `update`: stage the source again, show what changed since the installed version, then `update <name> -y` with `-p` or `-g`, and compare. Local edits are named first, because updating loses them.
 - `check`: `check --json`, only when the person presses CHECK FOR UPDATES. It gives UPDATE AVAILABLE, CHANGED LOCALLY and MISSING.
-- `remove`: `remove <name> -y`, with `-p` or `-g`, for all agents that use it. A skill that isn't in a lock file goes to the system's bin instead, and for a link only the link goes. A skill of the same name in another agent's folder that isn't the same one stays: after the tool has run, it is put back from the copy. Only what is `removable`.
+- `remove`: `remove <name> -y`, with `-p` or `-g`, for all agents that use it. A skill that isn't in a lock file goes to the system's bin instead, and for a link only the link goes. When a different skill has the same name in another agent's folder, the tool isn't run. Only the opened skill goes to the bin, and its name leaves the lock file, because the file doesn't say which of the two the tool installed. The page and the dialog say so, with the folder that stays. Neither can be updated while both are there. Only what is `removable`.
 - Before each change, `backup` copies the affected folders and the lock file into staging. If the tool fails as a whole, is stopped, or an update differs, they are put back exactly, links included, and anything new is removed.
 - Changes run one at a time.
 
@@ -171,22 +171,34 @@ adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skil
 
 ## Job 15.6: Claude's plugins
 
-**Needs:** 15.4. **Files:** `core/contract/{runtime,package}.ts`, `core/contract/testkit.ts`, `plugins/claude/{operator.plugin.json,lib/packages.ts}` and tests, `core/package-review.ts`, `electron/skills/packages.ts`, `src/screens/Skills/`
+**Needs:** 15.4. **Files:** `core/contract/{runtime,package,skill}.ts`, `core/contract/testkit.ts`, `plugins/claude/{operator.plugin.json,lib/packages.ts}` and tests, `core/package-review.ts`, `electron/skills/packages.ts`, `src/screens/Skills/`
 
 **Build**
 - The core calls these packages, because "plugin" already means something in Operator. The screen uses the agent's own word, from the manifest.
-- Optional contract methods: `packageCommand(action: 'stage' | 'install' | 'update' | 'remove', request: PackageRequest): Promise<PackageStep[]>`, `readPackage(dir: string): Promise<PackageContents | null>` and `listPackages(projectDirs: string[]): Promise<InstalledPackage[]>`.
+- Optional contract methods: `packageCommand(action: 'open' | 'stage' | 'install' | 'update' | 'remove', request: PackageRequest): Promise<PackageStep[]>`, `listOffers(stagingDir: string): Promise<PackageOffer[]>`, `readPackage(stagingDir: string, name: string): Promise<PackageContents | null>` and `listPackages(projectDirs: string[]): Promise<InstalledPackage[]>`.
 - `interface PackageRequest { source: string; name: string; scope: 'user' | 'project'; projectDir?: string; stagingDir?: string }`.
+- `interface PackageOffer { name: string; description: string; runsOnInstall?: string }`. The person names a marketplace, `open` adds it in staging, and `listOffers` reads what it has from its own file there. `claude plugin list --available` isn't used: it also fetches Anthropic's whole directory, about 5 MB.
+- An offer with `runsOnInstall` shows that command and "This one has to be installed in Claude Code", and is never staged. The other offers are chosen and staged one at a time.
+- Only the plugin knows where its agent puts files in staging, so the core hands over the staging folder and no path inside it. What the plugin reads has to be inside that folder, links followed.
 - `interface PackageStep { program: string; args: string[]; env?: Record<string, string>; cwd?: string }`. The plugin only says what to run. The core shows it, runs it with `runTool`, and refuses a program that isn't in the manifest's new `access.runs`.
-- Staging: `claude plugin install <name> --marketplace <source> --json` with `CLAUDE_CONFIG_DIR` in staging. Installing for a project: `claude plugin marketplace add <source> --scope project`, then `claude plugin install <name>@<marketplace> --scope project --json`. Removing uses the scope it was installed at, and says that Claude Code also deletes the plugin's own saved data.
-- Never `-y`: a marketplace can name a command that runs while installing. If Claude Code reports one, show it and stop: "This one has to be installed in Claude Code."
+- Staging: `claude plugin install <name> --marketplace <source> --json` with `CLAUDE_CONFIG_DIR` in staging. Installing for a project: `claude plugin marketplace add <source> --scope project`, then `claude plugin install <name>@<marketplace> --scope project --json`. Removing uses the scope it was installed at. It passes `--keep-data`, unless the person ticks "Also delete what the plugin saved", which is off at first. `PackageRequest` gets `deleteData?: boolean` for it.
+- Never `-y`: a marketplace can name a command that runs while installing. If Claude Code reports one that `listOffers` didn't, show it and stop in the same way.
+- `SkillDef` gets an optional `notLoaded`: one sentence from the plugin that says why its agent passes over a skill that is there, such as "Copilot loads only the first skill of a name: .github/skills/one". Only the plugin can know this, because other agents do load both. The row says NOT LOADED and the page shows the sentence. The skill stays in the list and its counts, and can be reviewed and removed. It is left out when the plugin isn't sure. The sentence is shown as plain text, with 300 characters at most.
+- Copilot's plugin sets it for every skill after the first of its name, in the order that Copilot looks. It can also do so for a skill that Copilot refuses or that is switched off, where that can be told for certain. Then those words leave its `limits`.
 - Review lists everything that can run, with each command and file: hooks, monitors, mods, MCP and LSP servers, and `bin/`. Then agents, commands and skills, the last with ticket 14's facts. It always needs the tick, and says "Nobody rated this" and whether its marketplace updates by itself.
+- Claude Code notices an update only when the plugin's version number changes. So CHECK FOR UPDATES says "No new version number", never that the files are the same.
+- A marketplace that is a folder on this computer is read live: what changes there later is used without a review. The review and the plugin's page say so, and the first needs the tick.
 - After installing or updating, compare the files with the reviewed ones, apart from `.in_use`. If a new plugin differs, uninstall it. If an update differs, switch the plugin off at that scope and say so, because the old version can't be put back.
 - `access.writes` in Claude's manifest stays empty: Claude Code does the writing. Its `README.md` says so, and names the `claude` program and the setting for its path.
 
 **Tests**
+- Two different skills of one name in two folders that Copilot reads: both are listed, and the second says why it isn't loaded. Another agent that loads both says nothing.
 - A marketplace folder with a plugin that has one of everything: each is listed with its command.
-- A command source is shown and not run.
+- A command source is shown, and neither staged nor run.
+- A marketplace with three plugins lists all three without staging any. One whose file can't be read says so.
+- A link in staging that leads out of it isn't followed.
+- Removing keeps the plugin's saved data, unless the tick is set.
+- A marketplace in a folder says that later changes skip the review.
 - With the real `claude` in temporary folders, where CI has it: install in a project, and both the plugin and its marketplace are in `.claude/settings.json`.
 - Staging changes nothing in the real settings folder.
 - `demo` has one package, so the screens can be tested without Claude Code.

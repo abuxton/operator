@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { AGENT_RESULTS, parseSkills, PLATFORM_RESULTS, sessionRecord, type AgentRuntime, type PluginContext, type PluginManifest, type PluginModule, type PluginRuntime } from '.'
+import { AGENT_RESULTS, parseSkills, PLATFORM_RESULTS, sessionRecord, type AgentRuntime, type PluginContext, type PluginManifest, type PluginModule, type PluginRuntime, type SkillMethods } from '.'
 
 export interface ContractSetup {
   manifest: PluginManifest
@@ -107,11 +107,11 @@ export function describeAgentContract(name: string, setup: () => Promise<AgentCo
   describe(`${name} keeps the contract for skills`, () => {
     let given: AgentContractSetup
     let runtime: PluginRuntime
-    let agent: Required<AgentRuntime>
+    let agent: AgentRuntime & SkillMethods
     beforeAll(async () => {
       given = await setup()
       runtime = await given.module.activate(given.ctx)
-      agent = runtime.agents![given.agentId] as Required<AgentRuntime>
+      agent = runtime.agents![given.agentId] as AgentRuntime & SkillMethods
     })
     afterAll(() => runtime?.dispose?.())
 
@@ -141,6 +141,18 @@ export function describeAgentContract(name: string, setup: () => Promise<AgentCo
         for (const other of ['no-such-file', '', '../SKILL.md', '../../.ssh/id_rsa', '/etc/hosts']) expect(await agent.readSkillFile(refId, other), other).toBeNull()
       }
       expect(await agent.readSkillFile('no-such-skill', 'SKILL.md')).toBeNull()
+    })
+
+    it('has all the methods for packages or none, and lists the same ones twice without changing anything', async () => {
+      const has = (['packageCommand', 'listOffers', 'readPackage', 'listPackages'] as const).filter((name) => agent[name])
+      expect([0, 4]).toContain(has.length)
+      if (!agent.listPackages) return
+      const before = await printOf(given.dir)
+      const first = await agent.listPackages(given.projectDirs)
+      expect(AGENT_RESULTS.listPackages.safeParse(first).error).toBeUndefined()
+      expect(JSON.parse(JSON.stringify(first))).toEqual(first)
+      expect(await agent.listPackages(given.projectDirs)).toEqual(first)
+      expect(await printOf(given.dir)).toEqual(before)
     })
   })
 }

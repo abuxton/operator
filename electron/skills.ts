@@ -33,6 +33,8 @@ const keyOf = ({ agent, def }: Listed) => `${agent}/${def.refId}`
 export function createSkills({ manifests, host, sessions, store, home }: Options) {
   let listed = new Map<string, Listed>()
   let placeDirs = new Map<string, string>()
+  /** Every folder that was asked about, as sessions and the person named them. */
+  let askedDirs: string[] = []
   /** What was found in each folder's files, for as long as they are the same. */
   const reviewed = new Map<string, { hash: string; facts: SkillFact[] }>()
 
@@ -142,6 +144,7 @@ export function createSkills({ manifests, host, sessions, store, home }: Options
         const facts = await factsOf(skill).catch(() => null)
         skills.push({ ...def, key: `${skill.agent}/${refId}`, agent: skill.agent, files: files.length, places: await placesOf(skill.def), review: store.stateOf(def), facts: facts && facts.length + sameName(skill).length })
       }
+      askedDirs = dirs
       placeDirs = new Map([...found.values()].map(({ id, dir }) => [id, dir]))
       for (const folderId of reviewed.keys()) if (!all.some(({ def }) => def.folderId === folderId)) reviewed.delete(folderId)
       return {
@@ -153,6 +156,8 @@ export function createSkills({ manifests, host, sessions, store, home }: Options
 
     /** The skill that a key stands for, as its plugin listed it last. */
     defOf: (key: string): SkillDef => find(key).def,
+    /** The projects as they were listed last. */
+    known: (): { dirs: string[]; places: { id: string; dir: string }[] } => ({ dirs: askedDirs, places: [...placeDirs].map(([id, dir]) => ({ id, dir })) }),
     /** The folder of a place. Undefined for `global`. */
     dirOf(placeId: string): string | undefined {
       if (placeId === GLOBAL) return undefined

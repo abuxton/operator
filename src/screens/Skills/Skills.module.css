@@ -22,6 +22,7 @@
 .agent h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; font-size: calc(15px * var(--op-text-scale)); }
 .agent p { margin: 0; padding: 8px 12px; border-top: 1px solid var(--op-border); color: var(--op-text-dim); }
 .agent p[data-failed] { color: var(--op-error); }
+.agent h4 { margin: 14px 0 6px; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); }
 .client, .tag { padding: 0 6px; border: 1px solid var(--op-border); font-size: calc(12px * var(--op-text-scale)); font-weight: 400; white-space: nowrap; }
 
 .row {
@@ -41,7 +42,7 @@
 .figures { grid-area: figures; display: flex; gap: 14px; justify-content: end; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); white-space: nowrap; }
 .facts { color: var(--op-warning); }
 .tag[data-review='never'] { border-color: var(--op-text-dim); color: var(--op-accent-text); }
-.tag[data-review='changed'], .tag[data-fact='runs-on-load'], .tag[data-fact='hooks'] { border-color: var(--op-warning); color: var(--op-warning); }
+.tag[data-review='changed'], .tag[data-loaded='no'], .tag[data-fact='runs-on-load'], .tag[data-fact='hooks'], .tag[data-fact^='package-'] { border-color: var(--op-warning); color: var(--op-warning); }
 @container (max-width: 45em) {
   .row { grid-template: 'name state' auto 'from from' auto 'about about' auto 'figures figures' auto / minmax(0, 1fr) auto; }
   .about { white-space: normal; }
@@ -79,3 +80,9 @@
 .source li::before { content: counter(list-item); position: absolute; left: 12px; width: calc(var(--digits) * 1ch); color: var(--op-text-dim); text-align: end; user-select: none; }
 .source li[data-flagged] { background: var(--op-panel-hover); box-shadow: inset 3px 0 var(--op-warning); }
 .source mark { padding: 0 3px; border: 1px solid var(--op-warning); background: none; color: var(--op-warning); }
+
+.offers li > * { display: grid; gap: 2px; width: 100%; padding: 10px 12px; border-top: 1px solid var(--op-border); text-align: start; overflow-wrap: anywhere; }
+.offers li > button:hover { background: var(--op-panel-hover); }
+.offers li > button span, .offers p { margin: 0; color: var(--op-text-dim); }
+.offers .tag { justify-self: start; }
+.where { min-height: 36px; max-width: 16em; padding: 0 8px; border: 1px solid var(--op-text-dim); background: var(--op-bg); color: var(--op-text); font: inherit; }

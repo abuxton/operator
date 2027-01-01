@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import yaml from 'js-yaml'
-import type { AgentRuntime, SkillDef, SkillFile } from './contract'
+import type { SkillDef, SkillFile, SkillMethods } from './contract'
 
 /** A folder that holds skills, one folder each. */
 export interface SkillSource {
@@ -68,9 +68,9 @@ const plain = (value: unknown, most: number) =>
 interface Found { name: string; size: number; changed: number; mark: string; link?: string; unread?: SkillFile['unread'] }
 
 /** Everything in a skill's folder, without reading any of it. */
-async function walk(root: string): Promise<{ found: Found[]; whole: boolean }> {
+async function walk(root: string, { most = MAX_FILES, skip = [] as string[] } = {}): Promise<{ found: Found[]; whole: boolean }> {
   const found: Found[] = []
-  let left = MAX_ENTRIES
+  let left = Math.max(MAX_ENTRIES, most)
 
   async function look(name: string): Promise<void> {
     const full = path.join(root, name)
@@ -101,9 +101,9 @@ async function walk(root: string): Promise<{ found: Found[]; whole: boolean }> {
       return
     }
     for (const name of names) {
-      if (name === '.DS_Store') continue
-      if (--left < 0) return
       const inner = folder ? `${folder}/${name}` : name
+      if (name === '.DS_Store' || skip.includes(inner)) continue
+      if (--left < 0) return
       // It can go away while this looks.
       await look(inner).catch(() => found.push({ name: inner, size: 0, changed: 0, mark: '', unread: 'no-access' }))
     }
@@ -116,7 +116,7 @@ async function walk(root: string): Promise<{ found: Found[]; whole: boolean }> {
     if (main) main.name = MAIN
   }
   found.sort((a, b) => Number(b.name === MAIN) - Number(a.name === MAIN) || byCode(a.name, b.name))
-  return { found, whole: left >= 0 && found.length <= MAX_FILES }
+  return { found, whole: left >= 0 && found.length <= most }
 }
 
 /** The text in these bytes. Null when they aren't text. */
@@ -127,14 +127,14 @@ function textOf(bytes: Uint8Array): string | null {
 
 type Contents = Pick<SkillDef, 'name' | 'description' | 'files' | 'estimatedTokens' | 'hash'>
 
-/** Reads a skill's files. `name` is empty when its SKILL.md has none. */
-async function read(root: string, { found, whole }: Awaited<ReturnType<typeof walk>>): Promise<Contents> {
+/** Reads files that were found. The hash is empty when there is more than this reads. */
+async function readAll(root: string, { found, whole }: Awaited<ReturnType<typeof walk>>, { most = MAX_FILES, bytes: limit = MAX_BYTES } = {}): Promise<{ files: (SkillFile & { text: string | null })[]; hash: string }> {
   const marks: string[] = []
-  const files: SkillFile[] = []
-  let main = ''
-  let left = MAX_BYTES
+  const files: (SkillFile & { text: string | null })[] = []
+  let left = limit
   let complete = whole
-  for (const { name, size, link, unread: why } of found.slice(0, MAX_FILES)) {
+  for (const { name, size, link, unread: why } of found.slice(0, most)) {
+    let text: string | null = null
     let unread = why
     let mark = link ?? ''
     if (!unread && size > left) {
@@ -146,22 +146,31 @@ async function read(root: string, { found, whole }: Awaited<ReturnType<typeof wa
         const bytes = await fs.readFile(path.join(root, name))
         left -= bytes.length
         mark += `\0${createHash('sha256').update(bytes).digest('hex')}`
-        const text = textOf(bytes)
+        text = textOf(bytes)
         if (text === null) unread = 'binary'
-        else if (name === MAIN) main = text
       } catch { unread = 'no-access' }
     }
-    files.push({ name, size, ...(unread && { unread }) })
+    files.push({ name, size, ...(unread && { unread }), text })
     marks.push(JSON.stringify([name, unread ?? '', mark]))
   }
+  return { files, hash: complete ? createHash('sha256').update(marks.sort(byCode).join('\n')).digest('hex') : '' }
+}
+
+/** Every file in a folder with its text, and a hash of them all, which is empty when there is more than this reads. Nothing outside the folder is read. `skip` has paths inside it. */
+export const readFolder = async (root: string, limits: { most: number; bytes: number; skip?: string[] }) => readAll(root, await walk(root, limits), limits)
+
+/** Reads a skill's files. `name` is empty when its SKILL.md has none. */
+async function read(root: string, all: Awaited<ReturnType<typeof walk>>): Promise<Contents> {
+  const { files, hash } = await readAll(root, all)
+  const main = files.find(({ name }) => name === MAIN)?.text ?? ''
   const { data, body } = readFrontmatter(main)
   const firstLine = body.split('\n').map((line) => line.replace(/^#+\s/, '').trim()).find(Boolean)
   return {
     name: plain(data.name, 200),
     description: plain(data.description ?? firstLine, 2000),
-    files,
+    files: files.map(({ name, size, unread }) => ({ name, size, ...(unread && { unread }) })),
     estimatedTokens: Math.round(main.length / 4),
-    hash: complete ? createHash('sha256').update(marks.sort(byCode).join('\n')).digest('hex') : '',
+    hash,
   }
 }
 
@@ -169,7 +178,7 @@ async function read(root: string, { found, whole }: Awaited<ReturnType<typeof wa
  * The skill methods of an agent whose skills are folders with a `SKILL.md`. `find` names the folders they are in, those that count most first.
  * With `once`, a skill that several of a place's folders link to is listed for the first of them only.
  */
-export function skillsFrom(find: (projectDirs: string[]) => Promise<SkillSource[]>, { once = false } = {}): Required<AgentRuntime> {
+export function skillsFrom(find: (projectDirs: string[]) => Promise<SkillSource[]>, { once = false } = {}): SkillMethods {
   /** What was read of each real folder. It is read again only when a size or a time in it changes. */
   let known = new Map<string, { print: string; contents: Contents }>()
   let listed = new Map<string, { root: string; files: SkillFile[] }>()

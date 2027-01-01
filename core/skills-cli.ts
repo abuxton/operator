@@ -48,7 +48,7 @@ export type SkillsAction =
   | { do: 'check'; skills: string[]; everywhere: boolean }
   | { do: 'update' | 'remove'; skills: string[]; everywhere: boolean }
 
-const quoted = (arg: string) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`)
+export const quoted = (arg: string) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`)
 
 /** What `npx` gets for an action, and the same as a line for a terminal. */
 export function skillsCommand(action: SkillsAction): { args: string[]; shown: string } {

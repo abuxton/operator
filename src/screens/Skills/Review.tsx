@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react'
-import type { SkillFact } from '../../../core/skill-review'
+import type { PackageFact } from '../../../core/packages'
 import type { SkillDetail } from '../../../core/skills'
 import { goToSection } from '../../rain/targets'
 import sessions from '../Sessions/Sessions.module.css'
@@ -7,14 +7,15 @@ import styles from './Skills.module.css'
 import { Source } from './Source'
 import { count, FACTS, lineId, LINES_AT_FIRST, UNREAD } from './words'
 
-/** What is worth reading in a skill, and every file as plain source. The same before and after it is installed. */
-export function Review({ detail }: { detail: SkillDetail }) {
+/** What is worth reading in a skill or a package, and every file as plain source. The same before and after it is installed. */
+export function Review({ detail, what = 'skill' }: { detail: { files: SkillDetail['files']; facts: PackageFact[] }; what?: string }) {
   const [open, setOpen] = useState(new Set([0]))
   const [whole, setWhole] = useState(new Set<number>())
   const [target, setTarget] = useState<{ id: string } | null>(null)
   useLayoutEffect(() => { if (target) goToSection(target.id) }, [target])
-  const show = ({ file, line = 1 }: SkillFact) => {
+  const show = ({ file, line = 1 }: PackageFact) => {
     const index = detail.files.findIndex((each) => each.name === file)
+    if (index < 0) return
     setOpen((now) => new Set(now).add(index))
     if (line > LINES_AT_FIRST) setWhole((now) => new Set(now).add(index))
     setTarget({ id: detail.files[index].text === null ? `skill-file-${index}` : lineId(index, line) })
@@ -25,7 +26,7 @@ export function Review({ detail }: { detail: SkillDetail }) {
         <h3>Worth reading</h3>
         {detail.facts.length ? (
           <>
-            <p className={sessions.dim}>Found by fixed rules. None of it means that the skill is bad, and there can be more.</p>
+            <p className={sessions.dim}>Found by fixed rules. None of it means that the {what} is bad, and there can be more.</p>
             <ul className={styles.factList}>
               {detail.facts.map((fact, n) => {
                 const [tag, words] = FACTS[fact.kind]

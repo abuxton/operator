@@ -33,6 +33,7 @@ export const ABOUT: Record<KeyPlace, [string, string][]> = {
     ['Operator, I need…', 'Say what a skill should do and press Return. Your words go to skills.sh, a public list of skills, and nothing else does. Open a result to read all of its collection first. How often a skill was installed is their count, and doesn’t mean it is safe.'],
     ['INSTALL SKILLS', 'Name a repository or a folder, read what is in it, and choose. Nothing reaches an agent before you press INSTALL. Operator does it with npx skills, so a project’s skills are in its skills-lock.json.'],
     ['Security ratings', 'What three services said about a public skill, on skills.sh. Operator only passes them on.'],
+    ['Plugins', 'Whole packages for an agent, if it has them. They can bring programs that run by themselves, and nobody rates them, so read one first. Operator installs, updates and removes them with the agent’s own commands.'],
     ['CHANGED SINCE REVIEW', 'A file in it is not what it was when you marked it REVIEWED.'],
   ],
   plugins: [
