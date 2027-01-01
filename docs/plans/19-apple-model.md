@@ -39,17 +39,20 @@ Asked for by adam, and done with a short invented chat on a Mac with macOS 27.3.
 
 ## Job 19.4: `apple/fm`
 
-**Needs:** 18.2, 19.0, 23.1, 23.4. **Files:** `plugins/apple/{operator.plugin.json,README.md,index.ts,fm.ts}` and test, `plugins/apple/fixtures/`, `plugins/support.json`, `docs/supported-agents.md`, `e2e/app.ts`
+Built by following `CONTRIBUTING.md`, `docs/plugins/guide.md` and `examples/plugin-template` alone, as a test of them.
+
+**Needs:** 18.2, 19.0, 23.1, 23.4. **Files:** `plugins/apple/{operator.plugin.json,README.md,index.ts,fm.ts}` and test, `plugins/apple/__fixtures__/`, `plugins/support.json`, `docs/supported-agents.md`, `e2e/app.ts`
 
 **Build**
 - Agent `apple`, named "Apple's model", sigil `A`. Platform `apple/fm`, surface `cli`, macOS only. Reads `~/.fm/sessions`, writes nothing, no network. One agent holds `fm` and apfel, as Claude's holds its CLI and desktop app.
 - Each saved chat is a session: `kind` is `chat`, the title is its name, and `badges` is `['CLI']`. `models` has `modelName`. `promptCount`, `lastPrompt` and the prompts in the detail come from the `user` entries. `instructions` entries are never shown as prompts. `contextMissing` is `not-recorded`.
 - `updatedAt` is when the file last changed. `createdAt` is when Operator first saw the chat or the file was made, whichever is earlier, and is kept in `dataDir`, because a rewritten file can look new.
-- A `cwd` only if Operator saw the chat open: when exactly one `fm chat` is open and one file changed since it started, that file gets its folder, kept in `dataDir`. With several open, none is guessed.
-- `limits`: "Apple's fm doesn't record tokens or the times of single messages." "The folder is known only for chats that were open while Operator was."
-- `running` while `fm chat` is open and this file is one of those that changed since it started: the newest one for each open process. Otherwise `ended`. A chat reopened with `--continue` shows as running after its next reply. `core/process-watch.ts` finds the process, and keeps none of its arguments.
+- A `cwd` only if Operator saw the chat open: when exactly one `fm chat` is open and one file changed since it started, that file gets its folder, kept in `dataDir`. A chat opened with `--resume <name>` gets its folder too, even with others open. Otherwise, with several open, none is guessed.
+- `limits` say that `fm` records no tokens and no times of single messages, when the folder is known, and that RUNNING can be a guess.
+- `running` at once for a chat opened with `--resume <name>`, which is what the command that Operator copies does: the name is matched against the saved chats. For each other open `fm chat`, the newest file that changed since it started. This can be wrong for a while when several are open. Otherwise `ended`. A chat reopened with `--continue` shows as running after its next reply. The running programs are found as in 18.2. Only the name after `--resume` is read from a command line, and nothing from it is saved, because instructions can be in it.
+- What is remembered about a chat is kept under a hash of its name, because `fm` names chats after what was said.
 - An open `fm chat` that has saved nothing yet is a session like those of 18.2, until its file appears.
-- `continueCommand` is `fm chat --resume <name>`, only for names of letters, digits, `.`, `_` and `-` that don't start with `-`. Other names get none.
+- `continueCommand` is `fm chat --resume <name>`, only for names of letters, digits, `.`, `_` and `-` that don't start with `-`. Other names get none, and neither do chats in a data folder other than `~/.fm`, because `fm` wouldn't find them.
 - The model can be Apple's larger one in its private cloud, or any other provider the person added to `fm`. Show the name the file gives, and don't call a chat "on-device" unless the name is `system`.
 - A file it doesn't know is counted with `ctx.unreadable`. If it knows none of them, the platform is `unreadable`.
 - **Settings**, in PLUGINS: `dataDir`, of type `folder`, `~/.fm` by default.
@@ -64,7 +67,8 @@ Asked for by adam, and done with a short invented chat on a Mac with macOS 27.3.
 **Tests** (fixtures are invented chats in the form 19.0 found, never real ones)
 - The contract test kit passes.
 - A continued chat stays one session. A file cut off half-way keeps the last good version.
-- Rewriting a file keeps `createdAt`. Two open chats in different folders give neither file a folder.
+- Rewriting a file keeps `createdAt`. Two open chats in different folders give neither file a folder, unless one was opened with `--resume`.
+- A resumed chat is running before its file changes. `--resume` inside someone's instructions isn't taken for the option.
 - A chat named `x; rm -rf ~` has no continue command.
 - No folder: `not-installed`, with the steps. An empty one: `no-data`.
 - A file with unknown keys still shows. One of an unknown form is counted as unreadable.
@@ -99,7 +103,7 @@ Chat in `fm` for a day with Operator open. Is anything missing that would make y
 
 Only if someone runs apfel as a server, for other programs to use.
 
-**Files:** `plugins/apple/{operator.plugin.json,index.ts,apfel-server.ts,apfel-log.ts}` and tests, `plugins/apple/fixtures/`
+**Files:** `plugins/apple/{operator.plugin.json,index.ts,apfel-server.ts,apfel-log.ts}` and tests, `plugins/apple/__fixtures__/`
 
 **Build**
 - Under agent `apple` (19.4). Platform `apple/apfel-server`, surface `other`, macOS only. Access: reads the log, network `127.0.0.1` only.
