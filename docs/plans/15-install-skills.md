@@ -175,11 +175,11 @@ adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skil
 
 **Build**
 - The core calls these packages, because "plugin" already means something in Operator. The screen uses the agent's own word, from the manifest.
-- Optional contract methods: `packageCommand(action: 'open' | 'stage' | 'install' | 'update' | 'remove', request: PackageRequest): Promise<PackageStep[]>`, `listOffers(stagingDir: string): Promise<PackageOffer[]>`, `readPackage(stagingDir: string, name: string): Promise<PackageContents | null>` and `listPackages(projectDirs: string[]): Promise<InstalledPackage[]>`.
+- Optional contract methods: `packageCommand(action: 'open' | 'stage' | 'install' | 'update' | 'disable' | 'remove', request: PackageRequest): Promise<PackageStep[]>`, `listOffers(stagingDir: string): Promise<PackageOffer[]>`, `readPackage(stagingDir: string, name: string): Promise<PackageContents | null>` and `listPackages(projectDirs: string[]): Promise<InstalledPackage[]>`.
 - `interface PackageRequest { source: string; name: string; scope: 'user' | 'project'; projectDir?: string; stagingDir?: string }`.
 - `interface PackageOffer { name: string; description: string; runsOnInstall?: string }`. The person names a marketplace, `open` adds it in staging, and `listOffers` reads what it has from its own file there. `claude plugin list --available` isn't used: it also fetches Anthropic's whole directory, about 5 MB.
-- An offer with `runsOnInstall` shows that command and "This one has to be installed in Claude Code", and is never staged. The other offers are chosen and staged one at a time.
-- Only the plugin knows where its agent puts files in staging, so the core hands over the staging folder and no path inside it. What the plugin reads has to be inside that folder, links followed.
+- An offer with `runsOnInstall` shows that command and "This one has to be installed in Claude Code", and is never staged. An archive with `headersHelper` counts too, because that is a command that runs while installing. The other offers are chosen and staged one at a time.
+- Only the plugin knows where its agent puts files in staging, so the core hands over the staging folder and no path inside it. What the plugin reads has to be inside that folder, links followed. There is one exception: for a marketplace in a folder on this computer, `marketplace.json` stays in the folder that the person named, and that folder may be read too.
 - `interface PackageStep { program: string; args: string[]; env?: Record<string, string>; cwd?: string }`. The plugin only says what to run. The core shows it, runs it with `runTool`, and refuses a program that isn't in the manifest's new `access.runs`.
 - Staging: `claude plugin install <name> --marketplace <source> --json` with `CLAUDE_CONFIG_DIR` in staging. Installing for a project: `claude plugin marketplace add <source> --scope project`, then `claude plugin install <name>@<marketplace> --scope project --json`. Removing uses the scope it was installed at. It passes `--keep-data`, unless the person ticks "Also delete what the plugin saved", which is off at first. `PackageRequest` gets `deleteData?: boolean` for it.
 - Never `-y`: a marketplace can name a command that runs while installing. If Claude Code reports one that `listOffers` didn't, show it and stop in the same way.
@@ -188,7 +188,8 @@ adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skil
 - Review lists everything that can run, with each command and file: hooks, monitors, mods, MCP and LSP servers, and `bin/`. Then agents, commands and skills, the last with ticket 14's facts. It always needs the tick, and says "Nobody rated this" and whether its marketplace updates by itself.
 - Claude Code notices an update only when the plugin's version number changes. So CHECK FOR UPDATES says "No new version number", never that the files are the same.
 - A marketplace that is a folder on this computer is read live: what changes there later is used without a review. The review and the plugin's page say so, and the first needs the tick.
-- After installing or updating, compare the files with the reviewed ones, apart from `.in_use`. If a new plugin differs, uninstall it. If an update differs, switch the plugin off at that scope and say so, because the old version can't be put back.
+- `PackageContents` names the other plugins and the npm packages that a plugin depends on. Claude Code installs those plugins unread, so Operator doesn't install one that brings any, and says so. npm packages are downloaded while installing and aren't reviewed: the review names each one and says that.
+- After installing or updating, compare the files with the reviewed ones, apart from `.in_use`. If a new plugin differs, uninstall it. If an update differs, switch the plugin off at that scope with `disable` and say so, because the old version can't be put back.
 - `access.writes` in Claude's manifest stays empty: Claude Code does the writing. Its `README.md` says so, and names the `claude` program and the setting for its path.
 
 **Tests**
@@ -196,7 +197,8 @@ adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skil
 - A marketplace folder with a plugin that has one of everything: each is listed with its command.
 - A command source is shown, and neither staged nor run.
 - A marketplace with three plugins lists all three without staging any. One whose file can't be read says so.
-- A link in staging that leads out of it isn't followed.
+- A link that leads out of staging, or out of the named folder, isn't followed.
+- A plugin that depends on another plugin can't be installed, and the screen names the other one.
 - Removing keeps the plugin's saved data, unless the tick is set.
 - A marketplace in a folder says that later changes skip the review.
 - With the real `claude` in temporary folders, where CI has it: install in a project, and both the plugin and its marketplace are in `.claude/settings.json`.
