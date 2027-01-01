@@ -1,13 +1,7 @@
 import { z } from 'zod'
+import { skillFile } from './file'
 import { firstProblem } from './manifest'
-
-const fileName = z.string().min(1).max(1000)
-
-const skillFile = z.object({
-  name: fileName.describe('Its path inside the skill\'s folder, always with `/`. `SKILL.md` comes first.'),
-  size: z.number().int().nonnegative().describe('Its size in bytes.'),
-  unread: z.enum(['binary', 'outside', 'no-access', 'history', 'too-large']).optional().describe('Why its text isn\'t shown: it isn\'t text, it is a link that leads out of the skill\'s folder, it can\'t be read, it is where git keeps its history, or it is too large.'),
-}).meta({ id: 'SkillFile' })
+import { installedPackage, packageContents, packageOffer, packageStep, type InstalledPackage, type PackageAction, type PackageContents, type PackageOffer, type PackageRequest, type PackageStep } from './package'
 
 export const skillDef = z.object({
   refId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/).describe('What Operator calls it when it asks for a file. It stays the same while the skill stays where it is, and is never a path.'),
@@ -26,7 +20,7 @@ export const skillDef = z.object({
   notLoaded: z.string().trim().min(1).max(300).optional().describe('Why the agent passes over this skill although it is there, in one sentence. Leave it out when you aren\'t sure.'),
 }).meta({ id: 'Skill' })
 
-export type SkillFile = z.infer<typeof skillFile>
+export type { SkillFile } from './file'
 export type SkillDef = z.infer<typeof skillDef>
 
 /** The methods of an agent. All are optional: an agent without skills has none. */
@@ -35,12 +29,26 @@ export interface AgentRuntime {
   listSkills?(projectDirs: string[]): Promise<SkillDef[]>
   /** The text of one of a skill's `files`. Null for anything else, and for one that is `unread`. */
   readSkillFile?(refId: string, name: string): Promise<string | null>
+  /** What to run for this. Nothing of it runs here: Operator shows it, runs it, and looks at what it did. */
+  packageCommand?(action: PackageAction, request: PackageRequest): Promise<PackageStep[]>
+  /** What the source that was opened in this folder has. */
+  listOffers?(stagingDir: string): Promise<PackageOffer[]>
+  /** One that was staged in this folder. Null when it isn't there. */
+  readPackage?(stagingDir: string, name: string): Promise<PackageContents | null>
+  /** Those that are installed: for everything, and in these folders. */
+  listPackages?(projectDirs: string[]): Promise<InstalledPackage[]>
 }
+export type SkillMethods = Required<Pick<AgentRuntime, 'listSkills' | 'readSkillFile'>>
+export type PackageMethods = Required<Pick<AgentRuntime, 'packageCommand' | 'listOffers' | 'readPackage' | 'listPackages'>>
 
 /** What each agent method must answer with. Skills are checked one by one, by `parseSkills`. */
 export const AGENT_RESULTS = {
   listSkills: z.array(z.unknown()),
   readSkillFile: z.string().nullable(),
+  packageCommand: z.array(packageStep).min(1).max(5),
+  listOffers: z.array(packageOffer).max(5000),
+  readPackage: packageContents.nullable(),
+  listPackages: z.array(installedPackage).max(5000),
 } satisfies Record<keyof AgentRuntime, z.ZodType>
 
 export type AgentMethod = keyof AgentRuntime
