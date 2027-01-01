@@ -15,7 +15,7 @@ test('a change in the file shows in the window, and one in Settings is in the fi
   await expect.poll(() => accent(page)).toBe('#ffb000')
   await expect(page.getByRole('button', { name: 'Amber' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByLabel('Glow')).toHaveValue('20')
-  await page.getByRole('button', { name: 'Ice' }).click()
+  await page.getByRole('button', { name: 'Ice', exact: true }).click()
   await expect.poll(() => json(configFile)).toEqual({ accent: '#5ce1ff', background: '#02080c', glow: 20 })
 })
 

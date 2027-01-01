@@ -24,7 +24,7 @@ it('lists the files in a rewind index', () => {
 
 it('gives the command that carries a session on', () => {
   expect(resumeCommand({ id: 'abc' })).toBe('copilot --resume=abc')
-  expect(resumeCommand({ id: 'abc', home: "/my 'data'" })).toBe(`COPILOT_HOME='/my '\\''data'\\''' copilot --resume=abc`)
-  expect(resumeCommand({ id: 'abc', home: '/a\nb' })).toBeUndefined()
+  expect(resumeCommand({ id: 'abc', home: "/my 'data'", system: 'linux' })).toBe(`COPILOT_HOME='/my '\\''data'\\''' copilot --resume=abc`)
+  expect(resumeCommand({ id: 'abc', home: '/a\nb', system: 'linux' })).toBeUndefined()
   expect(resumeCommand({ id: 'abc', home: 'D:\\data', system: 'win32' })).toBe('copilot --resume=abc')
 })

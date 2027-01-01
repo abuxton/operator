@@ -8,6 +8,7 @@ import { describePlatformContract } from '../../core/contract/testkit'
 import claude from '.'
 import { createCli } from './cli'
 import { forEachLine } from './lib/files'
+import { resumeCommand } from './lib/resume'
 
 const FIXTURES = fileURLToPath(new URL('__fixtures__', import.meta.url))
 const DEAD_PID = 2 ** 22 + 12345
@@ -77,7 +78,7 @@ describe('claude/cli', () => {
     const line = (entrypoint?: string) => ({ type: 'user', cwd: '/home/dev/project', entrypoint, message: { content: 'hello' } })
     add(1, [line('claude-desktop'), line('cli'), line('cli'), line('something-new')])
     expect(await scanOne()).toMatchObject({
-      badges: ['DESKTOP', 'CLI'], continueCommand: `cd '/home/dev/project' && claude --resume ${id(1)}`,
+      badges: ['DESKTOP', 'CLI'], continueCommand: resumeCommand({ id: id(1), cwd: '/home/dev/project' }),
     })
     // Older versions didn't say.
     add(1, [line()])
