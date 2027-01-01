@@ -24,8 +24,8 @@ Use the agent for a few minutes with invented questions. Then look for what it l
 |---|---|
 | Where does it keep its sessions, and can that place be moved with a variable or a setting? | The `dataDir` setting, and `access` |
 | In what form: a file for each session, lines added to a log, a database? | How you read it, and what a half-written file looks like |
-| Does each session have an id that never changes? | `nativeId`. The person's tags and notes hang on it |
-| When did it begin, and when did something last happen? | `createdAt` and `updatedAt`, which every session needs |
+| Does each session have an id that never changes? | `nativeId`. The person's tags and notes hang on it. If it can hold a space or another character that isn't allowed there, use a hash of it |
+| When did it begin, and when did something last happen? | `createdAt` and `updatedAt`, which every session needs. If it records neither, see [below](#an-agent-that-records-no-times) |
 | Is there evidence that it is running now, such as a live process id or a lock file? | `status`. Without evidence it is `unknown` |
 | Does it record prompts, models, tools, tokens, context? By day? | The optional fields. Leave out what it doesn't record |
 | Does it delete old sessions? | What the person may miss |
@@ -79,6 +79,10 @@ Each says **why**, and what happens without it; **how**, with a command to copy 
 
 **`limits`** says what the person can't see here, and why. One short sentence each, in their words: "Prompts and tokens don't show, because Acme keeps no record of them." A platform with limits is labelled LIMITED, and that is fine. Hiding one isn't.
 
+**`name`** of a platform also stands alone in the [list of agents](../supported-agents.md), so put the agent's name in it: `Acme in a terminal`, not `Terminal`.
+
+**`os`** names systems, not their versions. If it needs a certain version, or a certain kind of computer, that is a requirement of the kind `install`. On a system that isn't listed the platform never starts, so you can't see it work there.
+
 **`settings`** are for what differs between computers. Nearly every plugin needs one, the data folder. Say in `help` what happens when it is empty. Each gets a control in PLUGINS, and saving one starts the plugin again.
 
 **`access`** lists every folder it reads, everything it writes outside its own data folder, every address it talks to, and the variables a person may set. People decide by this list whether to trust the plugin, so check it against the code at the end. A variable that is only for tests stays out.
@@ -117,6 +121,10 @@ export default acme
 
 Look for the data folder in this order: the setting, the agent's own variable, the usual place. An app opened from the Dock doesn't see variables from a shell, so the setting has to win.
 
+The setting tells Operator where to look, and not the agent. If the agent wouldn't find its sessions there by itself, put its variable in `continueCommand`, as Claude's plugin does. If it has none, leave the command out for any folder but the usual one.
+
+If the plugin looks at more than files, such as the running programs, let the tests replace that: export a function that makes the plugin, `createAcme(system = { ... })`, and have `export default createAcme()` under it. [`plugins/ollama/index.ts`](../../plugins/ollama/index.ts) does this.
+
 Types and helpers come from `core/`. Node's own modules and the libraries in `package.json` are there too. Electron isn't.
 
 ### `detect`: is it here?
@@ -142,8 +150,8 @@ Give back every session, each as a [SessionRecord](reference.md#sessionrecord). 
 
 - **Read only.** Never write to the agent's folder, lock a file in it or start the agent. What you have to remember goes in `ctx.dataDir`.
 - **Read only what changed.** A scan runs every 10 seconds, and there can be thousands of sessions. Keep what you made of each file, with its size and time, as the template does.
-- **Expect big files.** Go through them line by line. After 60 seconds Operator stops the plugin and starts it again.
-- **Expect half a file.** The agent may be writing it at this moment. Skip a broken last line.
+- **Expect big files.** Go through them line by line, if the form allows it. After 60 seconds Operator stops the plugin and starts it again.
+- **Expect half a file.** The agent may be writing it at this moment. Skip a broken last line. If the whole file is one piece of JSON, keep what you made of it before until it can be read again.
 - **Expect newer versions.** Check what you read, with `zod` for example. Ignore fields and lines you don't know.
 - **Give the same answer twice.** If nothing changed, nothing in the record may either. Don't put the current time in one.
 - **Don't guess.** Leave out what isn't recorded. `contextMissing` says why there is no context. If nothing tells whether it runs, its status is `unknown`, and a limit says so.
@@ -151,7 +159,11 @@ Give back every session, each as a [SessionRecord](reference.md#sessionrecord). 
 
 When some sessions can't be read, leave them out and call `ctx.unreadable(platformId, count)` on every scan, with 0 when all is well. PLUGINS shows the number. When none can, or the data has a form you don't know, throw `new PlatformError('unreadable', why)`. The sessions from before then stay, marked STALE, and PLUGINS offers an update check.
 
-Never answer a failure with an empty list. That says that the sessions are gone.
+Never answer a failure with an empty list. That says that the sessions are gone. An error's message shows to the person, so catch the system's own and say it in words.
+
+#### An agent that records no times
+
+Use the time its file last changed as `updatedAt`. For `createdAt`, take the earlier of when the file was made and when it last changed. An agent that writes the whole file again can make it look new each time, so keep the earliest time you saw in `ctx.dataDir`. Say in `limits` what is missing. [`plugins/apple/fm.ts`](../../plugins/apple/fm.ts) does this.
 
 ### Where it runs, whose turn it is and what it is doing
 
@@ -169,7 +181,7 @@ The id comes from the window, so check it before you put it in a path.
 
 ### Prompts and the log
 
-A prompt can hold anything: a password, a customer's name. It may be in the record and the detail, because the person sees those. It may **never** be in `ctx.log`, in an error's message or in a file in `ctx.dataDir`. Name the file that went wrong, not what was in it. An error from a parser can quote its input, so don't pass it on.
+A prompt can hold anything: a password, a customer's name. It may be in the record and the detail, because the person sees those. It may **never** be in `ctx.log`, in an error's message or in a file in `ctx.dataDir`. Name the file that went wrong, not what was in it. A title that the agent made from the conversation gives some of it away, so keep that out of `ctx.dataDir` too: a hash of it does as a key. An error from a parser can quote its input, so don't pass it on.
 
 ### An agent that keeps no record
 
@@ -203,7 +215,7 @@ Run yours with `npx vitest run plugins/acme`.
 
 ## 7. The few things outside your folder
 
-1. **`e2e/app.ts`**: the window tests start the real app, which now has your plugin. Add the variable for its data folder to `noAgents`, with the value `noSessions`, so that they never read someone's own sessions. If the agent has no such variable, read one that is only for tests, such as `OPERATOR_ACME_DIR`, in your `index.ts`.
+1. **`e2e/app.ts`**: the window tests start the real app, which now has your plugin. Add the variable for its data folder to `noAgents`, with the value `noSessions`, so that they never read someone's own sessions. If the agent has no such variable, read one that is only for tests, such as `OPERATOR_ACME_DIR`, in your `index.ts`, in place of the usual folder.
 2. **`plugins/support.json`** lists the agents without a plugin. Remove yours if it is there.
 3. **Generated pages**: run `npm run docs:plugins` and `npm run docs:agents`. The second adds your plugin to the [list of agents](../supported-agents.md).
 
@@ -216,6 +228,8 @@ Start Operator with your fixtures in place of your own sessions:
 ```
 ACME_HOME="$PWD/plugins/acme/__fixtures__" npm run dev
 ```
+
+With a variable that is only for tests, use that one here.
 
 Restart it after adding a folder to `plugins/` or changing the JSON. Changes to the code restart the app by themselves.
 

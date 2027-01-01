@@ -37,13 +37,6 @@
     "instead": "See them at claude.ai/code."
   },
   {
-    "id": "apple/fm",
-    "name": "Apple's fm tool",
-    "status": "planned",
-    "why": "Its chats will show without token counts, because it doesn't record any.",
-    "looksFor": ["~/.fm"]
-  },
-  {
     "id": "apple-other-apps",
     "name": "Other apps that use Apple's on-device model",
     "status": "cannot",

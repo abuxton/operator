@@ -52,7 +52,8 @@ export function createCli({ dir, log, unreadable }: Options) {
     },
 
     async scan() {
-      const ids = (await fs.promises.readdir(sessions))
+      // The system's own message isn't written for the person, who sees this one.
+      const ids = (await fs.promises.readdir(sessions).catch(() => { throw new Error(`Operator couldn't read ${sessions}`) }))
         .filter((name) => name.endsWith('.jsonl')).map((name) => name.slice(0, -'.jsonl'.length)).filter((id) => SESSION_ID.test(id))
       for (const id of known.keys()) if (!ids.includes(id)) known.delete(id)
 
