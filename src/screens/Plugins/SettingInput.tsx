@@ -15,7 +15,8 @@ export function SettingInput({ platformId, field: { key, label, help, type }, va
   const [seen, setSeen] = useState(text)
   if (seen !== text) {
     setSeen(text)
-    setDraft(text)
+    // What the person has typed since stays.
+    if (draft === seen) setDraft(text)
   }
   const id = useId()
   const save = (next: string | boolean) => act(saveSettings(platformId, { [key]: next }))
