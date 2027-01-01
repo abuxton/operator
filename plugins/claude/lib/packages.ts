@@ -227,7 +227,8 @@ export function claudePackages({ dir, configDir }: { dir: string; configDir?: st
         const taken = (await marketsIn(dir)).find((each) => each.name === market.name)
         const from = taken && sourceText(taken.source)
         if (taken && (!from || !sameSource(from, sourceText(market.source) ?? source))) throw new Error(`Claude Code already has another marketplace called ${market.name}${from ? `, from ${from}` : ''}. It can't have two of one name.`)
-        return [step('marketplace', 'add', source, '--scope', scope), step('install', id, '--scope', scope)]
+        // Adding one that is there already doesn't fetch it again, so an old version would come.
+        return [step('marketplace', 'add', source, '--scope', scope), ...(taken ? [step('marketplace', 'update', market.name)] : []), step('install', id, '--scope', scope)]
       }
       const [plugin, market] = splitId(name)
       if (!isName(plugin) || !isName(market)) throw new Error(`Claude Code has no plugin called ${JSON.stringify(name)}`)

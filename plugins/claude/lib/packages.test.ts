@@ -64,10 +64,13 @@ describe('what runs', () => {
     await expect(packages().packageCommand('remove', request({ name: '-y@harbour' }))).rejects.toThrow('no plugin')
   })
 
-  it('doesn\'t take the place of another marketplace of the same name', async () => {
+  it('refreshes a marketplace that is there already, and doesn\'t take the place of another of the same name', async () => {
     market('stage', [])
     market('data', [], { source: 'git', url: 'https://github.com/Acme/harbour.git' })
-    expect(await lines('install', request())).toHaveLength(2)
+    // Claude Code keeps the copy that it has when a marketplace is added again, and would install from that.
+    expect(await lines('install', request())).toEqual([
+      'claude plugin marketplace add acme/harbour --scope user --json', 'claude plugin marketplace update harbour --json', 'claude plugin install kit@harbour --scope user --json',
+    ])
     market('data', [], { source: 'github', repo: 'someone/else' })
     await expect(packages().packageCommand('install', request())).rejects.toThrow('another marketplace called harbour, from someone/else')
   })
