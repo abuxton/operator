@@ -33,7 +33,8 @@ export function RainFill({ groups, layout, area, agents, hot, onCost }: {
     now.drift += (dt / 1000) * rainSpeed
     now.frame++
     const { width: w, height: h } = ctx.canvas
-    if (last.current?.columns !== columns || last.current.width !== w || last.current.height !== h) {
+    // Wiping single columns leaves a trace at their edges. Moving rain hides it, but a still picture would change each time.
+    if (!moving || last.current?.columns !== columns || last.current.width !== w || last.current.height !== h) {
       ctx.clearRect(0, 0, width, height)
       last.current = { columns, width: w, height: h }
     }

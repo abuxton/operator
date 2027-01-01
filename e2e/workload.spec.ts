@@ -217,6 +217,8 @@ test('with less motion it opens in Monitors, still, and every stream still opens
   await landed(page)
   const picture = () => page.locator('[data-layout] canvas').evaluateAll((all) => all.map((canvas) => (canvas as HTMLCanvasElement).toDataURL()))
   const before = await picture()
+  // Drawing it again, as any change in the window does, gives the same picture.
+  await page.evaluate(() => { window.dispatchEvent(new Event('resize')) })
   await page.waitForTimeout(300)
   expect(before).toHaveLength(2)
   expect(await picture()).toEqual(before)
