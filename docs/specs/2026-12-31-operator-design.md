@@ -39,12 +39,12 @@ adam: "We also don't need everything gridwatch does." This split is a proposal *
 | Subagents and files changed | Transfer between sessions | Skills graph and orchestrator builder |
 | Activity heatmap | | LSP servers |
 | Tags, notes, pins, rename, auto-tag rules by folder **[adam]** | Recorded desktop messages and the `gridwatch-claude` command | Switching MCP servers and skills on or off |
-| Archive, delete, show in folder | Importing gridwatch's tags and notes | Starting MCP servers to list their tools |
+| Show in folder | Archive and delete sessions **[adam]**. Importing gridwatch's tags and notes | Starting MCP servers to list their tools |
 | UI scale, density, update check | | Trusted-folder management, rewind snapshots |
 
 ### Non-goals
 
-- Starting, stopping or steering agents. Operator observes. The only changes it makes to an agent's files are archiving and deleting sessions, and, after v1, installing and removing skills.
+- Starting, stopping or steering agents. Operator observes. The first version never changes an agent's files. Later, the only changes are archiving and deleting sessions, and installing and removing skills.
 - Sync between machines, accounts, or an Operator server.
 
 ### Anti-goals

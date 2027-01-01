@@ -48,7 +48,22 @@ Voice control ("hey operator", spec section 5.6) and patterns in the rain that g
 
 The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's model through apfel, and leaves out Claude cloud (adam, 2026-12-31).
 
-02 and 03 can run side by side. So can 05, 06, 07 and 20. 18.2 and then 19.2 come last before the release: small, and for terminal chats only. 18.1 and 19.1 wait until after it. 09 comes next, and 8.1 and 8.2 can run beside it. 8.3 to 8.5 come after 09, because both change Settings. 22 comes as soon as 05 is merged, because later tickets add settings. 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
+02 and 03 can run side by side. So can 05, 06, 07 and 20.
+
+**What is left before the first release** (2027-01-01):
+
+| When | What |
+|---|---|
+| Now, side by side | 09. 18.0 and 18.2, for terminal chats with Ollama. 10.2, packaging |
+| After 09 | 8.3 and 8.4, with the rest of issue #49 |
+| After 18.2 | 19.2, for apfel chats |
+| Last | 10.9, a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it |
+| First after the release | Skills: 14, then 15 (adam, 2026-12-31) |
+| Later, in any order | 16, load sounds. 17, the three easter eggs adam approved. 8.5, 10.5 to 10.8, 18.1 and 19.1. 11, 12 and 13. The project map (issue #45) |
+
+16 and 17 aren't built. They need only the live rain, which is done, so either can move ahead of the release if adam wants it there.
+
+14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
 
 ## Branches
 
