@@ -45,7 +45,7 @@ Imports go one way: everything may import `core`, `core` imports none of the oth
 - One pull request into `develop` per piece of work, with the job number at the start of the title or commit, e.g. `2.3: restart crashed plugins`.
 - Write the listed tests first and see them fail.
 - Before opening the pull request, lint, type check, unit tests, build and window tests all pass.
-- Library versions match gridwatch's `develop` `package.json` unless the plan says otherwise. New dependencies beyond spec section 3 need adam's agreement.
+- Library versions match gridwatch's `develop` `package.json` unless the plan says otherwise. New dependencies beyond spec section 3 need adam's agreement. Dependabot proposes minor and patch updates weekly; if `lint` then says the licences are out of date, run `npm run docs:licences` on its branch.
 - Files ported from gridwatch start with `// Ported from gridwatch (MIT, © 2026 Faesel Saeed).` Take them from commit `f13fded`.
 - No real transcripts, names or paths in fixtures. The repo is public.
 - No agent names outside `plugins/`. `core/boundary.test.ts` enforces this once there are plugins.
