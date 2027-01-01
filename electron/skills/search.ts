@@ -1,8 +1,7 @@
 import { readFound, type FoundSkill } from '../../core/skills-search'
 import { readCapped } from '../read-capped'
 
-/** The two names of one site. One may send on to the other, and no other address is ever followed. */
-const SEARCH = ['https://skills.sh/api/search', 'https://www.skills.sh/api/search']
+const SEARCH = 'https://skills.sh/api/search'
 const LIMIT_MS = 10_000
 
 interface Options {
@@ -12,18 +11,12 @@ interface Options {
   limitMs?: number
 }
 
-/** Asks the public list at skills.sh with the words and nothing else. */
-export async function searchSkills(words: string, { fetch, url, limitMs = LIMIT_MS }: Options): Promise<FoundSkill[]> {
+/** Asks the public list at skills.sh, once, with the words and nothing else. */
+export async function searchSkills(words: string, { fetch, url = SEARCH, limitMs = LIMIT_MS }: Options): Promise<FoundSkill[]> {
   if (!words.trim()) throw new Error('Say what it should do.')
-  const signal = AbortSignal.timeout(limitMs)
-  const ask = (address: string) => fetch(`${address}?${new URLSearchParams({ q: words.trim() })}`, { signal, credentials: 'omit', redirect: 'error', headers: { accept: 'application/json' } })
-  const [first, second] = url ? [url] : SEARCH
   let text: string
   try {
-    const response = await ask(first).catch((error) => {
-      if (!second || signal.aborted) throw error
-      return ask(second)
-    })
+    const response = await fetch(`${url}?${new URLSearchParams({ q: words.trim() })}`, { signal: AbortSignal.timeout(limitMs), credentials: 'omit', redirect: 'error', headers: { accept: 'application/json' } })
     if (response.status === 429) throw new Refused('skills.sh got too many questions. Try again in a minute.')
     if (!response.ok) throw new Refused(`skills.sh answered with an error: ${response.status}. Try again later.`)
     text = await readCapped(response)
