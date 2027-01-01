@@ -1,5 +1,6 @@
 import type { SessionDetail, SettingValues } from './contract'
 import type { Session } from './merge'
+import type { History } from './history'
 import type { PluginList } from './plugins'
 import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
@@ -101,6 +102,12 @@ interface Calls {
     /** Scans now, and settles when every platform has answered. */
     refresh(): Promise<void>
   }
+  history: {
+    /** The numbers Operator kept of sessions that are no longer on disk. */
+    get(): Promise<History>
+    /** Forgets them, and begins to count again. */
+    clear(): Promise<void>
+  }
   plugins: {
     list(): Promise<PluginList>
     /** The agents without a plugin, those on this computer first. */
@@ -164,6 +171,8 @@ const CHANNELS: Record<Channel, true> = {
   'sessions.list': true,
   'sessions.detail': true,
   'sessions.refresh': true,
+  'history.get': true,
+  'history.clear': true,
   'plugins.list': true,
   'plugins.others': true,
   'plugins.setEnabled': true,
