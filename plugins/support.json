@@ -58,7 +58,7 @@
     "looksFor": ["~/.fm"]
   },
   {
-    "id": "apple/other-apps",
+    "id": "apple-other-apps",
     "name": "Other apps that use Apple's on-device model",
     "status": "cannot",
     "why": "No record of it was found that Operator could read.",
