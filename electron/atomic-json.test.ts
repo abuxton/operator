@@ -27,3 +27,19 @@ it('cleans up when the write fails', async () => {
   await expect(atomicWriteJson(file, 2)).rejects.toThrow()
   expect(await readdir(dir)).toEqual(['taken'])
 })
+
+it('saves while others keep reading the file, which Windows refuses for a moment', async () => {
+  const file = path.join(dir, 'a.json')
+  await atomicWriteJson(file, { n: 0 })
+  let reading = true
+  const reader = async () => { while (reading) JSON.parse(await readFile(file, 'utf8').catch(() => '0')) }
+  const readers = [reader(), reader(), reader()]
+  try {
+    for (let n = 1; n <= 200; n++) await atomicWriteJson(file, { n })
+  } finally {
+    reading = false
+    await Promise.all(readers)
+  }
+  expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ n: 200 })
+  expect(await readdir(dir)).toEqual(['a.json'])
+})
