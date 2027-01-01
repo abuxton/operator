@@ -306,9 +306,11 @@ New: the renderer refers to things only by session key or `refId`. It never send
 
 Chromium's spell checker is off, because it downloads dictionaries. Every window shares that session, the walls included.
 
-Operator makes no network requests except the update check and whatever a plugin declares in `access.network`.
+Operator makes no network requests except the update check, a search for skills and whatever a plugin declares in `access.network`.
 
-It starts other programs that do, only when the person asks: `npx` to fetch the `skills` tool and a skill, and `claude` to fetch a plugin. The tool's own usage tracking is off. Its security check sends the names of a public repository and its skills to skills.sh, and the app says so before the first use.
+When the person searches for a skill, the words they typed go to skills.sh.
+
+It starts other programs that use the network, only when the person asks: `npx` to fetch the `skills` tool and a skill, and `claude` to fetch a plugin. The tool's own usage tracking is off. Its security check sends the names of a public repository and its skills to skills.sh, and the app says so before the first use.
 
 Today each plugin process inherits the app's whole environment, so it could read any key in it. Before secrets or outside plugins arrive, a plugin gets a short fixed list, plus the variables its manifest names (ticket 11 or 12, whichever is built first).
 
@@ -331,11 +333,12 @@ interface SkillDef {
   estimatedTokens: number
   modifiedAt: string
   hash: string                    // SHA-256 of all file names and contents
+  platforms?: string[]            // only these of the agent's clients load it; without it, all do
   removable: boolean              // true only for 'user' and 'project'
 }
 ```
 
-**Seeing them.** The plugin names its agent's folders, and the core reads them, the same way for every agent. GLOBAL lists skills available everywhere: the person's own, synced, managed by an organisation, and from plugins. PROJECTS lists each project's local skills. Projects are the folders Operator has seen sessions in, plus any the person adds. One folder can serve two agents: Copilot reads a project's `.claude/skills` as well as its own. Entries with the same `folderId` are shown once, with each agent's sigil.
+**Seeing them.** The plugin names its agent's folders, and the core reads them, the same way for every agent. Skills are shown by place, and by agent inside it, because an agent runs either in a project on disk or globally **[adam]**. GLOBAL has those available everywhere: the person's own, synced, managed by an organisation, and from plugins. Each project has its local ones. Projects are the folders Operator has seen sessions in, plus any the person adds. One folder can serve two agents: Copilot reads a project's `.claude/skills` as well as its own. Entries with the same `folderId` stand under each agent that reads them, and count once. Some clients read more or other folders than their agent's terminal, and the screen says so. An agent without skills says that it has none. One whose folders aren't known says that instead.
 
 **Reviewing them.** Every file is shown as plain source, never rendered, so nothing hides in formatting. Above it is a list of facts found by fixed rules, in `core/skill-review.ts`:
 
@@ -348,6 +351,8 @@ interface SkillDef {
 - has the same name as an installed skill
 
 It never says a skill is safe. With nothing found it says "Nothing flagged. Read it before you trust it." The person can mark a skill REVIEWED. That stores its hash, and if the files change it shows CHANGED SINCE REVIEW.
+
+**Finding them.** The person finishes the line "Operator, I need a skill to …", rain falls, and skills settle out of it. From there they go on to review and install **[adam]**. The search is skills.sh's public one, asked only when they press Return, and only with their words **[call]**.
 
 **Installing them.** `npx skills` does the work, in a project or globally. Skills in a project stay maintainable through its `skills-lock.json`. Claude's plugins are handled the same way, and there is a security check **[adam]**. How it works is **[call]**:
 

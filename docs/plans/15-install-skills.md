@@ -4,7 +4,7 @@
 
 ## Outcome
 
-The person can review a skill from GitHub, another Git host or a folder and install it for chosen agents, in one project or globally, without leaving Operator. What lands in a project can be maintained without Operator: `skills-lock.json` says where each skill came from. Skills can be updated and removed. Claude's plugins work the same way, through Claude Code.
+The person can search for a skill, or name one from GitHub, another Git host or a folder, review it and install it for chosen agents, in one project or globally, without leaving Operator. What lands in a project can be maintained without Operator: `skills-lock.json` says where each skill came from. Skills can be updated and removed. Claude's plugins work the same way, through Claude Code.
 
 ## Approach
 
@@ -29,11 +29,13 @@ Tried on 2027-01-01 with `skills` 1.13.1 and Claude Code 2.1.358 on Linux. Check
 | A plugin installed for a project goes into `.claude/settings.json`. Its marketplace goes into the person's own settings, unless `claude plugin marketplace add --scope project` comes first | Do that first, or colleagues can't install it |
 | Claude Code keeps no lock file for a project's plugins. Official marketplaces update by themselves | Say so at review |
 
-Not seen: real ratings, because skills.sh can't be reached from the container. Their form is from the tool's source. 15.6 checks it.
+| `skills find` has no JSON output, and sends the words to usage tracking as well | Ask the same public search directly |
+
+Not seen: real ratings and real search results, because skills.sh can't be reached from the container. Their form is from the tool's source. 15.7 checks it.
 
 ## Out of scope
 
-Searching skills.sh or browsing marketplaces. Restoring a whole project from its lock file: Operator shows what is MISSING and the command to copy. Switching skills and plugins on and off. Other agents' plugin systems. Installing Node or Claude Code for the person.
+Browsing plugin marketplaces. Restoring a whole project from its lock file: Operator shows what is MISSING and the command to copy. Switching skills and plugins on and off. Other agents' plugin systems. Installing Node or Claude Code for the person.
 
 ## Job 15.1: Run the tool
 
@@ -80,7 +82,7 @@ Searching skills.sh or browsing marketplaces. Restoring a whole project from its
 **Needs:** 15.2. **Files:** `core/contract/manifest.ts`, `core/contract/testkit.ts`, `plugins/{claude,copilot,demo}/operator.plugin.json`, `electron/skills/{change,backup}.ts` and tests
 
 **Build**
-- An agent's entry in the manifest gets `skillsId`, its name in the tool: `claude-code`, `github-copilot`. That is all a plugin adds. The guide, the reference and the template get it too. An agent without one can't be chosen.
+- An agent's entry in the manifest gets `skillsId`, its name in the tool: `claude-code`, `github-copilot`, and `universal` for Ollama, which the tool doesn't know but which reads `.agents/skills`. That is all a plugin adds. The guide, the reference and the template get it too. An agent without one can't be chosen, and one with `noSkills` isn't offered. Other agents that read the same folder get the skill too, so the screen names them.
 - `install`: `add <source> --skill <name> -a <ids> -y`, in the project's folder, or with `-g`. Afterwards compare the hash with the reviewed one.
 - It refuses when a target folder exists, unless the same skill from the same source, with the same hash, is only being added for another agent: "A skill called x is already there." Nothing is changed.
 - `update`: stage the source again, show what changed since the installed version, then `update <name> -y` with `-p` or `-g`, and compare. Local edits are named first, because updating loses them.
@@ -121,7 +123,31 @@ Searching skills.sh or browsing marketplaces. Restoring a whole project from its
 
 **Done when:** a skill installed this way appears in `/skills` in Claude Code.
 
-## Job 15.5: Claude's plugins
+## Job 15.5: Find a skill
+
+**Needs:** 15.4. **Files:** `electron/skills/search.ts`, `core/skills-search.ts` and tests, `src/screens/Skills/find/*.tsx`, `e2e/find-skill.spec.ts`
+
+adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skills presented then dig down to review and install". The pictures in the project's files show it. adam hasn't answered on them yet.
+
+**Build**
+- SKILLS gets FIND NEW beside INSTALLED. The person finishes the line "Operator, I need a skill to …".
+- `searchSkills(words: string): Promise<{ name: string; source: string; installs: number; page: string }[]>` asks `https://skills.sh/api/search?q=<words>` from the main process, with a 10-second limit, 200 characters at most and 25 results. One request for each search, only on Return or SEARCH, never while typing. `SKILLS_API_URL` is ignored.
+- Under the line, always: "Sends these words to skills.sh, a public list of skills, when you press Return. Nothing about your projects or sessions."
+- The answer is checked with a schema, and a result whose source or name doesn't pass the rules of 15.1 is dropped. There is no description before staging, and the screen doesn't pretend otherwise. Installs are skills.sh's own count and not a sign of safety.
+- Rain falls while it searches, and the results settle out of it. It uses `onFrame`, only while `useLook().moving` is true. It never holds up a result by more than a second. Otherwise results simply appear. Screen readers hear "Searching", then the number found.
+- A result opens review: 15.2 stages it with `--skill <name>`, then the steps of 15.4 follow.
+- FIND A SKILL FOR THIS PROJECT, in a project, chooses that project in "where".
+- Nothing searched for is kept.
+
+**Tests**
+- With a local server: results, none, an answer in another form, HTTP 429, and no answer. Each has its own words, and INSTALL SKILL with an address still works.
+- Typing sends nothing. Return sends exactly one request, with only the words in it.
+- A name or source with markup, or one that starts with `-`, is never shown as markup or run.
+- With Reduce Motion and in accessible mode nothing falls, and the accessibility scan passes.
+
+**Done when:** searching, reviewing and installing works with the keyboard alone.
+
+## Job 15.6: Claude's plugins
 
 **Needs:** 15.4. **Files:** `core/contract/{runtime,package}.ts`, `core/contract/testkit.ts`, `plugins/claude/{operator.plugin.json,lib/packages.ts}` and tests, `core/package-review.ts`, `electron/skills/packages.ts`, `src/screens/Skills/`
 
@@ -145,6 +171,6 @@ Searching skills.sh or browsing marketplaces. Restoring a whole project from its
 
 **Done when:** a plugin installed this way appears in `/plugin` in Claude Code.
 
-## Task 15.6: Try it on a Mac (person)
+## Task 15.7: Try it on a Mac (person)
 
-With the app opened from the Dock: install a public skill you want in a test project, for one agent, and look at its ratings. Use it, and watch its stream in the rain. Check for updates, then remove it. Do the same with one Claude plugin.
+With the app opened from the Dock: search for something, and install a public skill you want in a test project, for one agent, and look at its ratings. Use it, and watch its stream in the rain. Check for updates, then remove it. Do the same with one Claude plugin.
