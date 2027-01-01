@@ -136,10 +136,10 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 async function scan(page: Page): Promise<string[]> {
   await page.evaluate(axe.source)
   return page.evaluate(async (tags) => {
-    const { violations } = await (window as unknown as { axe: typeof import('axe-core') }).axe.run(document, { runOnly: tags, resultTypes: ['violations'] })
+    const { violations } = await (window as unknown as { axe: typeof import('axe-core') }).axe.run(document, { runOnly: tags, resultTypes: ['violations'], elementRef: true })
     return violations.flatMap(({ id, nodes }) => nodes
       // The letter of its agent is drawn on a session in Monitors. The button's name has the agent in full instead.
-      .filter(({ target }) => !(id === 'label-content-name-mismatch' && String(target.at(-1)).includes('[data-stream="main"]')))
+      .filter(({ element }) => !(id === 'label-content-name-mismatch' && element?.matches('[data-stream="main"]')))
       .map(({ target, any }) => `${id}: ${target.join(' ')}: ${any[0]?.message ?? ''}`))
   }, WCAG)
 }
