@@ -197,7 +197,7 @@ agents: {
 
 - **It has no skills.** Check its documentation, then give the agent `"noSkills": true` in the manifest.
 - **You can't find out where they are.** Leave both out. Operator then says that it doesn't know.
-- **Only one of its clients loads them.** Name its platform in `platforms`.
+- **Only one of its clients loads them.** Leave them out, and say so in that platform's `limits`.
 - **Some are out of reach**, such as those in an account on the web. List what can be found, and say the rest in the `limits` of that platform.
 
 Each folder it reads goes in `access`. `describeAgentContract` in the test kit has the rules, and the template shows its use. The tests must not see the skills on your own computer either.

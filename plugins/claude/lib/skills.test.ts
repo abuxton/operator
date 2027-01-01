@@ -17,7 +17,7 @@ function put(file: string, text: string | object = '') {
 const skill = (folder: string) => put(`${folder}/SKILL.md`, `---\nname: ${path.basename(folder)}\ndescription: Does it.\n---\n`)
 const list = async (...projects: string[]) =>
   (await claudeSkills({ dir: at('home'), managedDir: at('managed') }).listSkills(projects.map((name) => at(name))))
-    .map(({ name, scope, pluginName, projectDir }) => [scope, name, pluginName, projectDir && path.relative(base, projectDir)].filter((part) => part !== undefined).join(' '))
+    .map(({ name, scope, pluginName, projectDir }) => [scope, name, pluginName, projectDir && path.relative(base, projectDir).replaceAll(path.sep, '/')].filter((part) => part !== undefined).join(' '))
 
 it('finds the person\'s own, their account\'s and their organisation\'s', async () => {
   skill('home/skills/own')

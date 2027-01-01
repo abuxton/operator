@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parseManifest, parseRecords, type PluginManifest, type SessionRecord } from '../../core/contract'
-import { describePlatformContract } from '../../core/contract/testkit'
+import { describeAgentContract, describePlatformContract } from '../../core/contract/testkit'
 import copilot from '.'
 import { createCli } from './cli'
 import { forEachLine } from './lib/files'
@@ -56,6 +56,23 @@ describePlatformContract('copilot', async () => {
     module: copilot,
     ctx: { dataDir, settings: () => ({ dataDir: dir }), log: () => {}, unreadable: () => {} },
     expectedIds: ALL,
+  }
+})
+
+describeAgentContract('copilot', async () => {
+  setUp()
+  const put = (folder: string) => {
+    fs.mkdirSync(path.join(root, folder), { recursive: true })
+    fs.writeFileSync(path.join(root, folder, 'SKILL.md'), `---\nname: ${path.basename(folder)}\ndescription: Does it.\n---\nSteps.\n`)
+  }
+  for (const folder of ['copilot/skills/own', 'agents/skills/shared', 'repo/.github/skills/local', 'more/extra']) put(folder)
+  fs.mkdirSync(path.join(root, 'repo/.git'))
+  vi.stubEnv('OPERATOR_AGENTS_DIR', path.join(root, 'agents'))
+  vi.stubEnv('COPILOT_SKILLS_DIRS', path.join(root, 'more'))
+  return {
+    module: copilot, agentId: 'copilot', dir: root, projectDirs: [path.join(root, 'repo')],
+    ctx: { dataDir, settings: () => ({ dataDir: dir }), log: () => {}, unreadable: () => {} },
+    expectedSkills: ['own', 'shared', 'local', 'extra'],
   }
 })
 

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { firstProblem, platformId } from './manifest'
+import { firstProblem } from './manifest'
 
 const fileName = z.string().min(1).max(1000)
 
@@ -17,7 +17,6 @@ export const skillDef = z.object({
   scope: z.enum(['user', 'synced', 'project', 'plugin', 'managed']).describe('Where it comes from: the person\'s own, their account with the agent, a project, a plugin of the agent, or their organisation.'),
   projectDir: z.string().optional().describe('The full path of the project, if it only works in one.'),
   pluginName: z.string().max(200).optional().describe('The agent\'s plugin that brought it, for the scope `plugin`.'),
-  platforms: z.array(platformId).min(1).optional().describe('The ids of the platforms that load it, if only some of the agent\'s do.'),
   folder: z.string().describe('The full path of its folder, as the agent finds it. Only shown to the person.'),
   files: z.array(skillFile).max(200).describe('Its files, at most 200.'),
   estimatedTokens: z.number().int().nonnegative().describe('About how many tokens its `SKILL.md` takes.'),

@@ -1,14 +1,14 @@
 # 17: Easter eggs
 
-**Needs:** 05. **Spec:** section 5.8.
+**Needs:** 05 and 15.8. **Spec:** section 5.8.
 
 ## Outcome
 
-Three surprises for people who know the film: a phrase that rains equipment, a pair of fuses that change how much you see, and a white rabbit worth following.
+Two more surprises for people who know the film, beside the phrase that rains equipment (15.8): a pair of fuses that change how much you see, and a white rabbit worth following.
 
 ## Approach
 
-Each one is a nod, not a copy. The repo is public and the film is copyrighted, so the drawings, movement and words are ours, and no egg restages a scene. Two of them also do something useful, so they stay fun after the first time. They use the rain engine and the ASCII kit as they are.
+Each one is a nod, not a copy. The repo is public and the film is copyrighted, so the drawings, movement and words are ours, and no egg restages a scene. Both also do something useful, so they stay fun after the first time. They use the rain engine and the ASCII kit as they are.
 
 ## Out of scope
 
@@ -16,24 +16,7 @@ Shots, characters, dialogue, music or sound from the film. Saying the phrase alo
 
 ## Job 17.1: The phrase and the kit drop
 
-**Files:** `core/eggs.ts` and test, `src/eggs/{useTypedPhrase.ts,KitDrop.tsx}` and tests, `src/ascii/art/kit-*.txt`
-
-**Build**
-- `matchesKitPhrase(text: string): boolean`. Lower-case it, treat punctuation as spaces, and split into words. It matches when the words include `need` and at least two `guns`, so typos elsewhere don't matter.
-- `useTypedPhrase` keeps the last 80 characters typed anywhere in the window, in memory only, and forgets them after 5 seconds without a key. It listens in the session search box too, but not in any other text field.
-- Outside a text field, single letters are keys once ticket 24 is in, and the phrase has several of them. Decide how the two live together before building this. The simplest is that the phrase counts only in the search box.
-- The kit drop, about 6 seconds: the streams on screen let go of their characters, which land as ASCII equipment and pile up from the bottom edge until the window is full. Then the pile breaks up into rain and the screen returns as it was.
-- The equipment is our own joke about what agents carry: foam-dart blasters, water pistols, spanners, cable reels, rubber ducks, floppy disks. At least 8 pieces, each at most 24×8.
-- Escape, a click or any key ends it at once. With reduced motion, one still picture of the full pile shows for 3 seconds.
-- Agents carry on being read throughout. If a screen fails or the window is hidden, the drop ends.
-
-**Tests**
-- `matchesKitPhrase` is true for `operator i need, guns lost of guns` and `Operator, I need guns. Lots of guns!`, and false for `guns`, `i need guns`, `gunshot guns need` and an empty string.
-- Typing the phrase with a 6-second pause in the middle does nothing.
-- Typing it in a session's note does nothing.
-- After the drop, the same screen, scroll position and focus are back.
-
-**Done when:** tests pass, and nothing on the drop looks taken from the film.
+Moved to ticket 15, job 15.8: adam wants it in the skills search (2027-01-01).
 
 ## Job 17.2: Two fuses
 
@@ -71,17 +54,17 @@ Job 5.8 builds the rabbit itself: one white character, for a session that is wai
 - It is a real button named "Follow the rabbit to" and the session's title. Following it opens the session.
 - With reduced motion it appears beside the group without hopping.
 - In a light theme it takes the text colour, so it can still be seen.
-- One setting, "Surprises", on by default, turns off this visit and the phrase. It leaves the rabbit of 5.8 alone, because that one says something the person needs to know.
+- The setting "Surprises" from 15.8 turns off this visit too. It leaves the rabbit of 5.8 alone, because that one says something the person needs to know.
 
 **Tests**
 - With nothing worth a look, `pickRabbitSession` gives `null`.
 - An unopened session that just ended wins over one at 95% context.
 - A session it already visited isn't picked again.
 - With several screens in use, one rabbit appears, on the screen that has the session.
-- Surprises off: no visit, and the phrase does nothing. A waiting session still has its rabbit.
+- Surprises off: no visit. A waiting session still has its rabbit.
 
 **Done when:** tests pass.
 
 ## Task 17.4: Find them (person)
 
-Type the phrase, try both fuses, and leave the app open until the rabbit comes. Is each one still fun the third time? Is once every 20 minutes too often?
+Try both fuses, and leave the app open until the rabbit comes. Is each one still fun the third time? Is once every 20 minutes too often?

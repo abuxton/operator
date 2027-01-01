@@ -11,8 +11,6 @@ export interface SkillSource {
   scope: SkillDef['scope']
   projectDir?: string
   pluginName?: string
-  /** The agent's platforms that look here, if not all do. */
-  platforms?: string[]
   /** Names in it that aren't skills, in lower case. */
   skip?: string[]
   /** The folder is itself a skill. */
@@ -176,7 +174,7 @@ export function skillsFrom(find: (projectDirs: string[]) => Promise<SkillSource[
       const nowKnown: typeof known = new Map()
       const nowListed: typeof listed = new Map()
       for (const source of await find(projectDirs)) {
-        const { scope, projectDir, pluginName, platforms } = source
+        const { scope, projectDir, pluginName } = source
         const realDir = await fs.realpath(source.dir).catch(() => undefined)
         // An agent's plugin can be there for some projects only.
         const place = scope === 'plugin' ? projectDir ?? '' : ''
@@ -199,7 +197,7 @@ export function skillsFrom(find: (projectDirs: string[]) => Promise<SkillSource[
             folderId: idOf(root),
             ...contents,
             name: contents.name || plain(path.basename(folder), 200) || 'skill',
-            scope, projectDir, pluginName, platforms, folder,
+            scope, projectDir, pluginName, folder,
             modifiedAt: new Date(changed).toISOString(),
             removable: scope === 'user' || scope === 'project',
           })

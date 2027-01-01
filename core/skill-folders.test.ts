@@ -66,12 +66,6 @@ describe('finding skills', () => {
     }
   })
 
-  it('says which of the agent\'s platforms load it, if not all do', async () => {
-    await put('skills/a/SKILL.md', skill('a'))
-    expect(await list({ platforms: ['acme/editor'] })).toMatchObject([{ platforms: ['acme/editor'] }])
-    expect(await only()).not.toHaveProperty('platforms')
-  })
-
   it('skips the names a source asks it to, in any case', async () => {
     await put('skills/Synced/SKILL.md', skill('x'))
     expect(await list({ skip: ['synced'] })).toEqual([])

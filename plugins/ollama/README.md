@@ -6,6 +6,7 @@ Shows the Ollama chats you have open in a terminal, and what Ollama's server on 
 
 - **Ollama in a terminal:** each open `ollama run`, with its model, its folder and when it started. Once closed, it stays as ENDED for 30 days.
 - **Ollama server:** one session for each day that it was used, with the models that were loaded and, from Ollama 0.41, the requests and tokens. It is RUNNING while it answers, IDLE while a model is loaded, and ENDED otherwise. Days stay for 30 days.
+- **Skills:** those that Ollama's agent would load, your own and your projects'. If two have one name, Ollama uses the project's, and the one in Ollama's folder before the one in `.agents`. Both show here.
 
 ## How it works
 
@@ -78,6 +79,8 @@ They are in Operator, under PLUGINS.
 - Ollama in a terminal: A chat is seen only while Operator's window is open, or its icon is in a Mac's menu bar.
 - Ollama in a terminal: Prompts and tokens don't show, because Ollama keeps no record of them for each chat.
 - Ollama in a terminal: Operator can't tell a chat that is answering from one that is waiting, so every open chat is RUNNING.
+- Ollama in a terminal: Ollama uses skills from version 0.32.2. With an older one they show here, but do nothing.
+- Ollama in a terminal: If OLLAMA\_SKILLS or XDG\_CONFIG\_HOME moves your skills, they can be missing, because an app opened from the Dock doesn't see variables from your shell.
 - Ollama server: Requests and tokens need Ollama 0.41 or later. Before that, only the models in use show.
 - Ollama server: Totals start when Operator first looks. What was used while Operator was closed counts on the day it looks again.
 - Ollama server: Ollama doesn't say which program used it, and what another agent does with an Ollama model counts there and here.
@@ -88,7 +91,12 @@ They are in Operator, under PLUGINS.
 
 - Reads: The list of your running programs
 - Reads: The folder each Ollama chat was opened in
+- Reads: `~/.ollama/skills`
+- Reads: `~/.agents/skills`
+- Reads: .ollama/skills and .agents/skills in your projects
 - Network: Ollama's server on this computer, to read and never to change: 127.0.0.1
+- Variable: `OLLAMA_SKILLS`. The folder with your own Ollama skills.
+- Variable: `XDG_CONFIG_HOME`. Your own Ollama skills are in ollama/skills there, when OLLAMA\_SKILLS is empty.
 
 <!-- /facts -->
 

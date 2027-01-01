@@ -388,7 +388,6 @@ A folder with instructions for an agent, and the files that belong to it.
 | `scope` | Yes | `user`, `synced`, `project`, `plugin` or `managed` | Where it comes from: the person's own, their account with the agent, a project, a plugin of the agent, or their organisation. |
 | `projectDir` |  | text | The full path of the project, if it only works in one. |
 | `pluginName` |  | text, at most 200 characters | The agent's plugin that brought it, for the scope `plugin`. |
-| `platforms` |  | list of text (at least 1 of them) | The ids of the platforms that load it, if only some of the agent's do. |
 | `folder` | Yes | text | The full path of its folder, as the agent finds it. Only shown to the person. |
 | `files` | Yes | list of [SkillFile](#skillfile) (at most 200 of them) | Its files, at most 200. |
 | `estimatedTokens` | Yes | whole number | About how many tokens its `SKILL.md` takes. |
