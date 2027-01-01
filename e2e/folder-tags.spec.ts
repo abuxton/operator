@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@playwright/test'
+import { shortenHome } from '../core/auto-tags'
 import { expect, resize, test } from './app'
 
 const rows = (page: Page) => page.getByRole('list', { name: 'Sessions' }).getByRole('listitem')
@@ -48,8 +50,10 @@ test('a rule made in Settings tags the sessions of its folder, and takes the tag
   await choose(app, null)
   await section.getByRole('button', { name: 'ADD A FOLDER' }).click()
   await expect(section.getByRole('button', { name: 'ADD A FOLDER' })).toBeVisible()
-  const client = path.join(root, 'client')
-  await choose(app, client)
+  const chosen = path.join(root, 'client')
+  await choose(app, chosen)
+  // Under the home folder it is written with ~, which depends on where the tests run.
+  const client = shortenHome(chosen, { platform: process.platform, home: homedir() })
   await section.getByRole('button', { name: 'ADD A FOLDER' }).click()
   await section.getByLabel(`Tags for ${client}`).press('Enter')
   await expect(section.getByRole('alert')).toContainText('type at least one tag')
