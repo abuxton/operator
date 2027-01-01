@@ -11,6 +11,7 @@ import { haveAnswered, useAgentLooks, usePlugins, type AgentLook, type Plugins }
 import { useSessions } from '../../shell/useSessions'
 import screen from '../Screen.module.css'
 import sessionStyles from '../Sessions/Sessions.module.css'
+import { Install, type InstallStart } from './install/Install'
 import { SkillPage } from './SkillPage'
 import { SkillRow } from './SkillRow'
 import styles from './Skills.module.css'
@@ -34,6 +35,9 @@ export default function SkillsScreen() {
   const [placeId, setPlace] = useState(GLOBAL)
   const [filter, setFilter] = useState<SkillFilter>(NO_SKILL_FILTER)
   const [chosen, choose] = useState<string | null>(null)
+  const [installing, setInstalling] = useState<InstallStart | null>(null)
+  const [installable, setInstallable] = useState<string[]>([])
+  useEffect(() => { window.operator.skills.installable().then(setInstallable, console.error) }, [])
   const [problem, setProblem] = useState('')
   const act = (action: Promise<unknown>) => void action.then(reload).then(() => setProblem(''), (reason) => setProblem(reasonOf(reason)))
 
@@ -77,7 +81,7 @@ export default function SkillsScreen() {
       document.getElementById(rowId(left.current.key))?.focus({ preventScroll: true })
     }
   }, [chosen])
-  useKeys(open ? { back } : {})
+  useKeys(open && !installing ? { back } : {})
 
   const targets = useMemo((): StreamTarget[] => (here.length ? here.slice(0, 40).map((skill) => ({
     id: skill.key, label: skill.name, weight: skill.review === 'reviewed' ? 0.5 : 1, speed: skill.facts !== 0 ? 0.7 : 0.4,
@@ -93,6 +97,7 @@ export default function SkillsScreen() {
     .map((agent) => ({ agent, skills: here.filter((skill) => skill.agent === agent.id) }))
     // Those with something to see first, and those that can't have any last.
     .sort((a, b) => Number(b.skills.length > 0) - Number(a.skills.length > 0) || Number(a.agent.state === 'none') - Number(b.agent.state === 'none'))
+  const canInstall = useMemo(() => new Map([...agents].filter(([id]) => installable.includes(id) && list?.agents.some((agent) => agent.id === id))), [agents, installable, list])
   const toReview = countSkills(all.filter(({ review }) => review !== 'reviewed'))
 
   return (
@@ -102,7 +107,10 @@ export default function SkillsScreen() {
       </ScreenHeader>
       {(problem || error) && <p role="alert" className={sessionStyles.problem}>ERROR: {problem || error}</p>}
       {!ready && <p className={screen.dim}>Looking for skills…</p>}
-      {ready && list && (
+      {ready && list && installing && (
+        <Install start={installing} places={places} agents={canInstall} onChanged={reload} onClose={() => { setInstalling(null); if (installing.updating) choose(installing.updating.key) }} />
+      )}
+      {ready && list && !installing && (
         <>
           <Filters filter={filter} agents={agents} skills={all} onChange={setFilter} />
           <p className={screen.spoken} aria-live="polite">{filtering && `${countSkills(matching)} of ${countSkills(all)} skills match.`}</p>
@@ -110,7 +118,8 @@ export default function SkillsScreen() {
             <PlaceList places={places} skills={matching} current={place?.id} onChoose={(id) => { setPlace(id); choose(null) }} onAdd={() => act(window.operator.skills.addProject())} />
             <div className={styles.pane}>
               {open && place ? (
-                <SkillPage key={open.key} skill={open} placeDir={place.dir} agent={agents.get(open.agent)} others={sharing(open)} used={usedIn(open)} onReviewed={reload} onBack={back} />
+                <SkillPage key={open.key} skill={open} placeDir={place.dir} agent={agents.get(open.agent)} others={sharing(open)} used={usedIn(open)} onReviewed={reload} onBack={back}
+                  onInstall={(start) => setInstalling({ ...start, placeId: place.id })} onRemoved={async () => { back(); await reload() }} />
               ) : chosen ? (
                 <section>
                   <p role="status">This skill is no longer there.</p>
@@ -121,6 +130,7 @@ export default function SkillsScreen() {
                   <header className={styles.place}>
                     <h2>{place.name}</h2>
                     <span>{place.dir ?? 'for every project on this computer'}</span>
+                    {canInstall.size > 0 && <button className={`${sessionStyles.button} ${styles.main}`} onClick={() => setInstalling({ placeId: place.id })}>INSTALL SKILLS</button>}
                     {place.added && <button className={sessionStyles.button} onClick={() => act(window.operator.skills.removeProject(place.id))}>TAKE AWAY</button>}
                   </header>
                   {!all.length && <Nowhere plugins={plugins ?? []} />}
