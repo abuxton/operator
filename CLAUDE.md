@@ -15,6 +15,7 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 | `node scripts/icon.mjs` | Draws the app's icon into `build/`, from the map in that file. |
 | `npm run lint` | ESLint, no warnings allowed, then `scripts/check-style.mjs`: no fixed colours outside `src/theme/`, and ASCII art within 80 by 16 |
 | `npm run docs:config` | Writes `docs/configuration.md` from the settings in `core/config.ts`. `lint` fails while it is out of date. |
+| `npm run docs:keys` | Writes `docs/keyboard.md` from the keys in `core/keys.ts`. `lint` fails while it is out of date. |
 | `npm run docs:agents` | Writes `docs/supported-agents.md` from the plugins' manifests and `plugins/support.json`. `lint` fails while it is out of date. |
 | `npm run docs:plugins` | Writes the facts in each `plugins/<id>/README.md` from its `operator.plugin.json`. `lint` fails while one is out of date, or if any plugin lacks either file. |
 | `npm run typecheck` | TypeScript |
@@ -70,6 +71,12 @@ What the app remembers by itself goes in `State` in `core/settings.ts`, not here
 3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true.
 
 To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in a browser. It has every rain mode and layout with its frame cost, and every ASCII piece.
+
+## Keys and help
+
+`core/keys.ts` lists every key. The window, the help panel (`src/help/`) and `docs/keyboard.md` read that list, so none of them can say something else. To add one, put it there, teach `pressOf` its press if it is a new kind, answer it with `useKeys` from `src/shell/useKeys.ts`, and run `npm run docs:keys`. Don't add a `keydown` listener for a letter: `useKeys` is what keeps keys quiet while someone types, holds Cmd, Ctrl or Alt, confirms something, or has switched single keys off. No key deletes, clears or saves anything.
+
+A new screen also gets its words in `src/help/about.ts`. The panel isn't modal, so that keys can be tried while reading them: the rain makes room for it, and below 900 px it closes when the focus goes elsewhere.
 
 ## The home screen
 

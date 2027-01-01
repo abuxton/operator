@@ -1,8 +1,8 @@
-import { DOINGS, NOT_KNOWN, NOTHING, PLACES, STATES, type Mark } from '../../../core/marks'
-import { ICONS, RABBIT } from '../../rain/icons'
-import { AgentMark, Icon } from '../../shell/AgentMark'
-import type { AgentLook } from '../../shell/usePlugins'
-import styles from './Rain.module.css'
+import { DOINGS, NOT_KNOWN, NOTHING, PLACES, STATES, type Mark } from '../../core/marks'
+import { ICONS, RABBIT } from '../rain/icons'
+import { AgentMark, Icon } from '../shell/AgentMark'
+import type { AgentLook } from '../shell/usePlugins'
+import styles from './Help.module.css'
 
 const COLUMNS: [string, Partial<Record<Mark, string>>][] = [
   ['Where it runs', { ...PLACES, unknown: NOT_KNOWN }],
@@ -11,16 +11,16 @@ const COLUMNS: [string, Partial<Record<Mark, string>>][] = [
 ]
 
 /** What the four marks at the top of every session mean. */
-export function Key({ agents }: { agents: AgentLook[] }) {
+export function Marks({ agents }: { agents: AgentLook[] }) {
   return (
-    <section id="marks" className={styles.key} aria-label="What the marks mean">
+    <div className={styles.marks}>
       <div>
-        <h2>Agent</h2>
+        <h4>Agent</h4>
         <ul>{agents.map(({ name, sigil, icon, color }) => <li key={name}><b style={{ color }} aria-hidden="true"><AgentMark sigil={sigil} icon={icon} /></b> {name}</li>)}</ul>
       </div>
       {COLUMNS.map(([title, marks]) => (
         <div key={title}>
-          <h2>{title}</h2>
+          <h4>{title}</h4>
           <ul>
             {(Object.entries(marks) as [Mark, string][]).map(([mark, words]) => (
               <li key={mark}><MarkIcon mark={mark} /> {words}{mark === 'waiting' && <small>A question or a permission</small>}{mark === 'idle' && <small>Its turn is done</small>}</li>
@@ -28,7 +28,7 @@ export function Key({ agents }: { agents: AgentLook[] }) {
           </ul>
         </div>
       ))}
-    </section>
+    </div>
   )
 }
 

@@ -2,6 +2,7 @@ import type { UpdateStatus } from '../../core/api'
 import { Banner } from '../ascii/Ascii'
 import { SCREENS, type ScreenId } from './screens'
 import styles from './Shell.module.css'
+import { MAC } from './useKeys'
 
 /** Which version this is. It leads to About, which has the rest, and says so when there is a newer one. */
 function VersionTag({ update: { version, build, latest, ran }, onOpen }: { update: UpdateStatus; onOpen(): void }) {
@@ -19,12 +20,16 @@ function VersionTag({ update: { version, build, latest, ran }, onOpen }: { updat
   )
 }
 
-export function Sidebar({ current, update, onSelect, onVersion }: {
+export function Sidebar({ current, update, onSelect, onVersion, helping, onHelp, singleKeys }: {
   current: ScreenId
   /** Null until it is known. */
   update: UpdateStatus | null
   onSelect(id: ScreenId): void
   onVersion(): void
+  helping: boolean
+  onHelp(): void
+  /** Shows the key beside each screen. */
+  singleKeys: boolean
 }) {
   return (
     <nav className={styles.sidebar} aria-label="Screens">
@@ -35,12 +40,19 @@ export function Sidebar({ current, update, onSelect, onVersion }: {
           className={styles.item}
           data-first={group === 'bottom' && SCREENS[index - 1]?.group === 'main' ? 'bottom' : undefined}
           aria-current={id === current ? 'page' : undefined}
+          aria-keyshortcuts={`${singleKeys ? `${index + 1} ` : ''}${MAC ? 'Meta' : 'Control'}+${index + 1}`}
           onClick={() => onSelect(id)}
         >
           <i aria-hidden="true">{glyph}</i>
           <span className={styles.label}>{label}</span>
+          {singleKeys && <kbd aria-hidden="true">{index + 1}</kbd>}
         </button>
       ))}
+      <button className={styles.item} aria-expanded={helping} aria-controls="help" aria-keyshortcuts={singleKeys ? '? h' : undefined} onClick={onHelp}>
+        <i aria-hidden="true">?</i>
+        <span className={styles.label}>HELP</span>
+        {singleKeys && <kbd aria-hidden="true">h</kbd>}
+      </button>
       {update && <VersionTag update={update} onOpen={onVersion} />}
     </nav>
   )
