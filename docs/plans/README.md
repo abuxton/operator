@@ -6,6 +6,13 @@ One plan per ticket. The [design spec](../specs/2026-12-31-operator-design.md) h
 
 Claude does, one ticket at a time, starting with 01 (adam, 2026-12-31). Each job ends in a pull request for adam to review. Bring in a ticket when the ones it needs are merged. Correct later plans as earlier ones teach us something.
 
+**Before starting a ticket, review it** (adam, 2027-01-01). Plans were written early, and the app has moved on since:
+
+1. Sum up in a few plain sentences what the ticket gives the person.
+2. Compare the plan with what `develop` contains and what has been decided since. Is it still wanted? Is anything already built, missing or wrong? Would the result be good?
+3. Correct the plan, and note the date of the review in its Approach.
+4. Post the summary. Start if the plan still holds. Ask first if what the person gets would change.
+
 In each plan, a `Job` is a step one agent finishes in one session, and a `Task` is a step a person does.
 
 The plans were written so [Until](https://until.dev/readme) could run them too, and still can: a plan file is an Until Ticket, its top half is the Plan, and the Jobs and Tasks keep their names.
@@ -41,7 +48,7 @@ Voice control ("hey operator", spec section 5.6) and patterns in the rain that g
 
 The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's model through apfel, and leaves out Claude cloud (adam, 2026-12-31).
 
-02 and 03 can run side by side. So can 05, 06, 07 and 20. 18 follows 20. 19 uses a part made in 18. 22 comes as soon as 05 is merged, because later tickets add settings. 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
+02 and 03 can run side by side. So can 05, 06, 07 and 20. 18 follows 20. 18 and 19 are on hold until we know how Ollama and apfel are used. 09 comes next, and 8.1 and 8.2 can run beside it. 8.3 to 8.5 come after 09, because both change Settings. 22 comes as soon as 05 is merged, because later tickets add settings. 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
 
 ## Branches
 

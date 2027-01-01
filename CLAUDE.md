@@ -34,6 +34,7 @@ Imports go one way: everything may import `core`, `core` imports none of the oth
 
 ## Rules for every job
 
+- Before starting a ticket, review its plan against what is built now, as [docs/plans/README.md](docs/plans/README.md) describes, and post the summary.
 - Branches follow gitflow. `develop` is where work lands and `main` holds releases. Branch from `develop` as `feature/<ticket>-<what-it-does>`, e.g. `feature/02-plugin-host`, or `bugfix/<what-it-fixes>`. `release/<version>` goes from `develop` to `main`. `hotfix/<what-it-fixes>` starts from `main` and goes back into both.
 - One pull request into `develop` per piece of work, with the job number at the start of the title or commit, e.g. `2.3: restart crashed plugins`.
 - Write the listed tests first and see them fail.
