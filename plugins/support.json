@@ -3,7 +3,7 @@
     "id": "ollama/desktop",
     "name": "Ollama app",
     "status": "planned",
-    "why": "Its chats will show without token counts, because the app doesn't record any.",
+    "why": "It comes after the first version. Its chats will show without token counts, because the app doesn't record any.",
     "looksFor": ["~/Library/Application Support/Ollama", "~/AppData/Local/Ollama"]
   },
   {
@@ -17,7 +17,7 @@
     "id": "apfel/server",
     "name": "apfel server (Apple's on-device model)",
     "status": "planned",
-    "why": "Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither.",
+    "why": "It comes after the first version. Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither.",
     "looksFor": ["/opt/homebrew/bin/apfel"]
   },
   {
