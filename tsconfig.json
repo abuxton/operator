@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["core", "electron", "plugin-host", "plugins", "src", "e2e", "*.config.ts"]
+  "include": ["core", "electron", "plugin-host", "plugins", "examples", "src", "e2e", "*.config.ts"]
 }
