@@ -27,7 +27,7 @@ Notifications. A window that drops down from the icon: Apple [advises a menu](ht
 - A menu item does the same as its control in the window, and both show a change at once, whichever was used.
 - With no window open, an item opens one first.
 - A single letter such as `r` isn't set as a menu's shortcut, because a menu would take it while someone types.
-- Reload and the developer tools show only while the app isn't packaged.
+- Refresh takes Cmd+R. Reload moves to Shift+Cmd+R, and it and the developer tools show only while the app isn't packaged.
 
 **Tests**
 - Every screen and every rain control is in the menus, and every shortcut shown is in `core/keys.ts`.
@@ -38,15 +38,15 @@ Notifications. A window that drops down from the icon: Apple [advises a menu](ht
 
 ## Job 26.2: The icon in the menu bar
 
-**Files:** `electron/tray.ts` and test, `core/config.ts`, `src/screens/Settings/`, `build/`
+**Files:** `electron/tray.ts` and test, `electron/tray-icon.ts`, `core/config.ts`, `src/screens/Settings/`
 
 **Build**
-- Our own drawing, as a [template image](https://www.electronjs.org/docs/latest/api/tray) in both sizes, so macOS colours it for a light, dark or see-through bar.
+- Our own drawing, kept as a map of pixels in `electron/tray-icon.ts`, as a [template image](https://www.electronjs.org/docs/latest/api/tray) in both sizes, so macOS colours it for a light, dark or see-through bar.
 - It is quiet rain normally, and the rabbit's upside-down R when a session waits for the person, with a number when more than one waits **[adam]**. It tells by shape, not by colour alone, and never moves.
 - Its menu says how many sessions run and how many wait, then has the ones that wait, Open Operator, Settings… and Quit.
 - No session names by default, because others may see the screen. A setting shows them.
 - A setting switches the icon on and off. Apple asks that people decide about this.
-- It is on by default. Closing the window leaves Operator running on a Mac, as it does today, but reading sessions stops then. With the icon on, they are read every 30 seconds, so the R still appears. SETTINGS says that Operator keeps running.
+- It is on by default **[call]**, and adam was told. Closing the window leaves Operator running on a Mac, as it does today, but reading sessions stops then. With the icon on, they are read every 30 seconds, so the R still appears. SETTINGS says that Operator keeps running.
 - Items are the system's own, with words. What can be on or off is a checkbox or a radio item, so that VoiceOver reads its state.
 - The icon has words for VoiceOver, which say the same as its shape.
 
@@ -61,3 +61,6 @@ Notifications. A window that drops down from the icon: Apple [advises a menu](ht
 ## Task 26.3: Try both on a Mac (person)
 
 Use the menus for a day. Is the icon easy to see in a light and a dark bar, and next to a notch? Did it ever say that someone waits when nobody did?
+
+- With VoiceOver on, go to the icon. Does it say how many sessions wait, and can you use its menu?
+- Close the window and leave it closed for a while. Does a session that then starts to wait show within a minute? macOS may slow an app that has no window.
