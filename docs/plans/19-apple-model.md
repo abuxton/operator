@@ -39,7 +39,7 @@ Asked for by adam, and done with a short invented chat on a Mac with macOS 27.3.
 
 ## Job 19.4: `apple/fm`
 
-**Needs:** 18.2, 19.0. **Files:** `plugins/apple/{operator.plugin.json,index.ts,fm.ts}` and test, `plugins/apple/fixtures/`, `plugins/support.json`, `docs/supported-agents.md`, `e2e/app.ts`
+**Needs:** 18.2, 19.0, 23.1, 23.4. **Files:** `plugins/apple/{operator.plugin.json,README.md,index.ts,fm.ts}` and test, `plugins/apple/fixtures/`, `plugins/support.json`, `docs/supported-agents.md`, `e2e/app.ts`
 
 **Build**
 - Agent `apple`, named "Apple's model", sigil `A`. Platform `apple/fm`, surface `cli`, macOS only. Reads `~/.fm/sessions`, writes nothing, no network. One agent holds `fm` and apfel, as Claude's holds its CLI and desktop app.
@@ -53,7 +53,7 @@ Asked for by adam, and done with a short invented chat on a Mac with macOS 27.3.
 - The model can be Apple's larger one in its private cloud, or any other provider the person added to `fm`. Show the name the file gives, and don't call a chat "on-device" unless the name is `system`.
 - A file it doesn't know is counted with `ctx.unreadable`. If it knows none of them, the platform is `unreadable`.
 - **Settings**, in PLUGINS: `dataDir`, of type `folder`, `~/.fm` by default.
-- **Steps outside Operator**, shown as 20.4 describes, for someone without any chats:
+- **Requirements and changes**, as `requires` in the manifest (23.1):
 
 | Step | Shown to the person | Undo |
 |---|---|---|
@@ -109,7 +109,7 @@ Only if someone runs apfel as a server, for other programs to use.
 - `running` while `/health` reports an active request. `idle` while the server answers and the newest request is under 30 minutes old. Otherwise `ended`.
 - Ollama's server uses the same port, 11434. Treat an answer as apfel's only if `/health` names its model, `apple-foundationmodel`. If something else answers, the reason is "Another server is using port 11434. If apfel runs on a different port, set it here."
 - A server that asks for a token gives `unknown`, not an error. Operator never asks for the token.
-- No log, but the server answers: `needs-setup`, "Start apfel with `brew services start apfel` so that it keeps a log." It is shown as a step outside Operator (20.4), with `brew services stop apfel` to undo it.
+- No log, but the server answers: `needs-setup`, "Start apfel with `brew services start apfel` so that it keeps a log." It goes in `requires` (23.1), with `brew services stop apfel` to undo it.
 
 **Tests**
 - The contract test kit passes.
