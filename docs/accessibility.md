@@ -53,6 +53,8 @@ None of your settings change. They are back when it is off.
 
 **Keys (2.1.4).** Single keys can be switched off under SETTINGS, Keyboard. See [the keys](keyboard.md).
 
+**Finding skills.** The fixed words in the search line are the field's name. A screen reader is told that a search runs, and then how many were found. With less motion, or in accessible mode, no rain falls over the results.
+
 **Installing skills.** Each step takes the focus to its heading and works with the keyboard. What is installed already or has a taken name says so in words. How many skills are chosen is told as it changes.
 
 **A skill's files.** They show as plain source. Long lines wrap, and a character that wouldn't show is spelt out as its code point, which a screen reader reads too. Each line that is worth reading has a button that takes the focus there.

@@ -7,6 +7,7 @@ import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
 import type { SkillDetail, SkillList } from './skills'
 import type { Changed, InstallPlan, Origin, UpdateCheck } from './installing'
+import type { FoundSkill } from './skills-search'
 import type { Staged } from './staging'
 import type { FoundProgram } from './tools'
 
@@ -147,6 +148,8 @@ interface Calls {
   skills: {
     /** Looks for `npx`, which installs skills. */
     program(): Promise<FoundProgram>
+    /** Asks skills.sh for skills, with these words and nothing else. */
+    search(words: string): Promise<FoundSkill[]>
     /** The agents that skills can be installed for. */
     installable(): Promise<string[]>
     /** Fetches a collection into a folder where no agent looks. `id` is a name of the window's own for it. */
@@ -255,6 +258,7 @@ const CHANNELS: Record<Channel, true> = {
   'history.get': true,
   'history.clear': true,
   'skills.program': true,
+  'skills.search': true,
   'skills.installable': true,
   'skills.open': true,
   'skills.openDetail': true,
