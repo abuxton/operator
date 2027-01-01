@@ -119,8 +119,11 @@ for (const config of [{ scale: 2 }, { scale: 2, accessible: 'on' }]) {
     // 640 points across at twice the size leaves 320 CSS pixels, which is what WCAG 1.4.10 asks for.
     await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(640, 750))
     await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(320)
+    // Windows draws the characters of a bar with a font in which they are this much wider.
+    await page.addStyleTag({ content: '[data-scroll] i { letter-spacing: 0.37em }' })
     for (const screen of SCREENS) {
       await goTo(page, screen)
+      await expect(page.getByText(/^(Counting tokens|Counting days|Looking for sessions)…$/)).toHaveCount(0)
       await expect.poll(() => page.locator('[data-scroll]').evaluate((element) => element.scrollWidth - element.clientWidth), screen).toBeLessThanOrEqual(0)
     }
   })

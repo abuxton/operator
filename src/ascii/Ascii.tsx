@@ -6,7 +6,7 @@ import errorArt from './art/error.txt?raw'
 import loadingArt from './art/loading.txt?raw'
 import staleArt from './art/stale.txt?raw'
 import { renderSolid, type SolidName } from './solids'
-import { banner } from './text'
+import { banner, bar } from './text'
 
 const ART = { error: errorArt, loading: loadingArt, stale: staleArt }
 
@@ -21,6 +21,10 @@ export function Ascii({ art, label }: { art: keyof typeof ART; label: string }) 
 
 /** Text in block letters. It is only decoration, so the element around it needs the word as its label. */
 export const Banner = ({ text }: { text: string }) => <pre className={styles.banner} aria-hidden="true">{banner(text)}</pre>
+
+/** A bar in characters. Each has a cell of its own, because the font that a system draws them with can be far wider than ours. Decoration only. */
+export const Meter = ({ value, width }: { value: number; width: number }) =>
+  <span className={styles.meter} aria-hidden="true">{[...bar(value, width)].map((cell, index) => <span key={index}>{cell}</span>)}</span>
 
 const TURN_MS = 80
 

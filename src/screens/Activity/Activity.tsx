@@ -2,8 +2,8 @@ import { useContext, useMemo, useState } from 'react'
 import { folderName, formatDate, formatDay, formatSessions } from '../../../core/format'
 import type { Session } from '../../../core/merge'
 import { activityGrid, addDays, byHour, byWeekday, inRange, localDay } from '../../../core/stats'
-import { ScreenHeader } from '../../ascii/Ascii'
-import { bar, column } from '../../ascii/text'
+import { Meter, ScreenHeader } from '../../ascii/Ascii'
+import { column } from '../../ascii/text'
 import type { StreamTarget } from '../../rain/engine'
 import { goToSection, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { NavigationContext } from '../../shell/navigation-context'
@@ -121,7 +121,7 @@ export default function Activity() {
                 {weekdays.map((count, weekday) => (
                   <div key={weekday}>
                     <dt>{WEEKDAYS[weekday]}</dt>
-                    <dd><i aria-hidden="true">{bar(count / Math.max(1, ...weekdays), 16)}</i></dd>
+                    <dd><i><Meter value={count / Math.max(1, ...weekdays)} width={16} /></i></dd>
                     <dd>{count}</dd>
                   </div>
                 ))}
