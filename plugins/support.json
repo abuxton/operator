@@ -1,13 +1,5 @@
 [
   {
-    "id": "claude/desktop",
-    "name": "Claude desktop",
-    "status": "planned",
-    "why": "Its project names and chat labels are being added.",
-    "instead": "Coding sessions started in the desktop app already show, with those of Claude Code.",
-    "looksFor": ["~/Library/Application Support/Claude"]
-  },
-  {
     "id": "ollama/desktop",
     "name": "Ollama app",
     "status": "planned",

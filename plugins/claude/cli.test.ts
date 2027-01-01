@@ -47,6 +47,8 @@ describePlatformContract('claude', async () => {
   add(4, 'metadata-only.jsonl')
   add(5, 'skills.jsonl')
   const settings = { dataDir: dir }
+  // Never this computer's own desktop app.
+  vi.stubEnv('OPERATOR_CLAUDE_DESKTOP_DIR', path.join(dir, 'no-app'))
   const parsed = parseManifest(JSON.parse(fs.readFileSync(new URL('operator.plugin.json', import.meta.url), 'utf8')))
   return {
     manifest: (parsed as { manifest: PluginManifest }).manifest,

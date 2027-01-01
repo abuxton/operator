@@ -9,13 +9,13 @@ PLUGINS, in the app, shows the same list, and says which of these are on your co
 | Agent | Status | What to know |
 |---|---|---|
 | Claude Code | WORKS |  |
+| Claude desktop | LIMITED | macOS only. It names and marks sessions that Claude Code lists, so it needs Claude Code switched on. |
 | Copilot CLI | WORKS |  |
 
 ## No plugin yet
 
 | Agent | Status | Why | What to do instead |
 |---|---|---|---|
-| Claude desktop | PLANNED | Its project names and chat labels are being added. | Coding sessions started in the desktop app already show, with those of Claude Code. |
 | Ollama app | PLANNED | Its chats will show without token counts, because the app doesn't record any. |  |
 | Ollama in a terminal | PLANNED | A chat with ollama run will show only while it runs, because Ollama keeps no record of these chats. |  |
 | apfel server (Apple's on-device model) | PLANNED | Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither. |  |
