@@ -86,6 +86,9 @@ jobs:
       - name: Build the installers
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npx electron-builder --publish never
+        env:
+          # electron-builder doesn't sign in pull requests, to protect certificates. Ours has none to protect.
+          CSC_FOR_PULL_REQUEST: true
 
       - name: Check the packaged app
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
