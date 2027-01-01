@@ -7,7 +7,7 @@ The tables are written from the schemas in `core/contract/`, which also check ev
 - [The two files](#the-two-files)
 - [`operator.plugin.json`](#manifest): [Agent](#agent), [Platform](#platform), [Setting](#setting), [Requirement](#requirement)
 - [The code](#the-code): [what it gets](#what-activate-gets), [what it gives back](#what-activate-gives-back), [the methods of a platform](#the-methods-of-a-platform), [the methods of an agent](#the-methods-of-an-agent), [problems](#problems)
-- [The data](#the-data): [SessionRecord](#sessionrecord), [Thread](#thread), [Usage](#usage), [DayOfTokens](#dayoftokens), [RoughDayOfTokens](#roughdayoftokens), [SessionAnnotation](#sessionannotation), [SessionDetail](#sessiondetail), [Skill](#skill), [SkillFile](#skillfile)
+- [The data](#the-data): [SessionRecord](#sessionrecord), [Thread](#thread), [Usage](#usage), [DayOfTokens](#dayoftokens), [RoughDayOfTokens](#roughdayoftokens), [SessionAnnotation](#sessionannotation), [SessionDetail](#sessiondetail), [Skill](#skill), [SkillFile](#skillfile), [PackageRequest](#packagerequest), [PackageStep](#packagestep), [PackageOffer](#packageoffer), [PackageContents](#packagecontents), [PackageRun](#packagerun), [PackagePart](#packagepart), [InstalledPackage](#installedpackage)
 
 ## The two files
 
@@ -451,6 +451,8 @@ One file of a skill.
 
 ### PackageRequest
 
+What `packageCommand` is asked for. Operator fills it in.
+
 <!-- fields: PackageRequest -->
 <!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
 
@@ -467,6 +469,8 @@ One file of a skill.
 
 ### PackageStep
 
+One command, which Operator shows and then runs.
+
 <!-- fields: PackageStep -->
 <!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
 
@@ -481,6 +485,8 @@ One file of a skill.
 
 ### PackageOffer
 
+One package that a source has.
+
 <!-- fields: PackageOffer -->
 <!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
 
@@ -493,6 +499,8 @@ One file of a skill.
 <!-- /fields -->
 
 ### PackageContents
+
+A staged package, whole, so that it can be read before it is installed.
 
 <!-- fields: PackageContents -->
 <!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
@@ -519,6 +527,8 @@ One file of a skill.
 
 ### PackageRun
 
+One thing in a package that can run.
+
 <!-- fields: PackageRun -->
 <!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
 
@@ -533,6 +543,8 @@ One file of a skill.
 
 ### PackagePart
 
+A skill, a command or an agent in a package.
+
 <!-- fields: PackagePart -->
 <!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
 
@@ -545,6 +557,8 @@ One file of a skill.
 <!-- /fields -->
 
 ### InstalledPackage
+
+One that is installed.
 
 <!-- fields: InstalledPackage -->
 <!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->

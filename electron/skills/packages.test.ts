@@ -46,7 +46,7 @@ const make = (over: Partial<Parameters<typeof createPackages>[0]> = {}) => {
     skills: { known: () => ({ dirs: ['/work/shop'], places: [{ id: 'shop', dir: '/work/shop' }] }), dirOf: (id) => (id === 'shop' ? '/work/shop' : undefined) },
     settings: () => ({ where: '/opt/acme' }),
     store: {
-      stateOf: ({ folderId, hash }) => (hash && [...reviewed.values()].includes(hash) ? 'reviewed' : reviewed.has(folderId) ? 'changed' : 'never'),
+      stateOf: ({ folderId, hash }) => (hash && reviewed.get(folderId) === hash ? 'reviewed' : reviewed.has(folderId) ? 'changed' : 'never'),
       markReviewed: async ({ folderId, hash }) => { reviewed.set(folderId, hash) },
     },
     find: async (_, options) => { ran.push(`find ${options?.set} ${options?.least}`); return { path: '/opt/acme', version: '2.0.0' } },
@@ -211,4 +211,16 @@ describe('updating and removing', () => {
     does.remove = () => undefined
     await expect(packages.change({ do: 'remove', key, deleteData: true })).rejects.toThrow('still there')
   })
+})
+
+it('knows one as reviewed that was read at its source, even if something else installed it', async () => {
+  const packages = await open()
+  installed = [there({ hash: REVIEWED })]
+  const review = async () => (await packages.list()).map((each) => each.review)
+  reviewed.clear()
+  expect(await review()).toEqual(['never'])
+  await packages.markReviewed('one', 'kit')
+  expect(await review()).toEqual(['reviewed'])
+  installed = [there({ hash: 'newer' })]
+  expect(await review()).toEqual(['changed'])
 })

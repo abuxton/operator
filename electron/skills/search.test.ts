@@ -12,6 +12,17 @@ it('asks once, with only the words', async () => {
   expect(fetch.mock.calls[0][1]).toMatchObject({ credentials: 'omit', redirect: 'error' })
 })
 
+it('asks at the other name of the same site when the first sends it on, and nowhere else', async () => {
+  const asked: string[] = []
+  const fetch = async (url: string) => {
+    asked.push(new URL(url).host)
+    if (asked.length === 1) throw new TypeError('redirected')
+    return new Response(JSON.stringify(found))
+  }
+  expect(await searchSkills('x', { fetch })).toHaveLength(1)
+  expect(asked).toEqual(['skills.sh', 'www.skills.sh'])
+})
+
 it('sends nothing when nothing is left to search for', async () => {
   const fetch = answer(found)
   await expect(searchSkills('  ', { fetch })).rejects.toThrow('Say what it should do')

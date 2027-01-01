@@ -14,11 +14,14 @@ import sessionStyles from '../Sessions/Sessions.module.css'
 import { FindNew, SearchBar } from './find/FindNew'
 import { useSearch } from './find/useSearch'
 import { Install, type InstallStart } from './install/Install'
+import { InstallPackage, type PackageStart } from './packages/InstallPackage'
+import { PackagePage, PackageRow } from './packages/PackagePage'
+import { usePackages } from './packages/usePackages'
 import { SkillPage } from './SkillPage'
 import { SkillRow } from './SkillRow'
 import styles from './Skills.module.css'
 import { useSkills } from './useSkills'
-import { count, REVIEW, SCOPES } from './words'
+import { count, oneOf, REVIEW, SCOPES } from './words'
 
 const NONE: Skill[] = []
 const EMPTY_TARGETS = sectionTargets({ 'skill-places': 'Places' })
@@ -31,8 +34,14 @@ export default function SkillsScreen() {
   const goTo = useContext(NavigationContext)
   const answered = plugins !== undefined && haveAnswered(plugins)
   const states = plugins?.filter(({ kind }) => kind === 'agent').map(({ id, state }) => `${id} ${state}`).join()
-  const { list, error, reload } = useSkills(`${answered} ${states}`)
-  const ready = Boolean(error) || (list !== null && answered && !list.agents.some(({ state }) => state === 'starting'))
+  const { list, error: unreadable, reload: reloadSkills } = useSkills(`${answered} ${states}`)
+  const { agents: packers, packages, error: packagesError, reload: reloadPackages } = usePackages(list)
+  const error = unreadable || packagesError
+  const reload = useCallback(async () => {
+    await reloadSkills()
+    await reloadPackages()
+  }, [reloadSkills, reloadPackages])
+  const ready = Boolean(unreadable) || (list !== null && answered && !list.agents.some(({ state }) => state === 'starting'))
 
   const [placeId, setPlace] = useState(GLOBAL)
   const [filter, setFilter] = useState<SkillFilter>(NO_SKILL_FILTER)
@@ -40,6 +49,7 @@ export default function SkillsScreen() {
   const [installing, setInstalling] = useState<InstallStart | null>(null)
   const [installable, setInstallable] = useState<string[]>([])
   useEffect(() => { window.operator.skills.installable().then(setInstallable, console.error) }, [])
+  const [packing, setPacking] = useState<PackageStart | null>(null)
   const [finding, setFinding] = useState(false)
   const search = useSearch()
   const field = useRef<HTMLInputElement>(null)
@@ -52,6 +62,11 @@ export default function SkillsScreen() {
   const place = places.find(({ id }) => id === placeId) ?? places[0]
   const here = useMemo(() => matching.filter(({ places: where }) => where.includes(place?.id)), [matching, place?.id])
   const open = all.find(({ key }) => key === chosen)
+  const openPackage = packages.find(({ key }) => key === chosen)
+  const wordOf = (agent: string) => packers.find((each) => each.agent === agent)?.word ?? 'package'
+  // They have no description and no scope of a skill, so a search for those finds none of them.
+  const packagesHere = packages.filter((each) => each.places.includes(place?.id) && !filter.scope && (!filter.review || each.review === filter.review)
+    && each.name.toLowerCase().includes(filter.text.trim().toLowerCase()))
   const filtering = filter !== NO_SKILL_FILTER
 
   // A link waits for the first whole list, and is followed once.
@@ -88,7 +103,7 @@ export default function SkillsScreen() {
       document.getElementById(rowId(left.current.key))?.focus({ preventScroll: true })
     }
   }, [chosen])
-  useKeys(open && !installing && !finding ? { back } : {})
+  useKeys((open || openPackage) && !installing && !packing && !finding ? { back } : {})
 
   const targets = useMemo((): StreamTarget[] => (here.length ? here.slice(0, 40).map((skill) => ({
     id: skill.key, label: skill.name, weight: skill.review === 'reviewed' ? 0.5 : 1, speed: skill.facts !== 0 ? 0.7 : 0.4,
@@ -101,9 +116,9 @@ export default function SkillsScreen() {
   const sharing = (skill: Skill): AgentLook[] => [...new Set(all.filter(({ agent, folderId, places: where, notLoaded }) =>
     folderId === skill.folderId && agent !== skill.agent && !notLoaded && where.some((id) => skill.places.includes(id))).map(({ agent }) => agent))].flatMap((id) => agents.get(id) ?? [])
   const inOrder = (list?.agents ?? []).filter(({ id }) => !filter.agent || id === filter.agent)
-    .map((agent) => ({ agent, skills: here.filter((skill) => skill.agent === agent.id) }))
+    .map((agent) => ({ agent, skills: here.filter((skill) => skill.agent === agent.id), packages: packagesHere.filter((each) => each.agent === agent.id) }))
     // Those with something to see first, and those that can't have any last.
-    .sort((a, b) => Number(b.skills.length > 0) - Number(a.skills.length > 0) || Number(a.agent.state === 'none') - Number(b.agent.state === 'none'))
+    .sort((a, b) => Number(b.skills.length + b.packages.length > 0) - Number(a.skills.length + a.packages.length > 0) || Number(a.agent.state === 'none') - Number(b.agent.state === 'none'))
   const canInstall = useMemo(() => new Map([...agents].filter(([id]) => installable.includes(id) && list?.agents.some((agent) => agent.id === id))), [agents, installable, list])
   const toReview = countSkills(all.filter(({ review }) => review !== 'reviewed'))
 
@@ -117,7 +132,10 @@ export default function SkillsScreen() {
       {ready && list && installing && (
         <Install start={installing} places={places} agents={canInstall} onChanged={reload} onClose={() => { setInstalling(null); if (installing.updating) choose(installing.updating.key) }} />
       )}
-      {ready && list && !installing && (
+      {ready && list && packing && (
+        <InstallPackage start={packing} look={agents.get(packing.agent)} places={places} onChanged={reload} onClose={() => setPacking(null)} />
+      )}
+      {ready && list && !installing && !packing && (
         <>
           {canInstall.size > 0 && (
             <>
@@ -140,9 +158,13 @@ export default function SkillsScreen() {
                   {open && place ? (
                     <SkillPage key={open.key} skill={open} placeDir={place.dir} agent={agents.get(open.agent)} others={sharing(open)} used={usedIn(open)} onReviewed={reload} onBack={back}
                       onInstall={(start) => setInstalling({ ...start, placeId: place.id })} onRemoved={async () => { back(); await reload() }} />
+                  ) : openPackage && place ? (
+                    <PackagePage key={openPackage.key} item={openPackage} word={wordOf(openPackage.agent)} agent={agents.get(openPackage.agent)} onBack={back} onSkill={show}
+                      skills={here.filter(({ agent, pluginName }) => agent === openPackage.agent && pluginName === openPackage.name)}
+                      onOpen={(start) => setPacking({ ...start, agent: openPackage.agent, word: wordOf(openPackage.agent), placeId: place.id })} onRemoved={async () => { back(); await reload() }} />
                   ) : chosen ? (
                     <section>
-                      <p role="status">This skill is no longer there.</p>
+                      <p role="status">It is no longer there.</p>
                       <button className={sessionStyles.button} onClick={back}>BACK</button>
                     </section>
                   ) : place && (
@@ -152,19 +174,28 @@ export default function SkillsScreen() {
                         <span>{place.dir ?? 'for every project on this computer'}</span>
                         {canInstall.size > 0 && <button className={`${sessionStyles.button} ${styles.main}`} onClick={() => setInstalling({ placeId: place.id })}>INSTALL SKILLS</button>}
                         {canInstall.size > 0 && place.dir && <button className={sessionStyles.button} onClick={() => { setFinding(true); field.current?.focus() }}>FIND A SKILL FOR THIS PROJECT</button>}
+                        {packers.map(({ agent, word }) => (
+                          <button key={agent} className={sessionStyles.button} onClick={() => setPacking({ agent, word, placeId: place.id })}>INSTALL {oneOf(`${agents.get(agent)?.name ?? agent} ${word}`).toUpperCase()}</button>
+                        ))}
                         {place.added && <button className={sessionStyles.button} onClick={() => act(window.operator.skills.removeProject(place.id))}>TAKE AWAY</button>}
                       </header>
                       {!all.length && <Nowhere plugins={plugins ?? []} />}
-                      {all.length > 0 && filtering && !here.length && (
+                      {all.length > 0 && filtering && !here.length && !packagesHere.length && (
                         <section className={sessionStyles.empty}>
                           <h3>Nothing matches here</h3>
                           <button className={sessionStyles.button} onClick={() => setFilter(NO_SKILL_FILTER)}>CLEAR FILTERS</button>
                         </section>
                       )}
-                      {inOrder.map(({ agent, skills }) => {
-                        if (filtering && !skills.length) return null
+                      {inOrder.map(({ agent, skills, packages: own }) => {
+                        if (filtering && !skills.length && !own.length) return null
                         return (
                           <AgentSkills key={agent.id} agent={agent} look={agents.get(agent.id)} place={place} plugins={plugins ?? []} any={skills.length > 0}
+                            packages={own.length > 0 && (
+                              <>
+                                <h4>{wordOf(agent.id).toUpperCase()}S</h4>
+                                <ul>{own.map((item) => <PackageRow key={item.key} id={rowId(item.key)} item={item} onOpen={() => show(item.key)} />)}</ul>
+                              </>
+                            )}
                             everywhere={countSkills(all.filter((skill) => skill.agent === agent.id && skill.places.includes(GLOBAL)))}>
                             {skills.map((skill) => (
                               <SkillRow key={skill.key} id={rowId(skill.key)} skill={skill} placeDir={place.dir} others={sharing(skill)} used={usedIn(skill)} onOpen={() => show(skill.key)} />
@@ -211,8 +242,8 @@ function PlaceList({ places, skills, current, onChoose, onAdd }: {
   )
 }
 
-function AgentSkills({ agent, look, place, plugins, any, everywhere, children }: {
-  agent: SkillAgent; look?: AgentLook; place: SkillPlace; plugins: Plugins; any: boolean; everywhere: number; children: React.ReactNode
+function AgentSkills({ agent, look, place, plugins, any, everywhere, packages, children }: {
+  agent: SkillAgent; look?: AgentLook; place: SkillPlace; plugins: Plugins; any: boolean; everywhere: number; packages: React.ReactNode; children: React.ReactNode
 }) {
   const name = look?.name ?? agent.id
   const clients = plugins.filter((plugin) => plugin.kind === 'platform' && plugin.agent === agent.id && plugin.state !== 'disabled')
@@ -232,6 +263,7 @@ function AgentSkills({ agent, look, place, plugins, any, everywhere, children }:
       </h3>
       {any && <ul>{children}</ul>}
       {(line || also) && <p data-failed={agent.state === 'failed' || undefined}>{[line, also].filter(Boolean).join(' ')}</p>}
+      {packages}
     </section>
   )
 }

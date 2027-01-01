@@ -262,6 +262,8 @@ export function createPackages({ manifests, host, skills, store, settings, folde
       const ready = host.status().filter(({ kind, id, state, methods }) => kind === 'agent' && agents.has(id) && state === 'ready' && methods.includes('listPackages'))
       const found = (await Promise.all(ready.map(({ id }) => allOf(id)))).flat()
       listed = new Map(found.map((each) => [each.key, each]))
+      // One that was read before, whoever installed it.
+      for (const { key, hash } of found) if (hash && store.stateOf({ folderId: `package:${key}`, hash }) === 'never') await keepReviewed(key, hash)
       const { places } = skills.known()
       return [...listed.values()].map(({ hash, ...each }) => {
         const { projectDir } = each
