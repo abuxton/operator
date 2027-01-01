@@ -29,7 +29,9 @@ Tried on 2027-01-01 with `skills` 1.13.1 and Claude Code 2.1.358 on Linux. Check
 | `CLAUDE_CONFIG_DIR=<folder> claude plugin install …` puts a plugin and its settings in that folder only | The same for Claude's plugins |
 | A plugin installed for a project goes into `.claude/settings.json`. Its marketplace goes into the person's own settings, unless `claude plugin marketplace add --scope project` comes first | Do that first, or colleagues can't install it |
 | Claude Code keeps no lock file for a project's plugins. Official marketplaces update by themselves | Say so at review |
-
+| Inside a project, `npx` obeys that project's `.npmrc` and runs its `node_modules/.bin/skills` if there is one | Give it Operator's own folder with `--prefix`, or a project could choose what runs |
+| Skills that lie deep in a repository are found only with `--full-depth` | Pass it when staging and when installing, or the two differ |
+| The tool's own configuration can change whether project or global is the default | Always pass `-p` or `-g` |
 | `skills find` has no JSON output, and sends the words to usage tracking as well | Ask the same public search directly |
 
 Not seen: real ratings and real search results, because skills.sh can't be reached from the container. Their form is from the tool's source. 15.7 checks it.
@@ -37,6 +39,8 @@ Not seen: real ratings and real search results, because skills.sh can't be reach
 ## Out of scope
 
 Browsing plugin marketplaces. Restoring a whole project from its lock file: Operator shows what is MISSING and the command to copy. Switching skills and plugins on and off. Other agents' plugin systems. Installing Node or Claude Code for the person.
+
+Installing on Windows isn't checked. Jobs 15.1 to 15.3 come as one pull request.
 
 ## Job 15.1: Run the tool
 
@@ -46,7 +50,7 @@ Browsing plugin marketplaces. Restoring a whole project from its lock file: Oper
 - `findProgram(name: string, set?: string): Promise<{ path: string; version: string } | { problem: 'missing' | 'too-old'; found?: string }>`. It looks at the setting, then `PATH`, then the usual folders: `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.volta/bin` and the newest under `~/.nvm/versions/node`. An app opened from the Dock doesn't get a terminal's `PATH`. It never starts a login shell, because that runs the person's own files.
 - The setting `npxPath`, empty by default, with a control in SETTINGS. Node 22.20 or later is needed.
 - `runTool({ program, args, cwd, env, timeoutMs, signal })`: no shell, arguments as a list, output capped at 5 MB, 3-minute limit, stoppable. The program's own folder goes first in the child's `PATH`, since `npx` starts `node` by name. `GIT_TERMINAL_PROMPT=0`, so that Git never waits for a password.
-- `SKILLS_VERSION = '1.13.1'` in `core/skills-cli.ts`. Always `npx -y skills@1.13.1`, never the latest. Raising it is a pull request that repeats the checks above.
+- `SKILLS_VERSION = '1.13.1'` in `core/skills-cli.ts`. Always `npx -y skills@1.13.1`, never the latest, and with `--prefix` on an empty folder of Operator's own, while the working folder stays the project's. Raising it is a pull request that repeats the checks above.
 - `skillsCommand(action): { args: string[]; shown: string }` builds each command and the exact text the person sees. `add`, `check`, `update` and `remove` all get `--json --no-telemetry`.
 - Zod schemas for each command's JSON. Anything else on stdout is an error with the last lines of stderr, without terminal codes.
 - When Node is missing or too old, INSTALL SKILL says what is needed, why, `brew install node` to copy, how to undo it, and CHECK AGAIN (spec section 5.10).
@@ -54,6 +58,7 @@ Browsing plugin marketplaces. Restoring a whole project from its lock file: Oper
 **Tests**
 - With a stand-in program: success, an exit code of 1 with JSON, no JSON, too much output, the time limit, and stopping it.
 - A source of `--help`, `-g` or `; rm -rf ~` is refused before anything runs. A name must match `/^[a-z0-9][a-z0-9._-]{0,63}$/`.
+- A project with its own `.npmrc` and its own `node_modules/.bin/skills`: neither is used.
 - `PATH` of `/usr/bin:/bin` still finds `npx` in a usual folder.
 
 **Done when:** tests pass without a network.
@@ -63,7 +68,7 @@ Browsing plugin marketplaces. Restoring a whole project from its lock file: Oper
 **Needs:** 15.1. **Files:** `electron/skills/stage.ts`, `core/{skills-cli,skill-review}.ts` and tests
 
 **Build**
-- `stage(source): Promise<Staged>` runs `add <source> --skill '*' -a universal -y` in `<userData>/skill-staging/<random>/`. It reads the result with `core/skill-folders.ts` and gives each skill its files, facts and hash from ticket 14.
+- `stage(source): Promise<Staged>` runs `add <source> --skill '*' -a universal -p --full-depth -y` in `<userData>/skill-staging/<random>/`. It reads the result with `core/skill-folders.ts` and gives each skill its files, facts and hash from ticket 14.
 - The whole repository is staged once, so every skill in it can be read before anything is installed. One that can't be read is listed with the reason, and doesn't stop the others.
 - `sourceLinks(source, commit, skillPath): { repository: string; folder: string } | null` gives the web pages of the repository and of the skill's folder at the staged commit, for GitHub and GitLab. Only `https`. For a folder, another host or an unknown source there is none.
 - Sources are `owner/repo`, an `https://` Git or GitHub link, and a folder. A private repository works if the person's own Git can reach it.
@@ -85,12 +90,13 @@ Browsing plugin marketplaces. Restoring a whole project from its lock file: Oper
 **Needs:** 15.2. **Files:** `core/contract/manifest.ts`, `core/contract/testkit.ts`, `plugins/{claude,copilot,demo}/operator.plugin.json`, `electron/skills/{change,backup}.ts` and tests
 
 **Build**
-- An agent's entry in the manifest gets `skillsId`, its name in the tool: `claude-code`, `github-copilot`, and `universal` for Ollama, which the tool doesn't know but which reads `.agents/skills`. That is all a plugin adds. The guide, the reference and the template get it too. An agent without one can't be chosen, and one with `noSkills` isn't offered. Other agents that read the same folder get the skill too, so the screen names them.
-- `install`: `add <source> --skill <name> --skill <name> … -a <ids> -y`, in the project's folder, or with `-g`. Afterwards compare each skill's hash with the staged one. A skill that differs is taken out again by itself, and the others stay. The result names each skill: installed, undone or failed, and why.
+- An agent's entry in the manifest gets `skillsId`, its name in the tool: `claude-code`, `github-copilot`, and `universal` for Ollama, which the tool doesn't know but which reads `.agents/skills`. It is optional, and that is all a plugin adds. The demo has none, so demo mode can't install real skills. The guide, the reference and the template get it too. An agent without one can't be chosen, and one with `noSkills` isn't offered. Other agents that read the same folder get the skill too, so the screen names them.
+- `install`: `add <source> --skill <name> --skill <name> … -a <ids> --full-depth -y`, with `-p` in the project's folder, or with `-g`. Afterwards compare each skill's hash with the staged one. A skill that differs is taken out again by itself, and the others stay. The result names each skill: installed, undone or failed, and why.
+- What is in a target folder already is one of four, and each has its own words: the same skill, an older version of it, a skill of that name from another source, or one that another list keeps track of.
 - It refuses when a target folder exists, unless the same skill from the same source, with the same hash, is only being added for another agent: "A skill called x is already there." Nothing is changed.
 - `update`: stage the source again, show what changed since the installed version, then `update <name> -y` with `-p` or `-g`, and compare. Local edits are named first, because updating loses them.
 - `check`: `check --json`, only when the person presses CHECK FOR UPDATES. It gives UPDATE AVAILABLE, CHANGED LOCALLY and MISSING.
-- `remove`: `remove <name> -y`, for all agents that use it. A skill that isn't in a lock file goes to the system's bin instead, and for a link only the link goes. Only what is `removable`.
+- `remove`: `remove <name> -y`, with `-p` or `-g`, for all agents that use it. A skill that isn't in a lock file goes to the system's bin instead, and for a link only the link goes. Only what is `removable`.
 - Before each change, `backup` copies the affected folders and the lock file into staging. If the tool fails as a whole, is stopped, or an update differs, they are put back exactly, links included, and anything new is removed.
 - Changes run one at a time.
 
@@ -137,7 +143,7 @@ Browsing plugin marketplaces. Restoring a whole project from its lock file: Oper
 
 **Needs:** 15.4. **Files:** `electron/skills/search.ts`, `core/skills-search.ts` and tests, `src/screens/Skills/find/*.tsx`, `e2e/find-skill.spec.ts`
 
-adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skills presented then dig down to review and install". The pictures in the project's files show it. adam hasn't answered on the look yet.
+adam asked for this on 2027-01-01: "Operator I need a skil.. rain of data.. skills presented then dig down to review and install". The pictures in the project's files show it. adam said "Yeap do it" to them.
 
 **Build**
 - SKILLS gets FIND NEW beside INSTALLED. The line always starts with the fixed words "Operator, I need…" (adam, 2027-01-01), before, during and after a search. The person types after them, and can't change them. A screen reader hears them as the field's name.
