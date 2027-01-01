@@ -84,6 +84,13 @@ export function About({ status, checks, locked, onChecks, act }: Props) {
       </div>
       {status?.clone && <CloneUpdate ran={status.ran} />}
 
+      <div className={styles.field}>
+        <span>Operator is free software, under the MIT licence. It contains code and fonts from other projects.</span>
+        <div className={styles.choices}>
+          <button onClick={() => act(window.operator.app.openNotices())}>LICENCES</button>
+        </div>
+      </div>
+
       <fieldset className={styles.lock} disabled={locked}>
         <label className={styles.field}>
           Check for a new version every day

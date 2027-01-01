@@ -1,8 +1,16 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { _electron, expect, test as base, type ElectronApplication, type Page } from '@playwright/test'
 
+interface LaunchOptions {
+  boot?: boolean
+  env?: Record<string, string>
+  /** What the person's config.json says. */
+  config?: object
+  /** A packaged app, in place of the built one. */
+  executablePath?: string
+}
 interface Launched { app: ElectronApplication; page: Page; configFile: string }
 
 /** A wall that comes back at launch can be there before the main window. */
@@ -13,7 +21,7 @@ async function mainWindow(app: ElectronApplication): Promise<Page> {
 }
 
 /** `launch()` starts the built app and skips the start-up, unless asked to play it. Each test gets its own empty settings folder, kept between launches. */
-export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Record<string, string> }) => Promise<Launched> }>({
+export const test = base.extend<{ launch: (options?: LaunchOptions) => Promise<Launched> }>({
   // eslint-disable-next-line no-empty-pattern
   launch: async ({}, use) => {
     const userData = await mkdtemp(path.join(tmpdir(), 'operator-e2e-'))
@@ -23,8 +31,12 @@ export const test = base.extend<{ launch: (options?: { boot?: boolean; env?: Rec
     // Nor GitHub: nothing answers here.
     const noReleases = { OPERATOR_RELEASE_URL: 'http://127.0.0.1:9/' }
     const apps: ElectronApplication[] = []
-    await use(async ({ boot = false, env = {} } = {}) => {
-      const app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...noAgents, ...noReleases, ...env } })
+    await use(async ({ boot = false, env = {}, config, executablePath } = {}) => {
+      if (config) {
+        await mkdir(path.join(userData, 'config'), { recursive: true })
+        await writeFile(path.join(userData, 'config', 'config.json'), JSON.stringify(config))
+      }
+      const app = await _electron.launch({ executablePath, args: [...(executablePath ? [] : ['.']), `--user-data-dir=${userData}`], env: { ...process.env as Record<string, string>, ...noAgents, ...noReleases, ...env } })
       apps.push(app)
       // The computer's own mouse stays out of it: as windows of other tests come and go, it would enter and leave these.
       await app.evaluate(({ app, BrowserWindow }) => {

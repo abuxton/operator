@@ -5,6 +5,8 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  # The release runs the same checks.
+  workflow_call:
 
 permissions:
   contents: read
@@ -40,3 +42,54 @@ jobs:
 
       - name: Window tests
         run: xvfb-run --auto-servernum npm run test:e2e
+
+      - name: Package
+        run: npx electron-builder --dir --publish never
+
+      - name: Check the packaged app
+        run: xvfb-run --auto-servernum npm run test:package
+
+  desktop:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest, installers: release/*/*.dmg }
+          - { name: Windows, os: windows-latest, installers: release/*/*-Setup.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check and build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Window tests
+        run: npm run test:e2e
+
+      - name: Build the installers
+        run: npx electron-builder --publish never
+
+      - name: Check the packaged app
+        run: npm run test:package
+
+      # To try on a real computer. This is not a release, and it is gone after a week.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Operator ${{ matrix.name }}, not a release
+          path: ${{ matrix.installers }}
+          retention-days: 7
+          if-no-files-found: error
