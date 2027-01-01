@@ -31,7 +31,7 @@ test('shows what a model server does, once its port is set in PLUGINS', async ({
     await open('SESSIONS')
     await page.getByText('Ollama server').first().click()
     await expect(page.getByRole('row', { name: /Every Ollama model/ })).toContainText('2')
-    await page.screenshot({ path: testInfo.outputPath('server.png') })
+    await expect(page.getByText('no longer on disk')).toHaveCount(0)
   } finally {
     server.close()
     server.closeAllConnections()
