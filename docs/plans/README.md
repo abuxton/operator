@@ -58,7 +58,10 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 | After 09 | 8.3 and 8.4, with the rest of issue #49 |
 | After 18.2 | 19.2, for apfel chats |
 | Last | 10.9, a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it |
-| After the release | 8.5, 10.5 to 10.8, 18.1, 19.1, then skills (14 and 15) |
+| First after the release | Skills: 14, then 15 (adam, 2026-12-31) |
+| Later, in any order | 16, load sounds. 17, the three easter eggs adam approved. 8.5, 10.5 to 10.8, 18.1 and 19.1. 11, 12 and 13. The project map (issue #45) |
+
+16 and 17 aren't built. They need only the live rain, which is done, so either can move ahead of the release if adam wants it there.
 
 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
 
