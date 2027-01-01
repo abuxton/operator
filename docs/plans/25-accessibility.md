@@ -68,7 +68,7 @@ A certificate or a legal statement. Other languages. Windows and Linux assistive
 **Needs:** 25.2, 25.3. **Files:** `e2e/accessibility.spec.ts`, `core/palette.test.ts`, `CLAUDE.md`
 
 - Window tests check what the mode promises.
-- A scan of every screen with each build, in both modes, needs axe-core as a new development dependency, which doesn't ship. adam decides about that. Until then the scan is done by hand, and `docs/accessibility.md` says so.
+- The same tests scan every screen, in both modes, with axe-core. It is a development dependency that adam agreed to on 2027-01-01, and doesn't ship. A scan finds only part of what can be wrong.
 - The contrast of text and marks holds for every preset and for a sample of colours that people could choose.
 - CLAUDE.md says what a new screen has to do.
 
