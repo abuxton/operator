@@ -17,7 +17,7 @@ On Windows and Linux, `⌘` is Ctrl.
 
 ## RAIN, and the walls on other screens
 
-A wall has all of these, `?`, `h` and `Esc`, but doesn't open other screens.
+A wall has `?`, `h`, `Esc` and all of these but the controls, and doesn't open other screens.
 
 | Key | What it does |
 |---|---|
@@ -26,6 +26,8 @@ A wall has all of these, `?`, `h` and `Esc`, but doesn't open other screens.
 | `Enter` | In Downpour, show the block layout. In Monitors, open the session |
 | `r` | Jump to the next white rabbit, a session that waits for you |
 | `m` | Switch between Downpour and Monitors |
+| `↓` | From the top of this help, go to the controls |
+| `←` or `→` | In the controls, go from one to the next. Enter uses it |
 
 ## ACTIVITY
 

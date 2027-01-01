@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type Ref } from 'react'
 import { capOf, KEYS, keysFor, type KeyId, type KeyPlace } from '../../core/keys'
 import { useSettings } from '../shell/settings-context'
 import { MAC, useKeys } from '../shell/useKeys'
@@ -10,12 +10,16 @@ import { Marks } from './Marks'
 /** From this width up, the rain makes room for the panel. Below it, the panel covers what it is over. */
 const COVERS = '(max-width: 900px)'
 
+/** How far Down goes on from the controls. */
+const SCROLL = 60
+
 /** The keys, the marks and what is on the screen, beside it. Not modal, so the keys can be tried while reading them. */
-export function HelpPanel({ place, label, at, version, onClose, onGo }: {
+export function HelpPanel({ place, label, controls, version, onClose, onGo }: {
   place: KeyPlace
   /** What the screen is called. */
   label: string
-  at?: 'marks'
+  /** Gets the place where the screen puts its controls. */
+  controls?: Ref<HTMLDivElement>
   version: string
   onClose(): void
   /** Left out on a wall, which has no other screens. */
@@ -38,7 +42,6 @@ export function HelpPanel({ place, label, at, version, onClose, onGo }: {
       if (lost && before instanceof HTMLElement) before.focus({ preventScroll: true })
     }
   }, [])
-  useLayoutEffect(() => { if (at) panel.current!.querySelector(`#${at}`)?.scrollIntoView({ block: 'start' }) }, [at])
 
   // Focus must not go on under a panel that covers it.
   useEffect(() => {
@@ -51,6 +54,27 @@ export function HelpPanel({ place, label, at, version, onClose, onGo }: {
 
   useKeys({ back: onClose }, { first: true })
 
+  // Down goes from the top of the help into the controls, and on from there. The browser's own event, because the
+  // controls belong to the screen and React would send theirs there.
+  useEffect(() => {
+    const element = panel.current!
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || event.metaKey || event.ctrlKey || event.altKey) return
+      if ((event.target as Element).closest('[role="toolbar"]')) {
+        event.preventDefault()
+        element.focus({ preventScroll: true })
+        element.scrollTop = event.key === 'ArrowDown' ? SCROLL : 0
+      } else if (event.target === element && event.key === 'ArrowDown' && element.scrollTop < 1) {
+        const control = element.querySelector<HTMLElement>('[role="toolbar"] [tabindex="0"]')
+        if (!control) return
+        event.preventDefault()
+        control.focus()
+      }
+    }
+    element.addEventListener('keydown', onKeyDown)
+    return () => element.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   const { everywhere, here } = keysFor(place)
   const rains = place === 'rain' || place === 'wall'
   return (
@@ -59,6 +83,7 @@ export function HelpPanel({ place, label, at, version, onClose, onGo }: {
         <h2 id="help-title">HELP <span>{label}</span></h2>
         <button onClick={onClose}>CLOSE</button>
       </header>
+      <div ref={controls} />
       {here.length > 0 && <section><h3>Keys on this screen</h3><Keys ids={here} /></section>}
       <section>
         <h3>Keys everywhere</h3>

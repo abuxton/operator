@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { SessionLink } from '../../../core/api'
 import { formatTokens } from '../../../core/format'
-import { RAIN_LAYOUTS } from '../../../core/rain-layout'
 import { MAIN_SCREEN } from '../../../core/rain-walls'
 import { sessionLink, toGroups, workloadSummary } from '../../../core/workload'
 import { Solid } from '../../ascii/Ascii'
@@ -18,6 +17,7 @@ import { agentLooks, haveAnswered, usePlugins, type Plugins } from '../../shell/
 import { useSessions } from '../../shell/useSessions'
 import { isOn, useWalls } from '../../shell/useWalls'
 import { PluginReasons } from '../PluginReasons'
+import { Controls } from './Controls'
 import { Decoded } from './Decoded'
 import styles from './Rain.module.css'
 
@@ -88,29 +88,11 @@ export default function Rain() {
 
   return (
     <div id="rain" className={styles.rain}>
-      <header className={styles.top}>
-        <h1>RAIN</h1>
-        <p>
-          <b>{running} RUNNING</b>
-          {tokensToday !== null && <> · {formatTokens(tokensToday)} TOKENS TODAY{partly && ` (${covers.map((id) => agents.get(id)?.name ?? id).join(', ')})`}</>}
-          {openWalls.length > 0 && <> · {groups.length} ON THIS SCREEN</>}
-          {hidden > 0 && <> · <button className={styles.more} onClick={() => goTo('sessions')}>+{hidden} MORE</button></>}
-        </p>
-        <div className={styles.controls}>
-          <button className={styles.button} aria-expanded={help.open} aria-controls="help" onClick={() => help.toggle('marks')}>MARKS</button>
-          <button className={styles.button} onClick={refresh}>REFRESH</button>
-          {screens > 1 && (
-            <button className={styles.button} onClick={() => void window.operator.walls.setEnabled(spare).catch(console.error)}>
-              {spare ? 'USE ALL SCREENS' : 'USE ONE SCREEN'}
-            </button>
-          )}
-          <div className={styles.choice} role="group" aria-label="Layout">
-            {RAIN_LAYOUTS.map((each) => (
-              <button key={each} className={styles.button} aria-pressed={layout === each} onClick={() => choose(each)}>{each.toUpperCase()}</button>
-            ))}
-          </div>
-        </div>
-      </header>
+      <h1>RAIN</h1>
+      {help.controls && (
+        <Controls into={help.controls} layout={layout} screens={screens > 1 ? !spare : undefined} onLayout={choose} onRefresh={refresh}
+          onScreens={(all) => void window.operator.walls.setEnabled(all).catch(console.error)} />
+      )}
 
       {known && !all.length ? (
         <div className={styles.empty}>
@@ -127,7 +109,12 @@ export default function Rain() {
               onExpand={() => choose('monitors')} onHidden={setHidden} />
           </div>
           <Decoded group={group ?? undefined} session={session ?? undefined} agent={group ? agents.get(group.agent) : undefined} plugins={plugins}
-            picked={picked} onOpen={open} layout={layout} />
+            picked={picked} onOpen={open}>
+            <b>{running} RUNNING</b>
+            {tokensToday !== null && <> · {formatTokens(tokensToday)} TOKENS TODAY{partly && ` (${covers.map((id) => agents.get(id)?.name ?? id).join(', ')})`}</>}
+            {openWalls.length > 0 && <> · {groups.length} ON THIS SCREEN</>}
+            {hidden > 0 && <> · <button className={styles.more} onClick={() => goTo('sessions')}>+{hidden} MORE</button></>}
+          </Decoded>
         </div>
       )}
     </div>

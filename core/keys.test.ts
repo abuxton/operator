@@ -60,12 +60,12 @@ describe('pressOf', () => {
 
 describe('the list', () => {
   it('gives no key two meanings', () => {
-    const caps = Object.values(KEYS).filter(({ range }) => !range).flatMap(({ keys }) => keys.map((key) => key.toLowerCase()))
+    const caps = Object.values(KEYS).filter(({ range, inside }) => !range && !inside).flatMap(({ keys }) => keys.map((key) => key.toLowerCase()))
     expect(new Set(caps).size).toBe(caps.length)
   })
 
   it('shows each screen its own keys, and walls only those that work there', () => {
-    expect(keysFor('rain').here).toEqual(['sessions', 'columns', 'open', 'rabbit', 'layout'])
+    expect(keysFor('rain').here).toEqual(['sessions', 'columns', 'open', 'rabbit', 'layout', 'toControls', 'controls'])
     expect(keysFor('tokens').here).toEqual([])
     expect(keysFor('activity').here).toEqual(['days', 'weeks'])
     expect(keysFor('tokens').everywhere).toEqual(['help', 'back', 'screens', 'screensAlways'])

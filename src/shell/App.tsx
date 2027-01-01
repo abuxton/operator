@@ -73,11 +73,13 @@ export function App({ initialSettings, platform, version }: {
     setSection({ id: 'about' })
   }, [goTo])
 
-  const [helping, setHelping] = useState<{ at?: 'marks' } | null>(null)
+  const [helping, setHelping] = useState(false)
+  const [controls, setControls] = useState<HTMLElement | null>(null)
   const help = useMemo(() => ({
-    open: helping !== null,
-    toggle: (at?: 'marks') => setHelping((now) => (now ? null : { at })),
-  }), [helping])
+    open: helping,
+    controls,
+    toggle: () => setHelping((now) => !now),
+  }), [helping, controls])
   // A wall asked this window to open a session.
   useEffect(() => window.operator.on('link.changed', () => {
     window.operator.walls.takeLink().then((to) => { if (to) goTo('sessions', to) }, console.error)
@@ -90,7 +92,7 @@ export function App({ initialSettings, platform, version }: {
   const replay = useCallback(() => {
     setCurrent('rain')
     setLayout(null)
-    setHelping(null)
+    setHelping(false)
     setBooting(true)
   }, [])
 
@@ -143,9 +145,9 @@ export function App({ initialSettings, platform, version }: {
           </main>
           {helping && !booting && (
             <div className={styles.help}>
-              <HelpPanel place={current} label={label} at={helping.at} version={version} onClose={() => setHelping(null)}
+              <HelpPanel place={current} label={label} controls={setControls} version={version} onClose={() => setHelping(false)}
                 onGo={(to, section) => {
-                  setHelping(null)
+                  setHelping(false)
                   goTo(to)
                   if (section) setSection({ id: section })
                 }} />

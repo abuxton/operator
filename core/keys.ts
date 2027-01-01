@@ -13,6 +13,8 @@ interface Key {
   on?: KeyPlace[]
   /** It types a character, so the setting `singleKeys` can switch it off. */
   single?: boolean
+  /** It works only once the focus is in that part of the screen, which answers it itself. */
+  inside?: boolean
 }
 
 const RAINS: KeyPlace[] = ['rain', 'wall']
@@ -29,8 +31,10 @@ export const KEYS = keys({
   open: { keys: ['Enter'], on: RAINS, words: 'In Downpour, show the block layout. In Monitors, open the session' },
   rabbit: { keys: ['r'], single: true, on: RAINS, words: 'Jump to the next white rabbit, a session that waits for you' },
   layout: { keys: ['m'], single: true, on: RAINS, words: 'Switch between Downpour and Monitors' },
-  days: { keys: ['Up', 'Down'], on: ['activity'], words: 'In the calendar, go by day' },
-  weeks: { keys: ['Left', 'Right'], on: ['activity'], words: 'In the calendar, go by week' },
+  toControls: { keys: ['ArrowDown'], inside: true, on: ['rain'], words: 'From the top of this help, go to the controls' },
+  controls: { keys: ['ArrowLeft', 'ArrowRight'], inside: true, on: ['rain'], words: 'In the controls, go from one to the next. Enter uses it' },
+  days: { keys: ['ArrowUp', 'ArrowDown'], inside: true, on: ['activity'], words: 'In the calendar, go by day' },
+  weeks: { keys: ['ArrowLeft', 'ArrowRight'], inside: true, on: ['activity'], words: 'In the calendar, go by week' },
 })
 export type KeyId = keyof typeof KEYS
 
@@ -85,7 +89,7 @@ export function keysFor(place: KeyPlace): { everywhere: KeyId[]; here: KeyId[] }
 }
 
 const CAPS: Record<string, string> = {
-  Escape: 'Esc', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Left: '←', Right: '→', Up: '↑', Down: '↓',
+  Escape: 'Esc', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
 }
 
 /** What is printed on a key. */
@@ -112,7 +116,7 @@ On Windows and Linux, \`⌘\` is Ctrl.
 
 ## RAIN, and the walls on other screens
 
-A wall has all of these, \`?\`, \`h\` and \`Esc\`, but doesn't open other screens.
+A wall has \`?\`, \`h\`, \`Esc\` and all of these but the controls, and doesn't open other screens.
 
 ${table(keysFor('rain').here)}
 

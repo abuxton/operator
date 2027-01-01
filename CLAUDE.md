@@ -78,6 +78,8 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 A new screen also gets its words in `src/help/about.ts`. The panel isn't modal, so that keys can be tried while reading them: the rain makes room for it, and below 900 px it closes when the focus goes elsewhere.
 
+What a screen can be told to do goes in the help too, not in a bar that is always there: put it into `controls` from `HelpContext`, as `src/screens/Rain/Controls.tsx` does.
+
 ## The home screen
 
 `core/workload.ts` turns sessions into groups of streams, `core/rain-layout.ts` says where they go, `src/rain/live.ts` moves them and `src/rain/RainWall.tsx` puts buttons over them. It opens in Downpour and stays there; a click, the MONITORS button or the settle setting (`src/rain/useRainLayout.ts`) goes to Monitors. Each window has its own layout. A wall is the same page opened with `?wall=<id>`; `electron/walls.ts` decides which screens have one and `core/rain-walls.ts` which sessions each gets. An event goes to every window, not only the main one.
