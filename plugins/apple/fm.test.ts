@@ -51,7 +51,7 @@ const fm = (over = {}) => createFm({ dir, dataDir, resumable: true, log: () => {
 const byTitle = async (platform = fm()) => {
   const { records, problems } = parseRecords(await platform.scan())
   expect(problems).toEqual([])
-  return Object.fromEntries(records.map((record) => [record.title, record]))
+  return Object.fromEntries(records.map((record) => [record.title!, record]))
 }
 const saved = () => fs.readdirSync(dataDir).map((file) => fs.readFileSync(path.join(dataDir, file), 'utf8')).join()
 
@@ -68,14 +68,15 @@ describePlatformContract('apple', async () => {
 
 describe('chatIn', () => {
   it('knows an open chat, and the saved one it was told to resume', () => {
-    for (const command of ['fm chat', '/usr/bin/fm chat --model system', 'fm chat --continue']) expect(chatIn(command), command).toEqual({})
+    expect(chatIn('fm chat --continue --model system')).toEqual({ continues: true })
+    for (const command of ['fm chat', '/usr/bin/fm chat --model system']) expect(chatIn(command), command).toEqual({})
     for (const args of ['--resume boat', '--resume=boat', '-r boat', '--model pcc --resume boat']) {
       expect(chatIn(`fm chat ${args}`), args).toEqual({ resumed: 'boat' })
     }
   })
 
   it('takes nothing from instructions', () => {
-    for (const flag of ['-i', '--instructions', '--instructions=']) expect(chatIn(`fm chat ${flag} say --resume boat`)).toEqual({})
+    for (const flag of ['-i', '--instructions', '--instructions=']) expect(chatIn(`fm chat ${flag} say --resume boat --continue`)).toEqual({})
   })
 
   it('takes nothing else for a chat', () => {
@@ -216,6 +217,30 @@ describe('apple/fm', () => {
       expect(found.a).toMatchObject({ status: 'running' })
       expect(found.a.cwd).toBeUndefined()
       expect(Object.keys(found)).toHaveLength(3)
+    })
+
+    it('takes --continue for the chat that changed last, and gives it its folder once it has answered', async () => {
+      const platform = fm()
+      changed(BOAT, '09:30')
+      start(1, '10:00', ' --continue')
+      const before = await byTitle(platform)
+      expect(Object.keys(before)).toHaveLength(2)
+      expect(before[BOAT].status).toBe('running')
+      expect(before[BOAT].cwd).toBeUndefined()
+      expect(before['tea for two'].status).toBe('ended')
+      // What changes is what is open, if fm meant another one.
+      changed('tea for two', '10:05')
+      const after = await byTitle(platform)
+      expect(after['tea for two']).toMatchObject({ status: 'running', cwd: '/home/dev/project-1' })
+      expect(after[BOAT].status).toBe('ended')
+    })
+
+    it('shows no extra chat when --continue opens one that is open already', async () => {
+      start(1, '10:00')
+      write('a', '10:05')
+      start(2, '10:10', ' --continue')
+      const found = await byTitle()
+      expect(Object.values(found).filter(({ status }) => status === 'running').map(({ title }) => title)).toEqual(['a'])
     })
 
     it('shows an open chat that has saved nothing yet, until its file is there', async () => {

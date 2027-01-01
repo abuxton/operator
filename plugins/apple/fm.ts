@@ -18,14 +18,15 @@ const hash = (name: string) => createHash('sha256').update(name).digest('hex').s
 export const idOf = (name: string) => (SAFE_NAME.test(name) ? name : `chat-${hash(name)}`)
 
 /**
- * Whether a command line is an open `fm chat`, and the saved chat it was told to resume. Nothing else leaves here,
+ * Whether a command line is an open `fm chat`, and which saved chat it was told to open: one by name, or the latest. Nothing else leaves here,
  * because the rest can be the person's own instructions.
  */
-export function chatIn(command: string): { resumed?: string } | undefined {
+export function chatIn(command: string): { resumed?: string; continues?: true } | undefined {
   const args = /^(?:\/(?:[^ ]+\/)*)?fm chat((?: .*)?)$/s.exec(command)?.[1].split(/ (?:-i|--instructions)(?=[ =]|$)/)[0]
   if (args === undefined || / (?:-h|--help)(?= |$)/.test(args)) return undefined
   const resumed = / (?:-r|--resume)[ =]([^ ]+)/.exec(args)?.[1]
-  return resumed ? { resumed } : {}
+  if (resumed) return { resumed }
+  return / --continue(?= |$)/.test(args) ? { continues: true } : {}
 }
 
 /** What fm doesn't record. It is kept under the hash of the chat's name, because that name says what the chat is about. */
@@ -45,7 +46,7 @@ interface Options {
 }
 
 interface Chat extends SavedChat { mtimeMs: number; madeAt: number }
-interface OpenChat { pid: number; startedAt: string; folder?: string; resumed?: string }
+interface OpenChat { pid: number; startedAt: string; folder?: string; resumed?: string; continues?: true }
 
 const runId = ({ pid, startedAt }: OpenChat) => `run-${pid}-${Date.parse(startedAt) / 1000}`
 
@@ -175,9 +176,12 @@ export function createFm({ dir, dataDir, resumable, log, unreadable, system }: O
   } satisfies PlatformRuntime
 }
 
+const newestFirst = ([, a]: [string, Chat], [, b]: [string, Chat]) => b.mtimeMs - a.mtimeMs
+
 /**
  * Which saved chats are open. Only a resumed one is named in its command. For the others nothing says which it is, so
- * each open `fm chat` counts as the newest chat that changed since it started.
+ * each open `fm chat` counts as the newest chat that changed since it started. One opened with `--continue` is the newest
+ * of all until then. fm doesn't document what it takes for the latest, so that gives no folder.
  */
 function matchOpen(chats: Map<string, Chat>, open: OpenChat[]) {
   const running = new Set<string>()
@@ -190,7 +194,7 @@ function matchOpen(chats: Map<string, Chat>, open: OpenChat[]) {
   })
   const changedSince = ({ startedAt }: OpenChat) => [...chats]
     .filter(([name, { mtimeMs }]) => !running.has(name) && mtimeMs >= Date.parse(startedAt))
-    .sort(([, a], [, b]) => b.mtimeMs - a.mtimeMs).map(([name]) => name)
+    .sort(newestFirst).map(([name]) => name)
 
   // A folder is only sure when there is one open chat and one file that it can have written.
   const only = open.length === 1 && others.length === 1 ? changedSince(others[0]) : []
@@ -201,6 +205,10 @@ function matchOpen(chats: Map<string, Chat>, open: OpenChat[]) {
     const [newest] = changedSince(each)
     if (newest !== undefined) running.add(newest)
     return newest === undefined
+  }).filter(({ continues }) => {
+    const [latest] = continues ? [...chats].sort(newestFirst) : []
+    if (latest) running.add(latest[0])
+    return !latest
   })
   return { running, folders, without }
 }

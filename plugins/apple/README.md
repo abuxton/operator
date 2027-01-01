@@ -99,7 +99,7 @@ Nothing in `~/.fm` is ever changed, and Operator sends nothing anywhere. Your qu
 
 In its own folder Operator keeps when each chat began and the folder it ran in. It keeps them under a code, not under the chat's name, because `fm` names a chat after what you talked about.
 
-What you give `fm chat` as instructions can be seen in the list of running programs. Operator takes only the name after `--resume` from there, and saves none of it.
+What you give `fm chat` as instructions can be seen in the list of running programs. Operator takes only the name after `--resume` from there, and whether it says `--continue`. It saves neither.
 
 ## If something is wrong
 
