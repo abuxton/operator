@@ -10,7 +10,7 @@ import { useRainCanvas } from './useRainCanvas'
 
 /** About how many characters a frame draws. The columns take turns, because their rain is slow and there can be thousands. */
 const PER_FRAME = 600
-const MOST_TURNS = 8
+const MOST_TURNS = 16
 
 /** Quiet rain where the sessions leave space, or everywhere without any. It sits under the sessions' own canvas. */
 export function RainFill({ groups, layout, area, agents, hot, onCost }: {
@@ -21,8 +21,8 @@ export function RainFill({ groups, layout, area, agents, hot, onCost }: {
   hot: string | null
   onCost?(ms: number): void
 }) {
-  const { atlas, moving, rainSpeed, rainDensity } = useLook()
-  const columns = useMemo(() => fillColumns(groups, layout, area, rainDensity), [groups, layout, area, rainDensity])
+  const { atlas, moving, rainSpeed, rainDensity, rainFill } = useLook()
+  const columns = useMemo(() => fillColumns(groups, layout, area, { density: rainDensity, amount: rainFill }), [groups, layout, area, rainDensity, rainFill])
   const clock = useRef({ elapsed: 0, drift: 0, frame: 0 })
   const last = useRef<{ columns: FillColumn[]; width: number; height: number } | null>(null)
 
@@ -42,6 +42,8 @@ export function RainFill({ groups, layout, area, agents, hot, onCost }: {
     const turns = moving ? Math.max(1, Math.min(MOST_TURNS, Math.ceil(characters / PER_FRAME))) : 1
     const put = painter(ctx, atlas)
     // Without any agent's own characters, so it never hints at something.
+    // Smaller characters have thinner lines, which look dimmer.
+    const thin = Math.sqrt(Math.max(1, rainFill))
     const glyphs = favouring(undefined, atlas.glyphs)
     for (let i = now.frame % turns; i < columns.length; i += turns) {
       const column = columns[i]
@@ -53,7 +55,7 @@ export function RainFill({ groups, layout, area, agents, hot, onCost }: {
       ctx.clip()
       ctx.clearRect(x, y, cellWidth, rows * pitch)
       const color = agents.get(agent ?? '')?.color ?? atlas.color
-      drawColumn(put, column, glyphs, color, now.elapsed, now.drift, !hot ? 1 : key === hot ? 0.5 : 0.35)
+      drawColumn(put, column, glyphs, color, now.elapsed, now.drift, (!hot ? 1 : key === hot ? 0.5 : 0.35) * thin)
       ctx.restore()
     }
     onCost?.(performance.now() - started)
