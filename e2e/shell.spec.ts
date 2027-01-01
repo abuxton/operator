@@ -23,6 +23,16 @@ for (const width of [480, 700, 1200]) {
   })
 }
 
+test('a narrow window fits before the version is known', async ({ launch }) => {
+  const launched = await launch()
+  const { page } = launched
+  await resize(launched, 480)
+  const version = page.getByRole('navigation').getByRole('button', { name: /^Version / })
+  await expect(version).toBeVisible()
+  await version.evaluate((tag) => tag.remove())
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+})
+
 test('the window appears with the start-up in it', async ({ launch }) => {
   const { app, page } = await launch({ boot: true })
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible())).toBe(true)
