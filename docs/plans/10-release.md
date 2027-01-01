@@ -4,7 +4,7 @@
 
 ## Outcome
 
-Pushing a version tag publishes installers for macOS and Windows that open and work, and the app says when a newer version is out.
+Pushing a version tag prepares a Mac app that opens and works, for adam to publish, and the app says when a newer version is out.
 
 ## Approach
 
@@ -20,7 +20,9 @@ Reuse gridwatch's release workflow, with its fix for macOS builds that claimed t
 
 ## Out of scope
 
-App stores. Linux installers. Updates that install without the person pressing a button.
+**Windows and Linux releases** are a long way off: for now this is for adam, on an Apple silicon Mac **[adam]**. Linux stays as a place where the checks run. When Windows comes, Chocolatey is a way to install it **[adam]**.
+
+Intel Macs, until someone asks **[call]**. App stores. Updates that install without the person pressing a button.
 
 ## Task 10.1: Choose how macOS builds are signed (person)
 
@@ -31,11 +33,11 @@ Decided on 2026-12-31: **ad-hoc**, which needs no registered Apple developer acc
 **Files:** `electron-builder.json5`, `build/`, `vite.config.ts`, `scripts/third-party.mjs`, `THIRD_PARTY_NOTICES.md`, `package.json`, `.github/workflows/ci.yml`, tests
 
 **Build**
-- Extend the minimal electron-builder config from 02 with gridwatch's `electron-builder.json5`, app id `com.abuxton.operator` and the ad-hoc identity, `"-"`. Keep the hardened runtime: electron-builder then adds the entitlement that ad-hoc builds need to start, as long as we don't supply an entitlements file of our own. Mac arm64 and x64 DMG, Windows x64 and arm64 NSIS. Artifacts named `Operator-<platform>-<version>-<arch>`.
+- Extend the minimal electron-builder config from 02 with gridwatch's `electron-builder.json5`, app id `com.abuxton.operator` and the ad-hoc identity, `"-"`. Keep the hardened runtime: electron-builder then adds the entitlement that ad-hoc builds need to start, as long as we don't supply an entitlements file of our own. A Mac arm64 DMG. Anything else that already builds can stay, but isn't published or tried. Artifacts named `Operator-<platform>-<version>-<arch>`.
 - An original icon: a column of falling characters, drawn by us, readable at 16 pixels.
 - `demo` is left out of installers, and a test checks the package for it. It stays in a clone. Every other plugin is included, with `plugins/support.json`, and utility processes can load them.
 - `scripts/third-party.mjs` writes the licence texts of everything that is bundled, fonts included, into `THIRD_PARTY_NOTICES.md`. `lint` fails while it is out of date. The file and `LICENSE` go into the package, and About opens the notices.
-- CI gets a macOS job: unit tests, window tests, and a packaged build that starts. A Windows job does the same. If Windows needs more than small fixes, leave its installer out of the first release and say so in the README.
+- CI can be called from another workflow (`workflow_call`), because the release runs the same checks. It gets a macOS job: unit tests, window tests, and a packaged build that starts. A Windows job may stay, but it never blocks anything: a failure there is no reason to hold a merge or a release, or to spend time on it.
 
 **Checks**
 - `codesign --verify --deep --strict` passes on the built Mac app.
@@ -49,8 +51,7 @@ Decided on 2026-12-31: **ad-hoc**, which needs no registered Apple developer acc
 **Needs:** 10.2 and everything else in the first version. **Files:** `.github/workflows/{release,codeql}.yml`, `README.md`, `package.json`
 
 **Build**
-- Releases follow the gitflow table in `docs/plans/README.md`: a `release/<version>` branch, merged into `main`, tagged there, then merged back into `develop`. Release candidates are tagged on the release branch.
-- A `v*` tag builds the installers and puts them in a draft release. Nothing in the workflow publishes. It stops if the tag and the `package.json` version differ.
+- [How a release is cut](../releasing.md) says what happens, in which order and who does it. Build the workflow it describes, and correct that page where reality differs.
 - README for someone who has never seen the project: what it is, which agents it can watch, install steps with Open Anyway, and what it reads, keeps and sends. Following spec section 5.10, the steps say why macOS warns, that Open Anyway is for this app only, and how to remove Operator and everything it keeps. Screenshots are made with demo data only, never with real sessions. Its "Status" paragraph is out of date today.
 - Release notes say what is limited and what hasn't been tried.
 
@@ -99,9 +100,8 @@ Jobs 10.5 to 10.7 come after the first release, and are a proposal that adam has
 - Make two ad-hoc signed builds. Let the first download the second, close, be replaced by a script and open again. Do it on a real Mac, with the person.
 - Write down every prompt, and the macOS version. Look for: Open Anyway again after an update; a request to manage apps; folder access being asked for again, because macOS may not see a new ad-hoc build as the same app.
 - Never remove the mark macOS puts on downloads to get past a warning.
-- Windows: try running the new installer from the app, and note what SmartScreen says.
 
-**Done when:** each system has a yes or no, with what the person would see. After a no, UPDATE keeps opening the release page there, and 10.6 and 10.7 leave that system out.
+**Done when:** there is a yes or no, with what the person would see. After a no, UPDATE keeps opening the release page, and 10.6 and 10.7 aren't built.
 
 ## Job 10.6: Prove a download is ours
 
