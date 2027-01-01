@@ -2,7 +2,7 @@
 
 How a finished `develop` becomes a version people can install. It follows the gitflow table in [docs/plans/README.md](plans/README.md#branches), and it is kept light because one person runs this project.
 
-**Status:** [the workflow](../.github/workflows/release.yml) is built, and has never run for a real tag. There has been no release. Gitflow and the free signing are adam's decisions. The rest is a proposal until adam has read it.
+**Status:** [the workflow](../.github/workflows/release.yml) is in use. The first release is 0.1.1. 0.1.0 had one candidate and was never released, because adam chose to go straight to 0.1.1 with what had been built since. Gitflow and the free signing are adam's decisions. The rest is a proposal until adam has read it.
 
 ## Who does what
 
@@ -16,10 +16,10 @@ There is no calendar. A release is cut when `develop` has something worth having
 
 ## Version numbers
 
-`MAJOR.MINOR.PATCH`. The first is `0.1.0`.
+`MAJOR.MINOR.PATCH`. The first is `0.1.1`.
 
 - **Minor**, `0.2.0`: anything new.
-- **Patch**, `0.1.1`: fixes only.
+- **Patch**, `0.2.1`: fixes only. 0.1.1 was an exception: it has new features, because 0.1.0 was never released.
 - **`1.0.0`**: when other people's plugins can rely on the plugin contract (ticket 11). The contract has its own version number, which doesn't follow the app's.
 - **Candidates**: `0.2.0-rc.1`, then `-rc.2`.
 
@@ -90,7 +90,7 @@ This is built already (10.3).
 - **An app installed with Homebrew** shows the same notice, with the `brew upgrade` command to copy (10.10). brew itself reads the cask on `main`, and never looks at drafts.
 - **A clone** shows the same notice, but UPDATE follows its branch, not the release. On `main` it gets releases only. On `develop` it gets everything merged so far, released or not.
 
-`git clone` gives `main`, which holds only documents until the first release. After that, the README tells people to stay on `main` unless they want the newest work.
+`git clone` gives `main`, which has the latest release. The README tells people to stay on `main` unless they want the newest work.
 
 ## What the workflow does (10.9)
 

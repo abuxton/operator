@@ -1,6 +1,6 @@
 # Accessibility
 
-What Operator was checked against, what it meets, what it doesn't, and how each was tested. Last checked on 1 January 2027, on the version after 0.1.0-rc.1. This is our own review, not a certificate.
+What Operator was checked against, what it meets, what it doesn't, and how each was tested. Last checked on 1 January 2027, on version 0.1.1. This is our own review, not a certificate.
 
 ## In short
 
