@@ -35,7 +35,7 @@ Decided on 2026-12-31: **ad-hoc**, which needs no registered Apple developer acc
 - An original icon: a column of falling characters, drawn by us, readable at 16 pixels.
 - `demo` is left out of installers, and a test checks the package for it. It stays in a clone. Every other plugin is included, with `plugins/support.json`, and utility processes can load them.
 - `scripts/third-party.mjs` writes the licence texts of everything that is bundled, fonts included, into `THIRD_PARTY_NOTICES.md`. `lint` fails while it is out of date. The file and `LICENSE` go into the package, and About opens the notices.
-- CI gets a macOS job: unit tests, window tests, and a packaged build that starts. A Windows job does the same. If Windows needs more than small fixes, leave its installer out of the first release and say so in the README.
+- CI can be called from another workflow (`workflow_call`), because the release runs the same checks. It gets a macOS job: unit tests, window tests, and a packaged build that starts. A Windows job does the same. If Windows needs more than small fixes, leave its installer out of the first release and say so in the README.
 
 **Checks**
 - `codesign --verify --deep --strict` passes on the built Mac app.
@@ -49,8 +49,7 @@ Decided on 2026-12-31: **ad-hoc**, which needs no registered Apple developer acc
 **Needs:** 10.2 and everything else in the first version. **Files:** `.github/workflows/{release,codeql}.yml`, `README.md`, `package.json`
 
 **Build**
-- Releases follow the gitflow table in `docs/plans/README.md`: a `release/<version>` branch, merged into `main`, tagged there, then merged back into `develop`. Release candidates are tagged on the release branch.
-- A `v*` tag builds the installers and puts them in a draft release. Nothing in the workflow publishes. It stops if the tag and the `package.json` version differ.
+- [How a release is cut](../releasing.md) says what happens, in which order and who does it. Build the workflow it describes, and correct that page where reality differs.
 - README for someone who has never seen the project: what it is, which agents it can watch, install steps with Open Anyway, and what it reads, keeps and sends. Screenshots are made with demo data only, never with real sessions. Its "Status" paragraph is out of date today.
 - Release notes say what is limited and what hasn't been tried.
 

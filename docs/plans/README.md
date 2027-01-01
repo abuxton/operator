@@ -78,6 +78,8 @@ Gitflow (adam, 2026-12-31), so every branch up for review has a name that says w
 | `release/<version>` | `develop` | `main`, then back into `develop` | Version number and last fixes |
 | `hotfix/<what-it-fixes>` | `main` | `main`, then back into `develop` | An urgent fix to a release |
 
+[How a release is cut](../releasing.md) has the steps, from the release branch to the Publish button.
+
 `Closes #12` only works for pull requests into the default branch. While that is `main`, close the issue by hand when its last job merges into `develop`.
 
 ## Rules for every job
