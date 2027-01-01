@@ -68,7 +68,7 @@ How much of the model's context is used. A fuller cup is a fuller context.
 | <img src="pictures/marks/full.svg" width="28" alt=""> | Nearly full |
 | <img src="pictures/marks/unknown.svg" width="28" alt=""> | Not known |
 
-"Not known" means that the agent doesn't say. Operator never guesses. [Which agents it can watch](supported-agents.md) says what each one leaves out.
+"Not known" means that the agent doesn't say. [Which agents it can watch](supported-agents.md) says what each one leaves out.
 
 ## The white rabbit
 

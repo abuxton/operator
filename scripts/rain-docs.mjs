@@ -71,7 +71,7 @@ How much of the model's context is used. A fuller cup is a fuller context.
 
 ${table({ ...marks.FULLNESS, ...unknown })}
 
-"${marks.NOT_KNOWN}" means that the agent doesn't say. Operator never guesses. [Which agents it can watch](supported-agents.md) says what each one leaves out.
+"${marks.NOT_KNOWN}" means that the agent doesn't say. [Which agents it can watch](supported-agents.md) says what each one leaves out.
 
 ## The white rabbit
 
