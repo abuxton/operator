@@ -51,6 +51,7 @@ Don't put passwords or keys in this file.
 | `fontSize` | `15` | a number from 12 to 20 | The size of text alone, in pixels. Headings and small print keep their proportion to it. |
 | `density` | `"default"` | "compact", "default" or "comfortable" | How much room each row takes. |
 | `showCost` | `true` | true or false | Whether to show what sessions cost. |
+| `singleKeys` | `true` | true or false | Whether single keys, such as ? for help and 1 for RAIN, do something. They never do while you type. |
 | `startAgent` | `"all"` | text in quotes | The agent that SESSIONS, TOKENS and ACTIVITY show first, by its id, or "all". An id that is not on this computer counts as "all". |
 | `autoTags` | `[]` | a list in [ ], each one a full folder path, or one that starts with ~, and up to 30 tags of at most 50 characters, such as { "folder": "~/work", "tags": ["client"] } | Tags that sessions get from the folder they ran in, or any folder above it. Your own tags stay as they are. |
 | `checkForUpdates` | `true` | true or false | Whether to ask GitHub once a day if there is a new version of Operator. |

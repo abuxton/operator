@@ -1,0 +1,3 @@
+.wall { display: flex; height: 100%; }
+.wall main { flex: 1; }
+.wall aside { flex: 0 0 min(420px, 100%); }
