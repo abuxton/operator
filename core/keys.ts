@@ -13,6 +13,8 @@ interface Key {
   on?: KeyPlace[]
   /** It types a character, so the setting `singleKeys` can switch it off. */
   single?: boolean
+  /** The application's menu answers it, and not the window. */
+  menu?: boolean
   /** It works only once the focus is in that part of the screen, which answers it itself. */
   inside?: boolean
 }
@@ -26,6 +28,9 @@ export const KEYS = keys({
   back: { keys: ['Escape'], words: 'Close the help, or go back a step' },
   screens: { keys: ['1', '6'], range: true, single: true, on: SCREENS, words: 'Open a screen, in the order of the sidebar' },
   screensAlways: { keys: ['Mod+1', '6'], range: true, on: SCREENS, words: 'The same, even while you type' },
+  toSettings: { keys: ['Mod+,'], menu: true, on: SCREENS, words: 'Open Settings' },
+  refresh: { keys: ['Mod+R'], menu: true, on: SCREENS, words: 'Read the sessions again' },
+  window: { keys: ['Mod+0'], menu: true, on: SCREENS, words: 'Bring back Operator’s window' },
   sessions: { keys: ['ArrowLeft', 'ArrowRight'], on: RAINS, words: 'Go from session to session' },
   columns: { keys: ['ArrowUp', 'ArrowDown'], on: RAINS, words: 'Go through the columns of a session' },
   open: { keys: ['Enter'], on: RAINS, words: 'In Downpour, show the block layout. In Monitors, open the session' },
@@ -94,6 +99,9 @@ const CAPS: Record<string, string> = {
 
 /** What is printed on a key. */
 export const capOf = (key: string, mac: boolean): string => CAPS[key] ?? key.replace('Mod+', mac ? '⌘' : 'Ctrl+')
+
+/** The key as Electron's menus write it. */
+export const acceleratorOf = (id: KeyId): string => KEYS[id].keys[0].replace('Mod', 'CmdOrCtrl')
 
 /** docs/keyboard.md. */
 export function keysDocs(): string {

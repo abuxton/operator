@@ -1,6 +1,7 @@
 import type { ActionResult, SessionDetail, SettingValues } from './contract'
 import type { Session, SessionMeta } from './merge'
 import type { History } from './history'
+import type { MenuCommand, View } from './menu'
 import type { PluginList } from './plugins'
 import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
@@ -60,6 +61,8 @@ interface Calls {
     openExternal(url: string): Promise<void>
     /** Opens the licences of the code and fonts that Operator contains. */
     openNotices(): Promise<void>
+    /** What a menu asked the main window to do, once. */
+    takeCommand(): Promise<MenuCommand | null>
   }
   window: {
     minimize(): Promise<void>
@@ -67,6 +70,8 @@ interface Calls {
     close(): Promise<void>
     /** Says there is something to see, which shows the window at launch. */
     ready(): Promise<void>
+    /** Says what the main window shows now, as far as it changed. */
+    showing(view: Partial<View>): Promise<void>
   }
   settings: {
     get(): Promise<Settings>
@@ -148,7 +153,7 @@ interface Calls {
 }
 
 /** Sent when there is something new to fetch. */
-export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'config.changed', 'updates.changed', 'walls.changed', 'link.changed'] as const
+export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'config.changed', 'updates.changed', 'walls.changed', 'link.changed', 'menu.chosen'] as const
 export type OperatorEvent = (typeof EVENTS)[number]
 
 /** Everything the renderer can ask of the main process, as `window.operator`. */
@@ -175,10 +180,12 @@ const CHANNELS: Record<Channel, true> = {
   'app.version': true,
   'app.openExternal': true,
   'app.openNotices': true,
+  'app.takeCommand': true,
   'window.minimize': true,
   'window.maximize': true,
   'window.close': true,
   'window.ready': true,
+  'window.showing': true,
   'settings.get': true,
   'settings.set': true,
   'config.status': true,

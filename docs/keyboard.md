@@ -12,6 +12,9 @@ Press `?` or `h` in Operator for the keys of the screen you are on. HELP in the 
 | `Esc` | Close the help, or go back a step |
 | `1` to `6` | Open a screen, in the order of the sidebar |
 | `⌘1` to `6` | The same, even while you type |
+| `⌘,` | Open Settings |
+| `⌘R` | Read the sessions again |
+| `⌘0` | Bring back Operator’s window |
 
 On Windows and Linux, `⌘` is Ctrl.
 

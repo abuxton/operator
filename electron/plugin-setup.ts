@@ -23,9 +23,10 @@ import { otherAgents } from './plugins/others'
 import { spawnPlugin } from './plugins/spawn'
 import { createReveal } from './reveal'
 import { createSessionStore, type SessionStore } from './session-store'
+import { hasTray } from './tray'
 
 interface Plugins {
-  agents: string[]
+  agents: { id: string; name: string }[]
   sessions: SessionStore
   start(): void
 }
@@ -72,6 +73,7 @@ export async function setUpPlugins(
     host, meta,
     folderTags: (cwd) => autoTagsFor(cwd, config.get().autoTags, { platform: process.platform, home: homedir() }),
     isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
+    isWatched: () => hasTray(config.get()),
   })
   const reveal = createReveal({ sessions, home: homedir(), show: (file) => shell.showItemInFolder(file) })
   sessions.onChange(() => send('sessions.changed'))
@@ -181,7 +183,7 @@ export async function setUpPlugins(
     created.on('show', () => void sessions.refresh())
   })
   return {
-    agents: packages.flatMap(({ manifest }) => manifest.contributes.flatMap((item) => (item.kind === 'agent' ? [item.id] : []))),
+    agents: packages.flatMap(({ manifest }) => manifest.contributes.flatMap((item) => (item.kind === 'agent' ? [{ id: item.id, name: item.name }] : []))),
     sessions,
     start() {
       host.start()

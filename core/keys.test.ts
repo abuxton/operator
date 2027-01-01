@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capOf, KEYS, keysDocs, keysFor, pressOf, type KeyPress } from './keys'
+import { acceleratorOf, capOf, KEYS, keysDocs, keysFor, pressOf, type KeyPress } from './keys'
 
 const press = (key: string, rest: Partial<KeyPress> = {}): KeyPress =>
   ({ key, code: '', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...rest })
@@ -68,7 +68,7 @@ describe('the list', () => {
     expect(keysFor('rain').here).toEqual(['sessions', 'columns', 'open', 'rabbit', 'layout', 'toControls', 'controls'])
     expect(keysFor('tokens').here).toEqual([])
     expect(keysFor('activity').here).toEqual(['days', 'weeks'])
-    expect(keysFor('tokens').everywhere).toEqual(['help', 'back', 'screens', 'screensAlways'])
+    expect(keysFor('tokens').everywhere).toEqual(['help', 'back', 'screens', 'screensAlways', 'toSettings', 'refresh', 'window'])
     expect(keysFor('wall')).toEqual({ everywhere: ['help', 'back'], here: ['sessions', 'columns', 'open', 'rabbit', 'layout'] })
   })
 
@@ -76,6 +76,11 @@ describe('the list', () => {
     expect(capOf('Mod+1', true)).toBe('⌘1')
     expect(capOf('Mod+1', false)).toBe('Ctrl+1')
     expect(capOf('ArrowLeft', true)).toBe('←')
+  })
+
+  it('leaves the keys of the menu to the menu', () => {
+    for (const key of [',', 'R', '0']) expect(pressOf(press(key, { metaKey: true }), mac), key).toBeNull()
+    expect(acceleratorOf('toSettings')).toBe('CmdOrCtrl+,')
   })
 
   it('documents every key', () => {

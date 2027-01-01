@@ -4,6 +4,8 @@ import path from 'node:path'
 import { app, BrowserWindow, dialog, net, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
+import { SCREEN_IDS, type MenuCommand, type View } from '../core/menu'
+import { RAIN_LAYOUTS } from '../core/rain-layout'
 import { expandHome, shortenHome } from '../core/auto-tags'
 import { configPatch } from '../core/config'
 import { buildOf } from './build-info'
@@ -11,11 +13,12 @@ import { planUpdate, startUpdate, takeUpdateRun } from './clone-update'
 import { configDir } from './config-path'
 import { CONFIG_FILE, DEFAULTS_FILE, openConfig } from './config-store'
 import { handle } from './ipc'
-import { installMenu } from './menu'
+import { installMenu, type AppMenu } from './menu'
 import { migrateSettings } from './migrate-settings'
 import { findPlugins, setUpPlugins } from './plugin-setup'
 import { isAllowedExternal } from './security'
 import { openSettings } from './settings-store'
+import { setUpTray } from './tray'
 import { createUpdates } from './updates'
 import { setUpWalls } from './wall-setup'
 import { createWindow } from './window'
@@ -26,11 +29,21 @@ app.setAppUserModelId('com.abuxton.operator')
 declare const PACKAGED_BUILD: string
 
 let win: BrowserWindow | null = null
+/** Opens the main window, once Operator is ready to. */
+let open: (() => void) | undefined
 const none = z.tuple([])
 
 /** Not every computer has an app for each kind of file. */
 async function openFile(file: string): Promise<void> {
   if (await shell.openPath(file)) shell.showItemInFolder(file)
+}
+
+/** Shows the main window, opening it if it was closed. A new one shows itself once it has drawn something. */
+function front(): void {
+  if (!win) return open?.()
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
 }
 
 async function start(): Promise<void> {
@@ -49,7 +62,7 @@ async function start(): Promise<void> {
 
   // The order decides each agent's shade, so a new agent goes last.
   const { agentOrder } = settings.get()
-  const unseen = plugins.agents.filter((id) => !agentOrder.includes(id))
+  const unseen = plugins.agents.map(({ id }) => id).filter((id) => !agentOrder.includes(id))
   if (unseen.length) {
     await settings.remember({ agentOrder: [...agentOrder, ...unseen] })
       .catch((error) => console.error('Could not remember the new agents:', error))
@@ -61,9 +74,22 @@ async function start(): Promise<void> {
     if (!isAllowedExternal(url)) throw new Error('Only https links can be opened')
     await shell.openExternal(url)
   })
-  handle('app.openNotices', none, () => openFile(app.isPackaged
+  const openNotices = () => openFile(app.isPackaged
     ? path.join(process.resourcesPath, 'THIRD_PARTY_NOTICES.txt')
-    : path.join(app.getAppPath(), 'THIRD_PARTY_NOTICES.md')))
+    : path.join(app.getAppPath(), 'THIRD_PARTY_NOTICES.md'))
+  handle('app.openNotices', none, openNotices)
+  let command: MenuCommand | null = null
+  handle('app.takeCommand', none, () => {
+    const taken = command
+    command = null
+    return taken
+  })
+  // A window that isn't open yet takes it once it has loaded.
+  const run = (next: MenuCommand) => {
+    command = next
+    front()
+    send('menu.chosen')
+  }
   handle('window.minimize', none, () => win?.minimize())
   handle('window.maximize', none, () => (win?.isMaximized() ? win.unmaximize() : win?.maximize()))
   handle('window.close', none, () => win?.close())
@@ -74,10 +100,11 @@ async function start(): Promise<void> {
     return settings.get()
   })
   handle('config.status', none, () => ({ ...config.status(), file: path.join(dir, CONFIG_FILE) }))
-  handle('config.open', z.tuple([z.enum(['config', 'defaults'])]), async (which) => {
+  const openConfigFile = async (which: 'config' | 'defaults') => {
     if (which === 'config') await config.ensure()
     await openFile(path.join(dir, which === 'config' ? CONFIG_FILE : DEFAULTS_FILE))
-  })
+  }
+  handle('config.open', z.tuple([z.enum(['config', 'defaults'])]), openConfigFile)
   handle('config.reset', none, () => config.reset())
   handle('config.chooseFolder', none, async () => {
     if (!win) return null
@@ -128,7 +155,20 @@ async function start(): Promise<void> {
   })
   app.on('will-quit', updates.stop)
 
-  const walls = setUpWalls({ settings, sessions: plugins.sessions, window: () => win, send })
+  // The real one needs the walls, which already tell it things.
+  let menu: AppMenu = { update() {} }
+  let view: Partial<View> = {}
+  handle('window.showing', z.tuple([z.strictObject({ screen: z.enum(SCREEN_IDS).optional(), layout: z.enum(RAIN_LAYOUTS).optional() })]), (next) => {
+    view = { ...view, ...next }
+    menu.update()
+  })
+  const walls = setUpWalls({
+    settings, sessions: plugins.sessions, window: () => win, front,
+    send(event) {
+      send(event)
+      menu.update()
+    },
+  })
   config.onStatus(() => send('config.changed'))
   // Runs for a change made in Settings and for one made in the file.
   config.onChange((before, after) => {
@@ -139,32 +179,51 @@ async function start(): Promise<void> {
     }
     send('settings.changed')
     walls.settingsChanged()
+    tray.update()
     if (before.config.checkForUpdates !== after.config.checkForUpdates) updates.settingChanged()
   })
   app.on('will-quit', config.close)
 
-  const open = () => {
+  open = () => {
     win = createWindow(settings.get)
     walls.watch(win)
-    win.on('closed', () => { win = null })
+    win.on('closed', () => {
+      win = null
+      view = {}
+      menu.update()
+    })
   }
-  installMenu()
+  const log = (what: string) => (error: unknown) => console.error(what, error)
+  menu = installMenu(plugins.agents, () => ({ ...view, ...walls.state() }), {
+    run,
+    show: front,
+    checkForUpdates() {
+      run({ to: 'screen', screen: 'settings', section: 'about' })
+      updates.check().catch(log('Could not look for updates:'))
+    },
+    openConfig: () => void openConfigFile('config').catch(log('Could not open the config file:')),
+    openNotices: () => void openNotices().catch(log('Could not open the licences:')),
+    openLink: (url) => void shell.openExternal(url).catch(log('Could not open the browser:')),
+    allScreens(on) {
+      front()
+      walls.setEnabled(on)
+    },
+  })
+  const tray = setUpTray({
+    config: config.get, sessions: plugins.sessions, agents: plugins.agents,
+    actions: { run, show: front, quit: () => app.quit() },
+  })
   open()
   plugins.start()
   updates.start()
-  app.on('activate', () => { if (!win) open() })
+  app.on('activate', () => { if (!win) open?.() })
 }
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
 
 // Two copies with one data folder would each write over the other's notes and settings.
 if (app.requestSingleInstanceLock()) {
-  app.on('second-instance', () => {
-    if (!win) return
-    if (win.isMinimized()) win.restore()
-    win.show()
-    win.focus()
-  })
+  app.on('second-instance', front)
   start().catch((error) => {
     console.error('Operator could not start:', error)
     app.exit(1)

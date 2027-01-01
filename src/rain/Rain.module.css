@@ -27,6 +27,9 @@
 /* Keep the labels at the ends inside the window. */
 .streams button:first-child:not(:last-child) span { left: 0; transform: translate(0, -50%); }
 .streams button:last-child:not(:first-child) span { left: auto; right: 0; transform: translate(0, -50%); }
+/* With many, the ones beside them are narrow enough to reach out of it too. */
+.streams button:nth-child(-n + 3):nth-last-child(n + 7) span { left: 0; transform: translate(0, -50%); }
+.streams button:nth-last-child(-n + 3):nth-child(n + 7) span { left: auto; right: 0; transform: translate(0, -50%); }
 
 .flash { animation: flash 1.2s steps(6); }
 .flash:focus { outline: none; }

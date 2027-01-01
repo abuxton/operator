@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { SessionLink } from '../../../core/api'
 import { formatTokens } from '../../../core/format'
 import { MAIN_SCREEN } from '../../../core/rain-walls'
@@ -9,7 +9,7 @@ import { RainWall, type PickedStream } from '../../rain/RainWall'
 import { RainAgainContext, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { useLetGo } from '../../rain/useLetGo'
 import { useRainLayout } from '../../rain/useRainLayout'
-import { HelpContext, NavigationContext, RainLayoutContext } from '../../shell/navigation-context'
+import { HelpContext, NavigationContext, RainLayoutContext, RefreshContext } from '../../shell/navigation-context'
 import { useSettings } from '../../shell/settings-context'
 import { useKeys } from '../../shell/useKeys'
 import { useNow } from '../../shell/useNow'
@@ -54,6 +54,11 @@ export default function Rain() {
     })
   }
 
+  const refreshNow = useRef(refresh)
+  refreshNow.current = refresh
+  const refreshAsked = useContext(RefreshContext)
+  useEffect(() => { if (refreshAsked) refreshNow.current() }, [refreshAsked])
+
   const known = plugins !== undefined && sessions !== null && walls !== null && (sessions.length > 0 || haveAnswered(plugins))
   const ready = known && !refreshing
   const open = useCallback((link: SessionLink) => goTo('sessions', link), [goTo])
@@ -68,6 +73,8 @@ export default function Rain() {
   const [chosen, choose] = useContext(RainLayoutContext)
   const group = picked && groups.find(({ key }) => key === picked.key)
   const layout = useRainLayout(chosen, choose, !ready || !!group)
+
+  useEffect(() => void window.operator.window.showing({ layout }).catch(console.error), [layout])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
