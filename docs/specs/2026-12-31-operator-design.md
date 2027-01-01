@@ -44,7 +44,7 @@ adam: "We also don't need everything gridwatch does." This split is a proposal *
 
 ### Non-goals
 
-- Starting, stopping or steering agents. Operator observes. The first version never changes an agent's files. Later, the only changes are archiving and deleting sessions, and installing and removing skills.
+- Starting, stopping or steering agents. Operator observes. The first version never changes an agent's files. Later, the only changes are archiving and deleting sessions, and installing, updating and removing skills and Claude's plugins through their own tools.
 - Sync between machines, accounts, or an Operator server.
 
 ### Anti-goals
@@ -206,9 +206,10 @@ interface PlatformRuntime {
 interface AgentRuntime {
   listSkills?(projectDirs: string[]): Promise<SkillDef[]>
   readSkillFile?(refId: string, name: string): Promise<string | null>
-  skillTargets?(projectDirs: string[]): Promise<SkillTarget[]>
-  installSkill?(targetId: string, name: string, stagedDir: string): Promise<ActionResult>
-  removeSkill?(refId: string): Promise<ActionResult>
+  // an agent's own plugin system (ticket 15). The plugin says what to run; the core shows it and runs it
+  packageCommand?(action: 'stage' | 'install' | 'update' | 'remove', request: PackageRequest): Promise<PackageStep[]>
+  readPackage?(dir: string): Promise<PackageContents | null>
+  listPackages?(projectDirs: string[]): Promise<InstalledPackage[]>
 }
 type ActionResult = { ok: true } | { ok: false; error: string }
 ```
@@ -305,7 +306,9 @@ New: the renderer refers to things only by session key or `refId`. It never send
 
 Chromium's spell checker is off, because it downloads dictionaries. Every window shares that session, the walls included.
 
-Operator makes no network requests except the update check, fetching a skill the person asked to review, and whatever a plugin declares in `access.network`.
+Operator makes no network requests except the update check and whatever a plugin declares in `access.network`.
+
+It starts other programs that do, only when the person asks: `npx` to fetch the `skills` tool and a skill, and `claude` to fetch a plugin. The tool's own usage tracking is off. Its security check sends the names of a public repository and its skills to skills.sh, and the app says so before the first use.
 
 Today each plugin process inherits the app's whole environment, so it could read any key in it. Before secrets or outside plugins arrive, a plugin gets a short fixed list, plus the variables its manifest names (ticket 11 or 12, whichever is built first).
 
@@ -330,7 +333,6 @@ interface SkillDef {
   hash: string                    // SHA-256 of all file names and contents
   removable: boolean              // true only for 'user' and 'project'
 }
-interface SkillTarget { id: string; scope: 'user' | 'project'; projectDir?: string; label: string }
 ```
 
 **Seeing them.** The plugin names its agent's folders, and the core reads them, the same way for every agent. GLOBAL lists skills available everywhere: the person's own, synced, managed by an organisation, and from plugins. PROJECTS lists each project's local skills. Projects are the folders Operator has seen sessions in, plus any the person adds. One folder can serve two agents: Copilot reads a project's `.claude/skills` as well as its own. Entries with the same `folderId` are shown once, with each agent's sigil.
@@ -347,18 +349,23 @@ interface SkillTarget { id: string; scope: 'user' | 'project'; projectDir?: stri
 
 It never says a skill is safe. With nothing found it says "Nothing flagged. Read it before you trust it." The person can mark a skill REVIEWED. That stores its hash, and if the files change it shows CHANGED SINCE REVIEW.
 
-**Installing them.** From a GitHub repository or a local folder **[call]**:
+**Installing them.** `npx skills` does the work, in a project or globally. Skills in a project stay maintainable through its `skills-lock.json`. Claude's plugins are handled the same way, and there is a security check **[adam]**. How it works is **[call]**:
 
-1. Enter `owner/repo`, a GitHub link, or choose a folder.
-2. Operator downloads the repository's archive at one exact commit into its own data folder and lists the skills in it. Nothing is run.
-3. The person reviews the chosen skill.
-4. They choose where it goes: which agents, and global or which project. INSTALL copies it there.
+1. Enter `owner/repo`, a Git link, or choose a folder.
+2. Operator runs the tool in a folder of its own, where no agent looks. Nothing from the skill is run.
+3. The person reviews the chosen skill: what rating services say, Operator's own facts, and every file.
+4. They choose a project or everywhere, and the agents. They see the exact command and the folders it changes. INSTALL runs it.
+5. Operator compares the result with what was reviewed. If it differs, everything is put back.
 
-The core fetches, checks and stages. The agent's plugin owns its folders and does the final copy. An existing skill is never overwritten. Operator records where each skill came from, its commit and its hash.
+The ratings come from Gen, Socket and Snyk through skills.sh, for public GitHub repositories only. Operator shows who said what, and keeps "not checked" apart from "nothing found". A flagged or unchecked skill can be installed, but only after the person ticks that they've read what it can do.
 
-Operator doesn't call `npx skills` or an agent's own installer **[call]**: that would need Node or the agent's CLI, and would run another program before the person has reviewed anything.
+An existing skill is never overwritten. The tool would do that without asking, so Operator looks first. The tool's version is fixed in Operator. It needs Node, and Operator says so, with help, if it's missing (section 5.10). In a project, `skills-lock.json` is the only record of where a skill came from: Operator keeps no second one, and never commits.
 
-**Removing them.** Only from the person's own and project folders, after a confirmation that shows the folder. If the entry is a link to a shared folder, only the link is removed.
+**Updating them.** Only when asked. The new version is staged and reviewed like a new skill, with what changed.
+
+**Removing them.** Only from the person's own and project folders, after a confirmation that shows the folders and the agents that lose it. If the entry is a link to a shared folder that the tool doesn't know, only the link is removed.
+
+**Claude's plugins.** Claude Code's own `claude plugin` commands stage, install, update and remove them. They can run code without the agent deciding to, so review lists every hook, server, monitor and program they bring. No service rates them, and the screen says so.
 
 ### 4.10 Which agents, and what happens with the others
 
@@ -643,7 +650,7 @@ When Operator needs something changed on the person's computer or in their envir
 - **Help.** The exact command to copy, or the exact place in the system's settings. Then CHECK AGAIN, which says what it found.
 - **Say how to undo it**, or that there is no known way.
 - **Never silently.** Operator doesn't change environment variables, shell files, system settings, services or another program's settings. It doesn't run `sudo`. The person does those, or doesn't.
-- **What Operator does itself** happens only after a button that says what it will do: UPDATE for a clone today, installing skills later.
+- **What Operator does itself** happens only after a button that says what it will do: UPDATE for a clone, and installing, updating and removing skills, which shows the exact command first.
 - **Every setting Operator has is in the app**, in SETTINGS or PLUGINS, and not only in the config file **[adam]**.
 - A setting that would record what people type is never suggested without saying so plainly.
 
@@ -671,7 +678,8 @@ The Mac's own menus hold the settings, the screens, the rain's controls and the 
 
 | Situation | What the person sees |
 |---|---|
-| Installing a skill fails part-way | Nothing is left behind in the agent's folder. The error says which target failed. |
+| Installing or updating a skill fails part-way | The folders and the lock file are as they were before. The error says what the tool reported. |
+| Node, or Claude Code for its plugins, is missing | What is needed and why, the command to copy, and CHECK AGAIN. Seeing and reviewing installed skills still works. |
 | No agent data on this machine | An ASCII empty state listing what each plugin looked for |
 | A screen is unplugged | Its wall closes and its sessions move to the screens that are left, the main window included. |
 | One plugin crashes | Its sessions stay, marked STALE. Others are unaffected. PLUGINS shows the error. |

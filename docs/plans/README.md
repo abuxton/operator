@@ -41,7 +41,7 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 25 | [Meet accessibility standards](25-accessibility.md) | 24 | 0.1.1 |
 | 26 | [Mac menus and a menu bar icon](26-mac-menus.md) | 24 | 0.1.1 |
 | 14 | [See and review skills](14-skills.md) | 06 | first after v1 |
-| 15 | [Install and remove skills](15-install-skills.md) | 14 | first after v1 |
+| 15 | [Install, update and remove skills](15-install-skills.md) | 14 | first after v1 |
 | 11 | [Plugins from outside the app](11-external-plugins.md) | 06 | next |
 | 12 | [Cloud sessions](12-cloud.md) | 06 | next |
 | 16 | [Load sounds](16-load-sounds.md) | 05 | next |
