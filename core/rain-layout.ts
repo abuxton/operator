@@ -236,6 +236,14 @@ function screenAt({ key, streams }: StreamGroup, tile: Box, density: number): Pl
 const titleAt = ({ key }: StreamGroup, tile: Box): Placed =>
   ({ key, ...inset(tile), cell: CELL.min, frame: true, form: 'title', streamIds: [], opacity: 1 })
 
+/** Where columns of filler stand between two edges: evenly, each about as wide as a stream. Less than most of a column stays empty. */
+export function fillBetween(from: number, to: number, cell: number): number[] {
+  const fit = (to - from) / cell
+  const count = fit < 0.7 ? 0 : Math.round(fit)
+  const pitch = (to - from) / count
+  return Array.from({ length: count }, (_, i) => from + (i + 0.5) * pitch - cell / 2)
+}
+
 // Moving from one layout to another
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)

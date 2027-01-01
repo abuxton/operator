@@ -1,5 +1,7 @@
 .wall { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .wall canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wall canvas[data-fill] { transition: opacity 0.4s; }
+.wall[data-gliding='true'] canvas[data-fill] { opacity: 0; }
 .sessions { position: absolute; inset: 0; }
 
 .session { position: absolute; color: var(--agent, var(--op-accent)); }
