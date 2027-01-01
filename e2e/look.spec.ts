@@ -103,3 +103,18 @@ test('nothing moves with less motion, or with the rain off', async ({ launch }) 
   await goTo(page, 'TOKENS')
   expect(await rain(page).getAttribute('data-rain')).toBe('settled')
 })
+
+test('less motion skips the start-up when asked for again, and ends one that is playing', async ({ launch }) => {
+  const { page } = await launch()
+  await page.getByRole('navigation').getByRole('button', { name: 'SETTINGS' }).click()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('button', { name: 'PLAY THE START-UP AGAIN' }).click()
+  await expect(page.getByRole('heading', { name: 'RAIN' })).toBeAttached()
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.getByRole('navigation').getByRole('button', { name: 'SETTINGS' }).click()
+  await page.getByRole('button', { name: 'PLAY THE START-UP AGAIN' }).click()
+  await expect(page.getByRole('status', { name: 'Operator is starting' })).toBeVisible()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.getByRole('heading', { name: 'RAIN' })).toBeAttached()
+})
