@@ -36,7 +36,8 @@ There is no calendar. A release is cut when `develop` has something worth having
 7. **Tag.** Tag that merge commit `v0.2.0`. The workflow builds again, from the tag, into a new draft.
 8. **Back into `develop`.** Merge `main` into `develop` by pull request, before publishing. A clone on `develop` can then get the release as soon as it hears of it.
 9. **Publish.** adam opens the installer from the final draft once, reads the notes, and presses Publish.
-10. **Tidy.** Delete the candidates' drafts and the release branch. Keep the tags.
+10. **Homebrew.** Claude runs the script that updates the cask from the published release, and opens a pull request into `main` from `release/0.2.0-brew`. adam approves it. Until it is merged, people who use brew stay on the version before. The first time, this adds the cask.
+11. **Tidy.** Delete the candidates' drafts and the release branch. Keep the tags.
 
 Always use merge commits here, never squash. Squashing makes `main` and `develop` look different when they aren't, and the next release then conflicts.
 
@@ -61,7 +62,7 @@ They live in one place, the GitHub release. GitHub's list of merged pull request
 - What is new, in a few sentences
 - What was fixed
 - What is limited, and what nobody has tried
-- How to install it, with the Open Anyway step on macOS
+- How to install it, with Homebrew or by hand, and the Open Anyway step
 
 No real session names, paths or pictures.
 
@@ -69,12 +70,13 @@ No real session names, paths or pictures.
 
 1. Make `hotfix/<what-it-fixes>` from `main`. Fix it, with a test that failed before, and raise the patch number.
 2. Open a pull request into `main`. The same checks apply. A candidate is optional, but adam still tries the draft.
-3. Tag, merge `main` back into `develop`, and publish, as in steps 7 to 9. If a release branch is open, merge `main` into that too.
+3. Tag, merge `main` back into `develop`, publish, and update the cask, as in steps 7 to 10. If a release branch is open, merge `main` into that too.
 
 ## When a release is bad
 
 - **Never move or reuse a published tag**, and never swap a file in a published release. People may already have it.
 - Mark the release as a pre-release on GitHub. Operator then stops announcing it, and the one before becomes the latest again.
+- If the cask points at it already, revert that pull request on `main`, so that nobody new gets it from brew. People who have it keep it.
 - Cut a fix with a higher number. An older version can't be offered to people who have the bad one, because Operator only announces newer ones.
 - A candidate, or a final draft that was never published, can simply be deleted. Use the next number for another candidate.
 
@@ -85,6 +87,7 @@ This is built already (10.3).
 - Once a day it asks GitHub for the repository's latest release. Drafts and pre-releases don't count, so nobody hears about a candidate.
 - It compares the release's tag with its own number. `0.2.0` is newer than `0.2.0-rc.1`, so someone on a candidate hears about the final version. They don't hear about the next candidate.
 - **An installed app** shows the new version in its version tag, and GET opens the release page. It doesn't replace itself (10.5 to 10.7).
+- **An app installed with Homebrew** shows the same notice, with the `brew upgrade` command to copy (10.10). brew itself reads the cask on `main`, and never looks at drafts.
 - **A clone** shows the same notice, but UPDATE follows its branch, not the release. On `main` it gets releases only. On `develop` it gets everything merged so far, released or not.
 
 `git clone` gives `main`, which holds only documents until the first release. After that, the README tells people to stay on `main` unless they want the newest work.
