@@ -12,6 +12,8 @@ A Mac app that shows what your coding agents are doing, drawn as falling code. E
 - **RAIN** shows who is working, and a white rabbit hops through a session that waits for your answer. It can fill every screen you have. [How to read the rain](docs/reading-the-rain.md) explains every mark.
 - **SESSIONS** lists them all, with search, filters, your own tags and notes, and the command that carries each one on.
 - **TOKENS** and **ACTIVITY** show what was used and when, by day, project and model.
+- **In the Mac's menu bar**, an icon shows when a session waits for you, also while the window is closed.
+- **Accessible mode** keeps the rain still and makes everything easier to read. [Accessibility](docs/accessibility.md) says what was checked.
 
 The sessions in these pictures are invented.
 
@@ -31,7 +33,7 @@ The last two record little about a chat, so Operator shows less of them. [The fu
 
 You need a Mac with an Apple chip (M1 or later).
 
-1. Download the `.dmg` file from [the latest release](https://github.com/abuxton/operator/releases/latest). If there is none yet, [run it from the code](#run-it-from-the-code).
+1. Download the `.dmg` file from [the latest release](https://github.com/abuxton/operator/releases/latest).
 2. Open it, and drag Operator to Applications.
 3. Open Operator. macOS stops it, because Operator isn't signed with a paid Apple account, so Apple can't say who made it. Close the warning.
 4. If your file came from the address above, go to System Settings, Privacy & Security, and press **Open Anyway** next to Operator. That allows this one app, and the protection stays on for everything else.
