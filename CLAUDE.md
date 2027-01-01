@@ -9,7 +9,10 @@ A desktop monitor for coding-agent workload: Electron, React 18, TypeScript, Vit
 | `npm run dev` | Runs the app with live reload. `OPERATOR_DEVTOOLS=1` opens the developer tools. |
 | `OPERATOR_DEMO=1 npm run dev` | The same with the demo plugin's 24 invented sessions. |
 | `OPERATOR_EXTRA_SCREEN=1 npm run dev` | Pretends there is a second screen, so USE ALL SCREENS opens a wall as a small window. |
-| `npx electron-builder --dir` | Packages the built app into `release/`, unsigned, to check that it works packaged. |
+| `npm run package` | Builds the app and its installers for this system into `release/`. Add `-- --dir` for only the app, without an installer. |
+| `npm run test:package` | Opens the packaged app and checks it: sessions, signature, licences, no demo. Package first. CI runs it on Linux, macOS and Windows. |
+| `npm run docs:licences` | Writes the licences of everything that ships into `THIRD_PARTY_NOTICES.md`. `lint` fails while it is out of date, and the build fails if something is bundled without one. |
+| `node scripts/icon.mjs` | Draws the app's icon into `build/`, from the map in that file. |
 | `npm run lint` | ESLint, no warnings allowed, then `scripts/check-style.mjs`: no fixed colours outside `src/theme/`, and ASCII art within 80 by 16 |
 | `npm run docs:config` | Writes `docs/configuration.md` from the settings in `core/config.ts`. `lint` fails while it is out of date. |
 | `npm run docs:agents` | Writes `docs/supported-agents.md` from the plugins' manifests and `plugins/support.json`. `lint` fails while it is out of date. |

@@ -71,9 +71,9 @@ async function isWritable(target: string): Promise<boolean> {
     const info = await stat(target).catch(() => null)
     if (info && !(info.mode & 0o222)) return false
     if (info) await access(target, constants.W_OK)
-    // The separator makes this fail when it isn't a folder.
-    await access(path.dirname(target) + path.sep, constants.W_OK)
-    return true
+    const folder = path.dirname(target)
+    await access(folder, constants.W_OK)
+    return (await stat(folder)).isDirectory()
   } catch {
     return false
   }

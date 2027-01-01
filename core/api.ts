@@ -58,6 +58,8 @@ interface Calls {
     version(): Promise<string>
     /** Opens an https link in the default browser. */
     openExternal(url: string): Promise<void>
+    /** Opens the licences of the code and fonts that Operator contains. */
+    openNotices(): Promise<void>
   }
   window: {
     minimize(): Promise<void>
@@ -170,6 +172,7 @@ const CHANNELS: Record<Channel, true> = {
   'app.platform': true,
   'app.version': true,
   'app.openExternal': true,
+  'app.openNotices': true,
   'window.minimize': true,
   'window.maximize': true,
   'window.close': true,

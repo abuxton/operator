@@ -25,6 +25,11 @@ app.setAppUserModelId('com.abuxton.operator')
 let win: BrowserWindow | null = null
 const none = z.tuple([])
 
+/** Not every computer has an app for each kind of file. */
+async function openFile(file: string): Promise<void> {
+  if (await shell.openPath(file)) shell.showItemInFolder(file)
+}
+
 async function start(): Promise<void> {
   await app.whenReady()
   const userData = app.getPath('userData')
@@ -53,6 +58,9 @@ async function start(): Promise<void> {
     if (!isAllowedExternal(url)) throw new Error('Only https links can be opened')
     await shell.openExternal(url)
   })
+  handle('app.openNotices', none, () => openFile(app.isPackaged
+    ? path.join(process.resourcesPath, 'THIRD_PARTY_NOTICES.txt')
+    : path.join(app.getAppPath(), 'THIRD_PARTY_NOTICES.md')))
   handle('window.minimize', none, () => win?.minimize())
   handle('window.maximize', none, () => (win?.isMaximized() ? win.unmaximize() : win?.maximize()))
   handle('window.close', none, () => win?.close())
@@ -65,9 +73,7 @@ async function start(): Promise<void> {
   handle('config.status', none, () => ({ ...config.status(), file: path.join(dir, CONFIG_FILE) }))
   handle('config.open', z.tuple([z.enum(['config', 'defaults'])]), async (which) => {
     if (which === 'config') await config.ensure()
-    const file = path.join(dir, which === 'config' ? CONFIG_FILE : DEFAULTS_FILE)
-    // Not every computer has an app for JSON files.
-    if (await shell.openPath(file)) shell.showItemInFolder(file)
+    await openFile(path.join(dir, which === 'config' ? CONFIG_FILE : DEFAULTS_FILE))
   })
   handle('config.reset', none, () => config.reset())
   handle('config.chooseFolder', none, async () => {
