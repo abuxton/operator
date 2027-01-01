@@ -110,6 +110,8 @@ export function createServer({ dir, dataDir, port: typed, log, now = Date.now, t
   let models = new Map<string, string>()
   let before: Metrics | undefined
   let busy: Promise<SessionRecord[]> | undefined
+  /** Whether the last look found the server. Ollama logs each question, so this answers the next `detect`. */
+  let seen: boolean | undefined
 
   async function askModels(): Promise<Map<string, string> | undefined> {
     try {
@@ -134,6 +136,7 @@ export function createServer({ dir, dataDir, port: typed, log, now = Date.now, t
     const metrics = await askMetrics(at)
     const same = metrics && before && metrics.memory === before.memory && metrics.requests === before.requests
     const open = same ? models : await askModels()
+    seen = Boolean(open)
     // Off, or another program.
     if (!open) {
       models = new Map()
@@ -187,9 +190,14 @@ export function createServer({ dir, dataDir, port: typed, log, now = Date.now, t
       if (!fs.existsSync(dir)) return { available: false, problem: 'not-installed', reason: `It looked in ${dir}` }
       if (port === undefined) return { available: false, problem: 'needs-setup', reason: 'The port has to be a whole number from 1 to 65535. Ollama uses 11434 unless you changed it.' }
       state ??= await file.load()
+      const on = seen ?? Boolean(await askModels())
+      seen = undefined
+      if (on) return { available: true }
+      const off = `Ollama's server isn't running, or doesn't use port ${port}.`
       // Earlier days stay in sight while the server is off.
-      if (state.days.length || models.size || await askModels()) return { available: true }
-      return { available: false, reason: `Ollama's server isn't running, or doesn't use port ${port}. Nothing is wrong: it starts to show when the server does.` }
+      return state.days.length
+        ? { available: true, reason: `${off} What it did earlier is still here.` }
+        : { available: false, reason: `${off} Nothing is wrong: it starts to show when the server does.` }
     },
     scan: () => busy ??= look().finally(() => { busy = undefined }),
   } satisfies PlatformRuntime

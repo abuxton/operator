@@ -15,7 +15,8 @@ const WORDS: Record<PluginState, string> = {
 }
 
 export function PlatformRow({ platform, agentOff, act }: { platform: PluginList['plugins'][number]; agentOff: boolean; act: Act }) {
-  const { id, name, packageId, state, problem, limits, enabled, methods, sessions, unreadable, lastScanAt, settings, values } = platform
+  const { id, name, packageId, state, reason, problem, limits, enabled, methods, sessions, unreadable, lastScanAt, settings, values } = platform
+  const offline = state === 'ready' && Boolean(reason)
   const facts = [
     // One that only annotates adds to sessions that another platform found.
     methods.includes('scan') ? `${sessions} session${sessions === 1 ? '' : 's'}` : `adds to ${sessions} session${sessions === 1 ? '' : 's'}`,
@@ -27,7 +28,7 @@ export function PlatformRow({ platform, agentOff, act }: { platform: PluginList[
       <div className={styles.line}>
         <span className={styles.platformName}>{name}</span>
         {limits && <span className={styles.state}>LIMITED</span>}
-        <span className={styles.state} data-state={state}>{agentOff && enabled ? 'OFF WITH ITS AGENT' : WORDS[state]}</span>
+        <span className={styles.state} data-state={offline ? 'offline' : state}>{agentOff && enabled ? 'OFF WITH ITS AGENT' : offline ? 'OFFLINE' : WORDS[state]}</span>
         <Switch label={name} on={enabled} onChange={(on) => act(window.operator.plugins.setEnabled(id, on))} />
       </div>
       {state !== 'disabled' && <p className={styles.facts}>{facts.join(' · ')}</p>}

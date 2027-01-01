@@ -347,6 +347,25 @@ describe('problems', () => {
     expect(status('acme/cli').problem).toBe('no-data')
   })
 
+  it('keeps a platform that worked, and says what is wrong now', async () => {
+    const { host, status, answers } = setUp(undefined, { answers: { detect: () => ({ available: true }) } })
+    host.start()
+    await wait(0)
+    expect(status('acme/cli').reason).toBeUndefined()
+    const changed = vi.fn()
+    host.onChange(changed)
+    for (const available of [true, false]) {
+      answers.detect = () => ({ available, reason: 'The server is off' })
+      await host.recheck('acme/cli')
+      expect(status('acme/cli')).toMatchObject({ state: 'ready', reason: 'The server is off' })
+    }
+    expect(changed).toHaveBeenCalledOnce()
+    answers.detect = () => ({ available: true })
+    await host.recheck('acme/cli')
+    expect(status('acme/cli')).toMatchObject({ state: 'ready' })
+    expect(status('acme/cli').reason).toBeUndefined()
+  })
+
   it('takes a reason without a problem', async () => {
     const { host, status } = setUp(undefined, { answers: { detect: () => ({ available: false, reason: 'No data' }) } })
     host.start()

@@ -155,10 +155,13 @@ describe('ollama/server', () => {
     const before = port
     await close()
     expect(await ours.scan()).toMatchObject([{ status: 'ended', daily: [{ inputTokens: 10 }] }])
-    expect(await ours.detect()).toEqual({ available: true })
+    const off = { available: true, reason: `Ollama's server isn't running, or doesn't use port ${before}. What it did earlier is still here.` }
+    expect(await ours.detect()).toEqual(off)
+    expect(await platform({ port: before }).detect()).toEqual(off)
     await listen(Number(before))
     metrics({ prompt: 5 })
     expect(await ours.scan()).toMatchObject([{ status: 'running', daily: [{ inputTokens: 15 }] }])
+    expect(await ours.detect()).toEqual({ available: true })
   })
 
   it('gains tokens once a newer Ollama is there, without a restart of Operator', async () => {
@@ -186,6 +189,17 @@ describe('ollama/server', () => {
     await ours.scan()
     expect(asked.filter((line) => line === 'GET /api/ps')).toHaveLength(2)
     expect(new Set(asked)).toEqual(new Set(['GET /metrics', 'GET /api/ps']))
+  })
+
+  it('knows from the last look whether the server is on, and asks only if there was none since', async () => {
+    const ours = platform()
+    loaded(model('a'))
+    await ours.scan()
+    const before = asked.length
+    expect(await ours.detect()).toEqual({ available: true })
+    expect(asked).toHaveLength(before)
+    await ours.detect()
+    expect(asked).toHaveLength(before + 1)
   })
 
   it('takes another program on the port for no server', async () => {

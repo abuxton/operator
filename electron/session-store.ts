@@ -150,6 +150,8 @@ export function createSessionStore({ host, meta, isVisible }: {
       ...statuses.filter(({ state }) => state === 'unavailable').map(({ id }) => host.recheck(id)),
       scanAll(statuses),
     ])
+    // After the scan, so that a plugin can answer from what it just saw.
+    await Promise.all(statuses.filter(({ state }) => state === 'ready').map(({ id }) => host.recheck(id)))
   }
 
   host.onChange(() => {
