@@ -279,7 +279,7 @@ The core owns tags, notes, pins and renames for every agent, in `<userData>/meta
 
 **Continuing a session** **[adam]**: `continueCommand` is shown whole, to copy. Operator never runs it. The plugin quotes any folder name in it, and gives no command when the name can't be pasted safely.
 
-For the four marks (section 5.2), a record gains optional fields for where the session runs, whether it waits for the person, and what it is doing. Job 5.8 settles their form. Like everything here, they are left out when the plugin doesn't know.
+For the marks (section 5.2), a record gains optional fields for where the session runs, whether it waits for the person, and what it is doing. Job 5.8 settles their form. Like everything here, they are left out when the plugin doesn't know.
 
 `status` is `running` only when there is evidence, such as a live process id. A platform that can't tell says `unknown`; the UI doesn't guess.
 
@@ -481,18 +481,19 @@ The marks here stand in for whichever set is chosen.
 
 Pointing at or focusing any stream decodes that session **[adam]**: each stream spells its own label downwards while the rain goes on falling, and a panel of fixed height below gives the session's title, agent, platform and context use, with a button for each stream. What a click does depends on the layout (below). On touch, the first tap decodes and the second counts as the click.
 
-**Four marks [adam, being built]:** every session becomes exactly four columns, and the mark at the top of each says one thing. This replaces the table above once it is merged. adam chose it from a [moving mock-up](https://claude.ai/artifact/Q2MsrP79NmV2BGcgNMvqia):
+**Five marks [adam, being built]:** every session becomes exactly five columns, and the mark at the top of each says one thing. This replaces the table above once it is merged. adam chose it from a [moving mock-up](https://claude.ai/artifact/Q2MsrP79NmV2BGcgNMvqia):
 
 | Column | Says | When it isn't known |
 |---|---|---|
-| 1 | The agent. Its length is the share of the context window in use | Always known |
+| 1 | The agent | Always known |
 | 2 | Where it runs: terminal, desktop app, editor, cloud or in the background | A question mark |
 | 3 | Its state: working, waiting for the person, ready, or ended | What `status` tells, and no more |
 | 4 | What it is doing, such as reading, editing or running a command | A question mark |
+| 5 | How full its context is: a cup that fills up **[adam]** | A question mark |
 
 - The marks stay still while the rain falls. Each has its session's own colour, and each column a slightly different tone, so they can be read without standing out **[adam]**. Only the rabbit is white. Letters are the default, and a setting shows icons instead **[adam]**. Icons are our own drawings, never a company's logo.
 - The counts of tools, files, subagents and skills lose their own columns. They are listed when the person points at the session.
-- **The white rabbit [adam]** is one white character, an upside-down R whose legs are the ears. It hops down through the four columns of a session that is blocked until the person answers a question or gives a permission, and only then. A session that has finished its turn shows *ready*. The third mark is the same character, standing still, and with reduced motion that is all there is.
+- **The white rabbit [adam]** is one white character, an upside-down R whose legs are the ears. It hops down through the columns of a session that is blocked until the person answers a question or gives a permission, and only then. A session that has finished its turn shows *ready*. The third mark is the same character, standing still, and with reduced motion that is all there is.
 - Nothing is guessed. A platform that can't tell whether a session waits never gets a rabbit.
 - Sessions are read every 10 seconds, so a rabbit can come or go that late.
 

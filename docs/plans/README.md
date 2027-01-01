@@ -57,7 +57,7 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 | When | What |
 |---|---|
 | Done on 2027-01-01 | 09. 18.2 and 18.4, Ollama. 10.2, packaging. 8.3 and 8.4. 23.1, the two standard files. 23.2 and 23.3, the page for each plugin. 5.7, the fill |
-| Now, side by side | 5.8, the four marks and the rabbit. Then 23.4, the guide for contributors, which describes them. 24, keyboard control and help |
+| Now, side by side | 23.4, the guide for contributors. 5.8, the five marks and the rabbit. Then 24, keyboard control and help |
 | After 23.4 | 19.4, for chats in Apple's `fm`, written by following that guide |
 | Last | 10.9, a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it, and 10.10, which puts it in Homebrew |
 | First after the release | Skills: 14, then 15 (adam, 2026-12-31) |
