@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import type { Block, Inline } from '../../../core/read-document'
 import { Command } from './Command'
 import styles from './Document.module.css'
-import { ExternalLink } from './ExternalLink'
+import { ExternalLink } from '../../shell/ExternalLink'
 
 /** Words with their emphasis, code and links. */
 export const Words = ({ parts }: { parts: Inline[] }) => parts.map((part, at) => {

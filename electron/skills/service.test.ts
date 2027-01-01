@@ -20,11 +20,11 @@ const agent = (id: string, skillsId?: string) => ({ contributes: [{ kind: 'agent
 const staged = { id: 's', source: { kind: 'github', source: 'acme/kit' }, skills: [{ id: 'one', hash: 'h' }, { id: 'two', hash: 'h' }], leftOut: [] } as unknown as Staged
 const def = (over: Partial<SkillDef> = {}) => ({ folder: at('shop/.acme/skills/one'), scope: 'project', projectDir: at('shop'), removable: true, ...over }) as SkillDef
 
-function create(skill = def()) {
+function create(skill = def(), others: string[] = []) {
   const changer = {
     foldersFor: vi.fn(async (ids: string[]) => ids.map((id) => (id === 'loner' ? '/own' : '/shared'))),
     taken: vi.fn(async () => ({ two: 'other' })),
-    existing: vi.fn(async () => [at('shop/.agents/skills/one')]),
+    existing: vi.fn(async () => ({ same: [at('shop/.acme/skills/one'), at('shop/.agents/skills/one')], others })),
     install: vi.fn(async () => []), update: vi.fn(async () => ({ id: 'one', state: 'done' })), check: vi.fn(async () => [] as unknown[]), remove: vi.fn(async () => undefined),
   }
   const stager = { stage: vi.fn(async () => staged), get: () => staged }
@@ -96,8 +96,18 @@ it('puts the answer about an update in its own words', async () => {
 it('removes it from every folder, and only when it is the person\'s own', async () => {
   const mine = create()
   await mine.installer.remove('k')
-  expect(mine.changer.remove).toHaveBeenCalledWith('one', [at('shop/.acme/skills/one'), at('shop/.agents/skills/one')], { projectDir: at('shop') })
+  expect(mine.changer.remove).toHaveBeenCalledWith('one', [at('shop/.acme/skills/one'), at('shop/.agents/skills/one')], { projectDir: at('shop') }, false)
   const theirs = create(def({ scope: 'plugin', removable: false }))
   await expect(theirs.installer.remove('k')).rejects.toThrow("can't remove")
   expect(theirs.changer.remove).not.toHaveBeenCalled()
+})
+
+it('says so when another skill has the name, and then updates neither', async () => {
+  lock({ source: 'acme/kit', sourceType: 'github', computedHash: 'x' })
+  const { installer, changer } = create(def(), ['/mine/one'])
+  expect(await installer.origin('k')).toMatchObject({ from: 'acme/kit', canUpdate: false, others: ['/mine/one'] })
+  await expect(installer.update('k', 's')).rejects.toThrow('/mine/one')
+  expect(changer.update).not.toHaveBeenCalled()
+  await installer.remove('k')
+  expect(changer.remove).toHaveBeenCalledWith('one', expect.any(Array), expect.any(Object), true)
 })

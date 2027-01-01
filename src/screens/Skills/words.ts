@@ -1,5 +1,7 @@
+import type { Taken } from '../../../core/installing'
 import type { SkillFact } from '../../../core/skill-review'
 import type { ReviewState, Skill } from '../../../core/skills'
+import type { LeftOut, NotChecked } from '../../../core/staging'
 
 export const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
@@ -40,3 +42,23 @@ export const UNREAD: Record<string, string> = {
 export const LINES_AT_FIRST = 1000
 /** The element id of a line in a skill's files. */
 export const lineId = (file: number, line: number) => `skill-file-${file}-line-${line}`
+
+/** Why a skill of a collection can't be chosen for a place. */
+export const TAKEN: Record<Taken, [tag: string, why: string]> = {
+  same: ['INSTALLED', 'It is installed here already.'],
+  older: ['ANOTHER VERSION', 'Another version of it is installed here. You can update that one on its own page.'],
+  other: ['NAME TAKEN', 'A skill of this name is here that npx skills didn’t install. Operator never replaces one.'],
+  tracked: ['NAME TAKEN', 'A skill of this name from another source is here. Operator never replaces one.'],
+}
+
+export const NOT_CHECKED: Record<NotChecked, string> = {
+  folder: 'It comes from a folder, and only public repositories on GitHub are rated.',
+  host: 'Only public repositories on GitHub are rated.',
+  'not-confirmed': 'skills.sh couldn’t confirm that the repository is public, so it wasn’t asked.',
+  'switched-off': 'A variable on this computer switches the ratings off: DO_NOT_TRACK or DISABLE_TELEMETRY.',
+}
+
+export const LEFT_OUT: Record<LeftOut['why'], string> = {
+  details: 'its SKILL.md has no name or description at the top', outside: 'it is a link that leads out of the skill', broken: 'it is a link that leads nowhere',
+  loop: 'it is a link that leads back to itself', name: 'its folder has a name that the skills tool doesn’t take',
+}
