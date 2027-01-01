@@ -136,6 +136,8 @@ interface Calls {
     others(): Promise<OtherAgent[]>
     /** Switches one agent or platform. */
     setEnabled(id: string, on: boolean): Promise<void>
+    /** The text of a package's own document, which anyone may have written. Null when it has none that can be read. */
+    document(packageId: string): Promise<string | null>
     /** Restarts a package. */
     retry(packageId: string): Promise<void>
     /** Saves some of a platform's settings and restarts its package. A folder can only be cleared, with ''. */
@@ -207,6 +209,7 @@ const CHANNELS: Record<Channel, true> = {
   'plugins.list': true,
   'plugins.others': true,
   'plugins.setEnabled': true,
+  'plugins.document': true,
   'plugins.retry': true,
   'plugins.saveSettings': true,
   'plugins.chooseFolder': true,

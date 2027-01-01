@@ -52,6 +52,7 @@ test('has every plugin with its document, but the demo', async ({ launch }) => {
   const ids = readdirSync('plugins', { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== 'demo').map(({ name }) => name)
   expect(files).toEqual(expect.arrayContaining(['support.json', ...ids.flatMap((id) => [`${id}/operator.plugin.json`, `${id}/README.md`])]))
   expect(files).not.toContain('demo')
+  for (const id of ids) expect(await page.evaluate((given) => window.operator.plugins.document(given), id), id).toContain('## What you see')
   expect((await page.evaluate(() => window.operator.plugins.list())).refused).toEqual([])
 })
 

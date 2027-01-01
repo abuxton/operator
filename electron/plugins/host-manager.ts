@@ -284,7 +284,7 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
       const { id: packageId, version, access } = entry.pkg.manifest
       return entry.pkg.manifest.contributes.map((item): PluginStatus => {
         const common = {
-          id: item.id, kind: item.kind, name: item.name, packageId, version, access,
+          id: item.id, kind: item.kind, name: item.name, packageId, version, access, requires: item.requires,
           enabled: !disabled.has(item.id), log: [...entry.log],
         }
         if (item.kind === 'agent') {

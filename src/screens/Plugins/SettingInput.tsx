@@ -29,7 +29,13 @@ export function SettingInput({ platformId, field: { key, label, help, type }, va
       {type === 'toggle' && <Switch label={label} on={value === true} onChange={save} />}
       {type === 'text' && (
         <div className={styles.controls}>
-          <input id={id} value={draft} maxLength={1000} aria-describedby={help && `${id}-help`} onChange={(event) => setDraft(event.target.value)} />
+          <input id={id} value={draft} maxLength={1000} aria-describedby={help && `${id}-help`} onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || draft === text) return
+              // The first Escape takes back what was typed. The next one leaves the page.
+              event.preventDefault()
+              setDraft(text)
+            }} />
           <button className={styles.action} disabled={draft === text}>SAVE</button>
         </div>
       )}
