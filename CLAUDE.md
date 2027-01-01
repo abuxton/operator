@@ -48,6 +48,7 @@ Imports go one way: everything may import `core`, `core` imports none of the oth
 - No agent names outside `plugins/`. `core/boundary.test.ts` enforces this once there are plugins.
 - Colours come from `--op-*` variables only. `core/palette.ts` derives them all from the person's accent and background. Use `--op-accent-text` for accent-coloured text and `--op-accent` only as a fill, with `--op-on-accent` on top.
 - Text sizes are `calc(13px * var(--op-text-scale))`, so they follow the person's text size. ASCII art, the rain and icons keep plain sizes.
+- If the person has to change something outside Operator, such as an environment variable, a system setting or another program, the app says what, why and how to undo it, gives the exact command to copy and a way to check again (spec section 5.10). For a plugin, that goes in its manifest (ticket 23). Never change it silently, and never run `sudo`. Every setting has a control in the app.
 - If a job can't be done as written, stop and ask. Don't widen the plugin contract or the scope to get past it.
 
 ## Adding a setting
@@ -72,6 +73,12 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 ## The home screen
 
 `core/workload.ts` turns sessions into groups of streams, `core/rain-layout.ts` says where they go, `src/rain/live.ts` moves them and `src/rain/RainWall.tsx` puts buttons over them. It opens in Downpour and stays there; a click, the MONITORS button or the settle setting (`src/rain/useRainLayout.ts`) goes to Monitors. Each window has its own layout. A wall is the same page opened with `?wall=<id>`; `electron/walls.ts` decides which screens have one and `core/rain-walls.ts` which sessions each gets. An event goes to every window, not only the main one.
+
+## TOKENS and ACTIVITY
+
+`core/stats.ts` does every sum, over sessions on disk and remembered ones together; the screens only draw (`src/screens/useCounted.ts` brings them both). Tokens per day come from `daily`, so they fit any range. Cost and models are for whole sessions, and the screen says so. An agent's own total can be more than its days add up to. Its session files don't show when the rest was used, so those tokens have no day: they count only in a range that holds the whole session, and the screen says how many there are. Input and output are never added up, and a figure that not every session has says how many it covers.
+
+`electron/history-store.ts` keeps each session's numbers in `history/<year>.json` in the app's data folder, because agents delete old sessions. `core/history.ts` lists what is kept: never a title, a prompt or a note.
 
 ## Adding a plugin
 

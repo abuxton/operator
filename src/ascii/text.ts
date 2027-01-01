@@ -32,6 +32,9 @@ export function bar(value: number, width: number): string {
 
 const LEVELS = '▁▂▃▄▅▆▇█'
 
+/** One column of a chart: from nothing, `·`, to full, `█`. */
+export const column = (value: number): string => (value > 0 ? LEVELS[Math.max(0, Math.ceil(Math.min(1, value) * 8) - 1)] : '·')
+
 export function spark(values: number[]): string {
   const min = Math.min(...values)
   const range = Math.max(...values) - min

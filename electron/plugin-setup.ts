@@ -6,9 +6,11 @@ import { app, BrowserWindow, dialog, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import type { ReadConfig } from '../core/config'
+import { goneFromDisk, uncheckedCount } from '../core/history'
 import { metaPatch } from '../core/session-meta'
 import { parseSupport } from '../core/support'
 import type { ConfigStore } from './config-store'
+import { openHistoryStore } from './history-store'
 import { handle } from './ipc'
 import { openMetaStore } from './meta-store'
 import { checkValues, valuesOf } from './plugin-settings'
@@ -46,6 +48,8 @@ export async function setUpPlugins(
   send: (event: OperatorEvent) => void,
 ): Promise<Plugins> {
   const meta = await openMetaStore(path.join(userData, 'meta'))
+  const historyFolder = path.join(userData, 'history')
+  const history = await openHistoryStore(historyFolder)
   const fieldsOf = (platformId: string) => packages.flatMap(({ manifest }) => manifest.contributes)
     .flatMap((item) => (item.kind === 'platform' && item.id === platformId ? item.settings ?? [] : []))
   const valuesIn = (settings: ReadConfig['plugins']['settings'], id: string) => valuesOf(fieldsOf(id), settings[id], homedir())
@@ -66,7 +70,11 @@ export async function setUpPlugins(
   })
   const reveal = createReveal({ sessions, home: homedir(), show: (file) => shell.showItemInFolder(file) })
   sessions.onChange(() => send('sessions.changed'))
-  sessions.onScan(() => send('plugins.changed'))
+  sessions.onScan((platform, startedAt) => {
+    // Invented sessions are not worth keeping, and stale ones were kept when they were fresh.
+    history.record(sessions.list().filter(({ agent, platforms, stale }) => agent !== 'demo' && !stale && platforms[0] === platform), startedAt)
+    send('plugins.changed')
+  })
   host.onChange(() => send('plugins.changed'))
 
   const packageOf = (pluginId: string) => {
@@ -99,6 +107,14 @@ export async function setUpPlugins(
   handle('sessions.setMeta', z.tuple([id, metaPatch]), (key, patch) => sessions.setMeta(key, patch))
   handle('sessions.reveal', z.tuple([id, z.int().nonnegative().optional()]), (key, fileIndex) => reveal.reveal(key, fileIndex))
   handle('sessions.folderGone', z.tuple([id]), (key) => reveal.folderGone(key))
+  handle('history.get', none, () => {
+    const all = [history.sessions(), sessions.list(), pluginList(host.status(), sessions.info, refused).plugins] as const
+    return { began: history.began, folder: historyFolder, sessions: goneFromDisk(...all), unchecked: uncheckedCount(...all) }
+  })
+  handle('history.clear', none, async () => {
+    await history.clear()
+    send('sessions.changed')
+  })
   handle('plugins.list', none, () => pluginList(host.status(), sessions.info, refused))
   handle('plugins.others', none, async () => otherAgents(
     parseSupport(JSON.parse(await readFile(path.join(BUNDLED, 'support.json'), 'utf8'))), packages.map(({ manifest }) => manifest), homedir()))
@@ -128,7 +144,7 @@ export async function setUpPlugins(
     if (stopped) return
     event.preventDefault()
     sessions.stop()
-    void Promise.allSettled([host.stop(), meta.settled()]).then(() => {
+    void Promise.allSettled([host.stop(), history.close(), meta.settled()]).then(() => {
       stopped = true
       // Electron ignores a quit asked for while it is still handling this one.
       setImmediate(() => app.quit())

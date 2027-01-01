@@ -23,7 +23,7 @@ A marketplace. Automatic plugin updates. A real sandbox. Plugins that draw their
 **Build**
 - Look in `<userData>/plugins/<id>/`. Bundled packages win when ids clash.
 - New packages are off. Turning one on shows its name, version, folder and declared access, and: "This plugin can read and change any file you can, and use the network. Operator can't restrict it. Only turn on plugins you trust."
-- A plugin no longer inherits the app's whole environment. It gets a short fixed list and what it names in `access.env`, shown with its declared access. Job 12.3 describes it. Skip this if that is done.
+- A plugin no longer inherits the app's whole environment. It gets a short fixed list and what it names in `access.env` (23.1), shown with its declared access. Job 12.3 describes it. Skip this if that is done.
 - Trust is stored with a SHA-256 of the package's files. If they change, it is switched off and asks again.
 - Buttons: OPEN PLUGINS FOLDER and RESCAN.
 - Symlinked packages are allowed only with `OPERATOR_PLUGIN_DEV=1`, which also skips the hash check and restarts the plugin when its files change.
@@ -39,10 +39,11 @@ A marketplace. Automatic plugin updates. A real sandbox. Plugins that draw their
 
 ## Job 11.2: Author's guide and template
 
-**Needs:** 11.1. **Files:** `docs/plugins/{guide,contract}.md`, `examples/plugin-template/`, `core/contract/`
+**Needs:** 11.1. **Files:** `docs/plugins/{guide,reference,outside}.md`, `examples/plugin-template/`, `core/contract/`
 
 **Build**
 - A template with a manifest, a `scan`, one fixture, the contract test kit and a single-file build. It has no dependency on the Operator repo beyond a published or copied `contract` module; choose the simpler and say why.
+- Start from the template, guide and reference of job 23.4, which cover plugins in this repository. This job adds what is different from outside it. A package without a document still works, and its page says so.
 - A guide from an empty folder to sessions on screen, and a reference for every method, including `threads`, the skill methods, and the rules on `status` and masking secrets.
 - How a platform joins an agent from another package.
 

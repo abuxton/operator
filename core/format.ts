@@ -24,3 +24,20 @@ export function contextShare(context: SessionRecord['context']): { share: number
   const share = context.peak / context.window
   return { share, text: `${context.estimated ? '~' : ''}${Math.round(share * 100)}%` }
 }
+
+/** The last folder of a path. */
+export const folderName = (path?: string): string | undefined => path?.split(/[/\\]/).filter(Boolean).at(-1)
+
+// Dates without a time are read in UTC, so they stay what they are everywhere.
+const dateFormat = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
+  return (date: string): string => format.format(new Date(`${date}T00:00:00Z`))
+}
+/** `Tuesday 8 December`. */
+export const formatDay = dateFormat({ weekday: 'long', day: 'numeric', month: 'long' })
+/** `8 Dec`. */
+export const formatShortDay = dateFormat({ day: 'numeric', month: 'short' })
+/** `8 December 2026`. */
+export const formatDate = dateFormat({ day: 'numeric', month: 'long', year: 'numeric' })
+/** `1 session`, `5 sessions`, `no sessions`. */
+export const formatSessions = (count: number): string => `${count || 'no'} session${count === 1 ? '' : 's'}`

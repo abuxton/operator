@@ -3,3 +3,5 @@
 .dim { color: var(--op-text-dim); }
 .screen section { margin-bottom: 32px; scroll-margin-top: 12px; }
 .screen h2 { margin-bottom: 10px; font-size: calc(15px * var(--op-text-scale)); color: var(--op-accent-text); }
+/* Only for screen readers. */
+.screen .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

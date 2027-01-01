@@ -73,6 +73,55 @@ describe('copilot/cli', () => {
     expect(parseRecords(await cli().scan())).toMatchObject({ rejected: 0 })
   })
 
+  describe('tokens', () => {
+    const local = (day: number, hour: number) => new Date(2026, 0, day, hour).toISOString()
+    const prompt = { type: 'user.message', timestamp: local(1, 22), data: { content: 'hello' } }
+    const used = (timestamp: string, usage: object, event: object = {}) =>
+      ({ type: 'session.usage_record', timestamp, data: { usage: { model: 'big', initiator: 'agent', ...usage } }, ...event })
+
+    it('splits a session over midnight between two days, and by model', async () => {
+      write('late', [
+        prompt,
+        used(local(1, 23), { inputTokens: 100, outputTokens: 10, cacheReadTokens: 60, cacheWriteTokens: 30 }),
+        used(local(2, 1), { inputTokens: 200, outputTokens: 20 }),
+        used(local(2, 2), { model: 'small', inputTokens: 5, outputTokens: 1 }),
+      ])
+      const { daily, usage } = await scan('late')
+      expect(daily).toEqual([
+        { date: '2026-01-01', inputTokens: 100, outputTokens: 10 },
+        { date: '2026-01-02', inputTokens: 205, outputTokens: 21 },
+      ])
+      expect(usage).toEqual({
+        inputTokens: 215, outputTokens: 31, cacheReadTokens: 60, cacheCreationTokens: 30,
+        byModel: [
+          { model: 'big', inputTokens: 210, outputTokens: 30, cacheReadTokens: 60, cacheCreationTokens: 30 },
+          { model: 'small', inputTokens: 5, outputTokens: 1, cacheReadTokens: 0, cacheCreationTokens: 0 },
+        ],
+      })
+    })
+
+    it("counts a subagent's tokens, on the day they were used", async () => {
+      write('helped', [
+        prompt,
+        used(local(1, 23), { inputTokens: 100, outputTokens: 10 }),
+        used(local(2, 1), { inputTokens: 50, outputTokens: 5, initiator: 'sub-agent' }, { agentId: 'agent-1', occurredAt: local(1, 23) }),
+      ])
+      expect((await scan('helped')).daily).toEqual([{ date: '2026-01-01', inputTokens: 150, outputTokens: 15 }])
+    })
+
+    it('counts a request once when Copilot wrote it down twice', async () => {
+      const accounting = { sourceSessionId: 'twice', sequence: 1, usageId: 'u' }
+      write('twice', [prompt, used(local(1, 23), { inputTokens: 100, outputTokens: 10, accounting }),
+        used(local(1, 23), { inputTokens: 100, outputTokens: 10, accounting }, { checkpoint: true })])
+      expect((await scan('twice')).daily).toEqual([{ date: '2026-01-01', inputTokens: 100, outputTokens: 10 }])
+    })
+
+    it('says nothing for a session without usage events, whatever its shutdown says', async () => {
+      const { usage, daily } = await scan('shutdown-only')
+      expect({ usage, daily }).toEqual({ usage: undefined, daily: undefined })
+    })
+  })
+
   it('names the data folder in the command when it is not the usual one', async () => {
     expect((await scan('review', cli({ home: '/my data' }))).continueCommand).toBe(resumeCommand({ id: 'review', home: '/my data' }))
   })

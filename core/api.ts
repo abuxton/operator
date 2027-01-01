@@ -1,5 +1,6 @@
 import type { ActionResult, SessionDetail, SettingValues } from './contract'
 import type { Session, SessionMeta } from './merge'
+import type { History } from './history'
 import type { PluginList } from './plugins'
 import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
@@ -109,6 +110,12 @@ interface Calls {
     /** Whether the folder it ran in is no longer there. */
     folderGone(key: string): Promise<boolean>
   }
+  history: {
+    /** The numbers Operator kept of sessions that are no longer on disk. */
+    get(): Promise<History>
+    /** Forgets them, and begins to count again. */
+    clear(): Promise<void>
+  }
   plugins: {
     list(): Promise<PluginList>
     /** The agents without a plugin, those on this computer first. */
@@ -176,6 +183,8 @@ const CHANNELS: Record<Channel, true> = {
   'sessions.setMeta': true,
   'sessions.reveal': true,
   'sessions.folderGone': true,
+  'history.get': true,
+  'history.clear': true,
   'plugins.list': true,
   'plugins.others': true,
   'plugins.setEnabled': true,

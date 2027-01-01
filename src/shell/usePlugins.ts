@@ -8,6 +8,16 @@ export type Plugins = PluginList['plugins']
 export const haveAnswered = (plugins: Plugins): boolean => plugins.every(({ kind, state, lastScanAt, methods }) =>
   kind === 'agent' || (state !== 'starting' && (state !== 'ready' || Boolean(lastScanAt) || !methods.includes('scan'))))
 
+/** The platforms that can have sessions, and their agents. One that is off or isn't on this computer is no choice. */
+export function choicesOf(plugins: Plugins): { agents: Plugins; platforms: Plugins } {
+  const platforms = plugins.filter(({ kind, state }) => kind === 'platform' && state !== 'disabled' && state !== 'unavailable')
+  return { platforms, agents: plugins.filter(({ kind, id }) => kind === 'agent' && platforms.some(({ agent }) => agent === id)) }
+}
+
+/** The agent a screen starts with, or '' for every agent. */
+export const startAgentOf = ({ startAgent }: Pick<Settings, 'startAgent'>, plugins: Plugins | undefined): string =>
+  (plugins && choicesOf(plugins).agents.some(({ id }) => id === startAgent) ? startAgent : '')
+
 export interface AgentLook { name: string; sigil: string; glyphs?: string; color: string }
 
 /** How each agent is shown, by id. */

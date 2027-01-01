@@ -38,6 +38,7 @@ export interface Config {
   fontSize: number
   density: (typeof DENSITIES)[number]
   showCost: boolean
+  startAgent: string
   checkForUpdates: boolean
 }
 
@@ -62,6 +63,7 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   fontSize: { schema: between(FONT_SIZE), default: FONT_SIZE.default, about: 'The size of text alone, in pixels. Headings and small print keep their proportion to it.' },
   density: { schema: z.enum(DENSITIES), default: 'default', about: 'How much room each row takes.' },
   showCost: { schema: z.boolean(), default: true, about: 'Whether to show what sessions cost.' },
+  startAgent: { schema: z.string(), default: 'all', about: 'The agent that SESSIONS, TOKENS and ACTIVITY show first, by its id, or "all". An id that is not on this computer counts as "all".' },
   checkForUpdates: { schema: z.boolean(), default: true, about: 'Whether to ask GitHub once a day if there is a new version of Operator.' },
 }
 
