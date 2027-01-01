@@ -69,7 +69,7 @@ describe('claude/cli', () => {
       nativeId: id(3), cwd: '/home/dev/project', branch: 'main', kind: 'coding', promptCount: 1, lastPrompt: 'cost please',
       models: ['claude-opus-5-5'], agentVersion: '2.1.0', createdAt: '2026-01-01T00:00:01.000Z',
       context: { peak: 2025, initial: 1010, window: 1_000_000, estimated: false },
-      usage: { totalCostUSD: 0.5, outputTokens: 150 },
+      usage: { totalCostUSD: 0.5, outputTokens: 151 },
     })
   })
 
@@ -196,6 +196,34 @@ describe('claude/cli', () => {
     fs.cpSync(path.join(FIXTURES, 'sub'), project, { recursive: true })
     expect((await cli().detail(id(2)))!.subagents!.map(({ agentId, type, toolCalls }) => [agentId, type, toolCalls]))
       .toEqual([['a1', 'Explore', 1], ['a2', 'unknown', 0]])
+  })
+
+  it("counts its subagents' tokens by day and by model, and reads only those that changed", async () => {
+    fs.cpSync(path.join(FIXTURES, 'sub'), project, { recursive: true })
+    const agent = path.join(project, id(2), 'subagents', 'agent-a1.jsonl')
+    const readLines = vi.fn(forEachLine)
+    const platform = cli({ readLines })
+    const [first] = await platform.scan()
+    expect(first).toMatchObject({
+      daily: [{ inputTokens: 24_500, outputTokens: 55 }],
+      usage: { inputTokens: 24_500, outputTokens: 55, byModel: [{ model: 'claude-haiku-5-5', outputTokens: 45 }, { model: 'claude-opus-5-5', outputTokens: 10 }] },
+      // The main conversation's own.
+      context: { peak: 3000 },
+    })
+    expect(readLines).toHaveBeenCalledTimes(3)
+    expect(await platform.scan()).toEqual([first])
+    expect(readLines).toHaveBeenCalledTimes(3)
+    fs.appendFileSync(agent, `\n${JSON.stringify({ type: 'assistant', timestamp: '2026-01-03T12:00:00Z', isSidechain: true, message: { id: 's9', model: 'claude-haiku-5-5', usage: { input_tokens: 1, output_tokens: 2 } } })}`)
+    expect((await platform.scan())[0].daily).toMatchObject([{ outputTokens: 55 }, { date: '2026-01-03', inputTokens: 1, outputTokens: 2 }])
+    expect(readLines).toHaveBeenCalledTimes(4)
+  })
+
+  it('counts subagents that older versions wrote into the transcript itself, unless they have their own', async () => {
+    const line = (over: object, usage: object) => ({ type: 'assistant', timestamp: '2026-01-02T12:00:00Z', ...over, message: { model: 'claude-opus-5-5', usage, id: JSON.stringify(over) } })
+    add(2, [line({}, { input_tokens: 10, output_tokens: 1 }), line({ isSidechain: true }, { input_tokens: 20, output_tokens: 2 })])
+    expect(await scanOne()).toMatchObject({ daily: [{ inputTokens: 30, outputTokens: 3 }], usage: { outputTokens: 3 }, context: { peak: 10 } })
+    fs.cpSync(path.join(FIXTURES, 'sub', id(2)), path.join(project, id(2)), { recursive: true })
+    expect((await scanOne()).usage).toMatchObject({ outputTokens: 46 })
   })
 
   it('reads only the subagents that changed when detail is asked for again', async () => {
