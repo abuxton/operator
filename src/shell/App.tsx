@@ -93,8 +93,10 @@ export function App({ initialSettings, platform, version }: {
     setCurrent('rain')
     setLayout(null)
     setHelping(false)
-    setBooting(true)
-  }, [])
+    // When nothing may move there is no start-up, so nothing would end it.
+    setBooting(!still)
+  }, [still])
+  useEffect(() => { if (still) endBoot() }, [still, endBoot])
 
   useLayoutEffect(() => {
     document.documentElement.dataset.density = settings.density
