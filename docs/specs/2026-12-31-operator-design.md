@@ -317,12 +317,14 @@ This is the first work after v1 **[adam]**. A SKILLS screen shows what is instal
 interface SkillDef {
   refId: string                   // opaque, never a path
   folderId: string                // hash of the real folder, so two agents can share one entry
+  folder: string                  // the path, to show to the person
   name: string
   description: string
   scope: 'user' | 'synced' | 'project' | 'plugin' | 'managed'
   projectDir?: string             // for scope 'project'
   pluginName?: string             // for scope 'plugin'
-  files: { name: string; size: number }[]   // SKILL.md first
+  // SKILL.md first. unread: why its text isn't shown, which is binary, a link that leads outside, no access, or git's history
+  files: { name: string; size: number; unread?: SkillUnread }[]
   estimatedTokens: number
   modifiedAt: string
   hash: string                    // SHA-256 of all file names and contents
@@ -331,7 +333,7 @@ interface SkillDef {
 interface SkillTarget { id: string; scope: 'user' | 'project'; projectDir?: string; label: string }
 ```
 
-**Seeing them.** GLOBAL lists skills available everywhere: the person's own, synced and from plugins. PROJECTS lists each project's local skills. Projects are the folders Operator has seen sessions in, plus any the person adds. One folder can serve two agents: Copilot reads a project's `.claude/skills` as well as its own. Entries with the same `folderId` are shown once, with each agent's sigil.
+**Seeing them.** The plugin names its agent's folders, and the core reads them, the same way for every agent. GLOBAL lists skills available everywhere: the person's own, synced, managed by an organisation, and from plugins. PROJECTS lists each project's local skills. Projects are the folders Operator has seen sessions in, plus any the person adds. One folder can serve two agents: Copilot reads a project's `.claude/skills` as well as its own. Entries with the same `folderId` are shown once, with each agent's sigil.
 
 **Reviewing them.** Every file is shown as plain source, never rendered, so nothing hides in formatting. Above it is a list of facts found by fixed rules, in `core/skill-review.ts`:
 
@@ -398,7 +400,7 @@ Each agent in PLUGINS has a page that shows what has to be installed for each cl
 
 ### 5.1 Layout
 
-A constant sidebar, as normal **[adam]**. Labels are plain words, so the app is usable without knowing the film. SKILLS appears after v1.
+A constant sidebar, as normal **[adam]**. Labels are plain words, so the app is usable without knowing the film. SKILLS appears after v1, between ACTIVITY and PLUGINS **[call]**.
 
 ```
 ┌──────────────┬────────────────────────────────────────────────┐
