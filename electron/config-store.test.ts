@@ -176,6 +176,15 @@ describe('edits in the file', () => {
     await expect.poll(() => store.status().problems).toEqual([])
   })
 
+  it('tell only about the mistake while the file is not valid JSON', async () => {
+    const { store } = await start('{ "glow": "bright" }')
+    expect(store.status().problems).toHaveLength(1)
+    await writeFile(file, '{ "glow": "bright", }')
+    await expect.poll(() => store.status()).toEqual({ locked: expect.stringContaining('mistake on line 1'), problems: [] })
+    await writeFile(file, '{ "glow": "bright" }')
+    await expect.poll(() => store.status()).toEqual({ locked: undefined, problems: [expect.stringContaining('glow is "bright"')] })
+  })
+
   it('go back to the defaults when the file is deleted', async () => {
     const { store } = await start('{ "glow": 5 }')
     await rm(file)

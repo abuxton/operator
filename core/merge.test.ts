@@ -12,6 +12,12 @@ const EARLY = '2026-01-01T10:00:00.000Z'
 const LATE = '2026-01-01T12:00:00.000Z'
 
 describe('mergeSessions', () => {
+  it("adds the tags of a session's folder, except those that are the person's own", () => {
+    const own = new Map<string, SessionMeta>([['acme:s1', { tags: ['Web'], notes: '', pinned: false }]])
+    const sessions = mergeSessions([scan('acme/cli', [record({ cwd: '/work' })])], [], own, (cwd) => [`in ${cwd}`, 'web'])
+    expect(sessions[0]).toMatchObject({ folderTags: ['in /work'], meta: { tags: ['Web'] } })
+  })
+
   it('joins one id from two platforms, on the later record, filling its gaps', () => {
     const sessions = mergeSessions([
       scan('acme/cli', [record({ updatedAt: EARLY, title: 'Old', branch: 'main', badges: ['A'] })], { methods: ['scan', 'detail'] }),

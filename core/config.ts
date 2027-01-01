@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { autoTagRule, type AutoTagRule } from './auto-tags'
 import type { PluginManifest, SettingField, SettingValues } from './contract'
 import { PRESETS } from './palette'
 
@@ -39,6 +40,7 @@ export interface Config {
   density: (typeof DENSITIES)[number]
   showCost: boolean
   startAgent: string
+  autoTags: AutoTagRule[]
   checkForUpdates: boolean
 }
 
@@ -64,6 +66,7 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   density: { schema: z.enum(DENSITIES), default: 'default', about: 'How much room each row takes.' },
   showCost: { schema: z.boolean(), default: true, about: 'Whether to show what sessions cost.' },
   startAgent: { schema: z.string(), default: 'all', about: 'The agent that SESSIONS, TOKENS and ACTIVITY show first, by its id, or "all". An id that is not on this computer counts as "all".' },
+  autoTags: { schema: z.array(autoTagRule), default: [], about: 'Tags that sessions get from the folder they ran in, or any folder above it. Your own tags stay as they are.' },
   checkForUpdates: { schema: z.boolean(), default: true, about: 'Whether to ask GitHub once a day if there is a new version of Operator.' },
 }
 
@@ -115,7 +118,8 @@ const orList = (words: string[]) => (words.length < 2 ? words.join() : `${words.
 
 /** What a setting takes, in words: `a number from 20 to 220`. */
 export function allowedBy(schema: z.ZodType): string {
-  const words = ({ type, enum: choices, minimum, maximum, pattern, additionalProperties, items }: JsonSchema): string => {
+  const words = ({ description, type, enum: choices, minimum, maximum, pattern, additionalProperties, items }: JsonSchema): string => {
+    if (description) return description as string
     if (choices) return orList((choices as string[]).map((choice) => JSON.stringify(choice)))
     if (type === 'boolean') return 'true or false'
     if (type === 'number') return `a number from ${minimum} to ${maximum}`
@@ -135,6 +139,8 @@ export interface ConfigProblem {
   expected?: string
   /** What is in use instead. */
   using?: unknown
+  /** For a list of rules, which one it is, from 0. `given` and `expected` are about that one. */
+  rule?: number
 }
 
 export interface ReadConfig { config: Config; plugins: PluginConfig; problems: ConfigProblem[] }
@@ -157,7 +163,10 @@ export function readConfig(raw: unknown, plugins: PluginManifest[] = []): ReadCo
     if (!Object.hasOwn(CONFIG, name)) problems.push({ name, kind: 'unknown' })
     else if (wrong.has(name as keyof Config)) {
       const { schema, default: using } = CONFIG[name as keyof Config]
-      problems.push({ name, kind: 'wrong', given: value, expected: allowedBy(schema), using })
+      const rule = schema instanceof z.ZodArray ? schema.safeParse(value).error?.issues[0].path[0] : undefined
+      if (typeof rule === 'number') {
+        problems.push({ name, kind: 'wrong', rule, given: (value as unknown[])[rule], expected: allowedBy((schema as unknown as z.ZodArray<z.ZodType>).element), using })
+      } else problems.push({ name, kind: 'wrong', given: value, expected: allowedBy(schema), using })
     }
   }
   return { config, plugins: readPlugins(has('plugins') ? given.plugins : {}, plugins, problems), problems }
@@ -208,8 +217,9 @@ const short = (value: unknown) => {
 }
 
 /** A problem in words, for Settings. */
-export function problemText({ name, kind, given, expected, using }: ConfigProblem): string {
+export function problemText({ name, kind, given, expected, using, rule }: ConfigProblem): string {
   if (kind === 'unknown') return `Operator has no setting called ${name}.`
+  if (rule !== undefined) return `Rule ${rule + 1} in ${name} is ${short(given)}. It takes ${expected}. None of the rules are in use until it is fixed.`
   const instead = PAIR.includes(name as keyof Config) ? 'the default accent and background are'
     : using === undefined ? 'its default is' : `${short(using)} is`
   return `${name} is ${short(given)}. It takes ${expected}, so ${instead} in use.`

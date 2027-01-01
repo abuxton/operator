@@ -4,6 +4,9 @@ import { createMetaEdits } from './meta-edits'
 
 const edits = createMetaEdits((key, patch) => window.operator.sessions.setMeta(key, patch))
 
+/** Drops what the window still holds of one agent's sessions, or of all, once it is deleted. */
+export const forgetEdits = (agent?: string) => edits.forget(agent)
+
 /** The person's own tags, notes, pin and name for a session, with what they are changing now. */
 export function useMeta({ key, meta }: Session) {
   const edit = useSyncExternalStore(edits.subscribe, () => edits.get(key))

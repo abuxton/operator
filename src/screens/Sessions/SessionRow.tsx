@@ -27,13 +27,19 @@ export function Tags({ session: { stale, kind, badges }, agent }: { session: Ses
 
 const TAGS_IN_ROW = 3
 
-/** The person's own tags, as many as a row has room for. */
-function MyTags({ tags }: { tags: string[] }) {
-  if (!tags.length) return null
+/** A tag that a rule in Settings gave, which its dashed border and the hidden words set apart from the person's own. */
+export const FolderTag = ({ tag }: { tag: string }) =>
+  <span className={`${styles.mine} ${styles.fromFolder}`} title="From its folder">#{tag}<span className={styles.spoken}> (from its folder)</span></span>
+
+/** The person's own tags and those of the folder, as many as a row has room for. */
+function MyTags({ own, folder }: { own: string[]; folder: string[] }) {
+  const count = own.length + folder.length
+  if (!count) return null
   return (
     <span className={styles.myTags}>
-      {tags.slice(0, TAGS_IN_ROW).map((tag) => <span key={tag} className={styles.mine}>#{tag}</span>)}
-      {tags.length > TAGS_IN_ROW && <span>+{tags.length - TAGS_IN_ROW}</span>}
+      {own.slice(0, TAGS_IN_ROW).map((tag) => <span key={tag} className={styles.mine}>#{tag}</span>)}
+      {folder.slice(0, Math.max(0, TAGS_IN_ROW - own.length)).map((tag) => <FolderTag key={tag} tag={tag} />)}
+      {count > TAGS_IN_ROW && <span>+{count - TAGS_IN_ROW}</span>}
     </span>
   )
 }
@@ -49,7 +55,7 @@ export function SessionRow({ id, session, agent, now, open, onOpen }: {
   open: boolean
   onOpen(): void
 }) {
-  const { displayTitle, repository, cwd, branch, status, updatedAt, stale, context, meta } = session
+  const { displayTitle, repository, cwd, branch, status, updatedAt, stale, context, meta, folderTags } = session
   const used = contextShare(context)
   const folderGone = useFolderGone(session.key, updatedAt)
   return (
@@ -63,7 +69,7 @@ export function SessionRow({ id, session, agent, now, open, onOpen }: {
           {folderGone && <span className={styles.gone}>(folder gone)</span>}
           {meta.pinned && <span className={styles.badge} data-badge="PINNED">PINNED</span>}
           <Tags session={session} agent={agent} />
-          <MyTags tags={meta.tags} />
+          <MyTags own={meta.tags} folder={folderTags} />
         </span>
         <span className={styles.context}>
           {used ? <><i aria-hidden="true">{bar(used.share, 8)}</i> <span aria-label={`${used.text} of context used`}>{used.text}</span></>

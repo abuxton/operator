@@ -5,7 +5,7 @@ test('opens one secure window', async ({ launch }) => {
   expect(app.windows()).toHaveLength(1)
   await expect(page).toHaveTitle('Operator')
   expect(await page.evaluate(() => typeof (window as unknown as { require?: unknown }).require)).toBe('undefined')
-  expect(await page.evaluate(() => Object.keys(window.operator))).toEqual(['app', 'window', 'settings', 'config', 'updates', 'walls', 'sessions', 'history', 'plugins', 'on'])
+  expect(await page.evaluate(() => Object.keys(window.operator))).toEqual(['app', 'window', 'settings', 'config', 'updates', 'walls', 'sessions', 'notes', 'history', 'plugins', 'on'])
 })
 
 test('applies the content security policy to the built page', async ({ launch }) => {

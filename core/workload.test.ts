@@ -9,7 +9,7 @@ const HOUR = 60 * MINUTE
 const ago = (ms: number) => new Date(NOW - ms).toISOString()
 
 const session = (key: string, over: Partial<Session> = {}): Session => ({
-  key, agent: 'acme', platforms: ['acme/cli'], badges: [], displayTitle: key, meta: EMPTY_META, stale: false,
+  key, agent: 'acme', platforms: ['acme/cli'], badges: [], folderTags: [], displayTitle: key, meta: EMPTY_META, stale: false,
   can: { detail: true, archive: false, remove: false, reveal: false },
   createdAt: ago(5 * HOUR), updatedAt: ago(0),
   status: 'running', kind: 'coding', promptCount: 1, toolsUsed: [], agentTypes: [], models: [], ...over,

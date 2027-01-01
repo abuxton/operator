@@ -1,8 +1,10 @@
+import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { app, BrowserWindow, net, shell } from 'electron'
+import { app, BrowserWindow, dialog, net, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
+import { expandHome, shortenHome } from '../core/auto-tags'
 import { configPatch } from '../core/config'
 import { buildOf } from './build-info'
 import { planUpdate, startUpdate, takeUpdateRun } from './clone-update'
@@ -74,6 +76,18 @@ async function start(): Promise<void> {
     await openFile(path.join(dir, which === 'config' ? CONFIG_FILE : DEFAULTS_FILE))
   })
   handle('config.reset', none, () => config.reset())
+  handle('config.chooseFolder', none, async () => {
+    if (!win) return null
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'showHiddenFiles'] })
+    return canceled ? null : shortenHome(filePaths[0], { platform: process.platform, home: homedir() })
+  })
+  handle('config.missingFolders', none, async () => {
+    const folders = config.get().autoTags.map(({ folder }) => folder)
+    // Only those that are surely gone. One that can't be read now is still there.
+    const gone = await Promise.all(folders.map((folder) => stat(expandHome(folder, homedir()))
+      .then((found) => !found.isDirectory(), (error: NodeJS.ErrnoException) => ['ENOENT', 'ENOTDIR'].includes(error.code ?? ''))))
+    return folders.filter((_folder, index) => gone[index])
+  })
 
   const updates = createUpdates({
     version: app.getVersion(),

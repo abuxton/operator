@@ -102,6 +102,8 @@ The host (`electron/plugins/host-manager.ts`) decides whether a plugin runs. The
 
 `electron/meta-store.ts` keeps them in `meta/<agent>/<id>.json`, and `core/session-meta.ts` has the limits. The window changes them only through `src/screens/Sessions/useMeta.ts`, which shows a change at once and never drops a typed note. Only one copy of Operator runs per data folder, so a second can't write over them: give it its own with `--user-data-dir`.
 
+Tags by folder are rules in the setting `autoTags`. `core/auto-tags.ts` works them out each time sessions are merged, into `folderTags`; they are never saved in `meta/`. A tag that is also the person's own shows once, as their own. CLEAR in Settings goes through `clear` in the meta store, and then the window forgets its unsaved edits (`forgetEdits`).
+
 `electron/reveal.ts` decides what "show in folder" may show. The window sends a session and a file's position, never a path.
 
 ## Adding an IPC call

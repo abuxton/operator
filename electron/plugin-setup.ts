@@ -1,10 +1,11 @@
 import { mkdirSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { app, BrowserWindow, dialog, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
+import { autoTagsFor } from '../core/auto-tags'
 import type { ReadConfig } from '../core/config'
 import { goneFromDisk, uncheckedCount } from '../core/history'
 import { metaPatch } from '../core/session-meta'
@@ -47,7 +48,8 @@ export async function setUpPlugins(
   window: () => BrowserWindow | null,
   send: (event: OperatorEvent) => void,
 ): Promise<Plugins> {
-  const meta = await openMetaStore(path.join(userData, 'meta'))
+  const metaFolder = path.join(userData, 'meta')
+  const meta = await openMetaStore(metaFolder)
   const historyFolder = path.join(userData, 'history')
   const history = await openHistoryStore(historyFolder)
   const fieldsOf = (platformId: string) => packages.flatMap(({ manifest }) => manifest.contributes)
@@ -66,7 +68,9 @@ export async function setUpPlugins(
     spawn: spawnPlugin,
   })
   const sessions = createSessionStore({
-    host, meta, isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
+    host, meta,
+    folderTags: (cwd) => autoTagsFor(cwd, config.get().autoTags, { platform: process.platform, home: homedir() }),
+    isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
   })
   const reveal = createReveal({ sessions, home: homedir(), show: (file) => shell.showItemInFolder(file) })
   sessions.onChange(() => send('sessions.changed'))
@@ -96,6 +100,7 @@ export async function setUpPlugins(
     if (JSON.stringify(before) !== JSON.stringify(after)) send('plugins.changed')
   }
   config.onChange((before, after) => {
+    if (JSON.stringify(before.config.autoTags) !== JSON.stringify(after.config.autoTags)) sessions.reread()
     applied = applied.then(() => apply(before, after)).catch((error) => console.error('Could not apply the plugin settings:', error))
   })
 
@@ -107,6 +112,21 @@ export async function setUpPlugins(
   handle('sessions.setMeta', z.tuple([id, metaPatch]), (key, patch) => sessions.setMeta(key, patch))
   handle('sessions.reveal', z.tuple([id, z.int().nonnegative().optional()]), (key, fileIndex) => reveal.reveal(key, fileIndex))
   handle('sessions.folderGone', z.tuple([id]), (key) => reveal.folderGone(key))
+  handle('notes.get', none, () => ({ folder: metaFolder, counts: meta.counts() }))
+  handle('notes.show', none, async () => {
+    await mkdir(metaFolder, { recursive: true })
+    const problem = await shell.openPath(metaFolder)
+    if (problem) throw new Error(problem)
+  })
+  handle('notes.clear', z.tuple([id.optional()]), async (agent) => {
+    try {
+      await meta.clear(agent)
+    } finally {
+      sessions.reread()
+      // Notes of sessions that aren't listed went too.
+      send('sessions.changed')
+    }
+  })
   handle('history.get', none, () => {
     const all = [history.sessions(), sessions.list(), pluginList(host.status(), sessions.info, refused).plugins] as const
     return { began: history.began, folder: historyFolder, sessions: goneFromDisk(...all), unchecked: uncheckedCount(...all) }

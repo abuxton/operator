@@ -8,6 +8,9 @@ import type { Settings, SettingsPatch } from './settings'
 /** A session to open, and the part of its detail to go to. */
 export interface SessionLink { key: string; anchor?: string }
 
+/** What the person added to sessions: where it is, and how much for each agent that has any. */
+export interface KeptNotes { folder: string; counts: { agent: string; sessions: number; damaged: number }[] }
+
 /** The screens the rain is on. */
 export interface Walls {
   /** How many displays there are. */
@@ -76,6 +79,10 @@ interface Calls {
     open(which: 'config' | 'defaults'): Promise<void>
     /** Goes back to every default, and keeps the old file beside the new one. */
     reset(): Promise<void>
+    /** Asks for a folder in the system's own window. Null when the person changed their mind. */
+    chooseFolder(): Promise<string | null>
+    /** The folders in `autoTags` that aren't there now, as they are written. */
+    missingFolders(): Promise<string[]>
   }
   updates: {
     status(): Promise<UpdateStatus>
@@ -109,6 +116,13 @@ interface Calls {
     reveal(key: string, fileIndex?: number): Promise<ActionResult>
     /** Whether the folder it ran in is no longer there. */
     folderGone(key: string): Promise<boolean>
+  }
+  notes: {
+    get(): Promise<KeptNotes>
+    /** Opens the folder they are in. */
+    show(): Promise<void>
+    /** Deletes the tags, notes, pins and names of one agent's sessions, or of all. */
+    clear(agent?: string): Promise<void>
   }
   history: {
     /** The numbers Operator kept of sessions that are no longer on disk. */
@@ -168,6 +182,8 @@ const CHANNELS: Record<Channel, true> = {
   'config.status': true,
   'config.open': true,
   'config.reset': true,
+  'config.chooseFolder': true,
+  'config.missingFolders': true,
   'updates.status': true,
   'updates.check': true,
   'updates.updateClone': true,
@@ -183,6 +199,9 @@ const CHANNELS: Record<Channel, true> = {
   'sessions.setMeta': true,
   'sessions.reveal': true,
   'sessions.folderGone': true,
+  'notes.get': true,
+  'notes.show': true,
+  'notes.clear': true,
   'history.get': true,
   'history.clear': true,
   'plugins.list': true,

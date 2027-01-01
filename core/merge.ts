@@ -12,6 +12,8 @@ export interface Session extends Omit<SessionRecord, 'nativeId' | 'badges'> {
   /** The one its data mostly comes from is first. */
   platforms: string[]
   badges: string[]
+  /** Tags from the person's rules for folders, without those that are also their own. */
+  folderTags: string[]
   displayTitle: string
   meta: SessionMeta
   /** Its platform is down or its last scan failed, so this may be out of date. */
@@ -31,6 +33,7 @@ export function mergeSessions(
   scans: PlatformScan[],
   annotations: PlatformAnnotations[],
   meta: Map<string, SessionMeta>,
+  tagsOfFolder: (cwd?: string) => string[] = () => [],
 ): Session[] {
   const found = new Map<string, { source: PlatformScan; record: SessionRecord }[]>()
   for (const source of scans) {
@@ -55,6 +58,7 @@ export function mergeSessions(
     const has = (method: string) => sources.some(({ methods }) => methods.includes(method))
     const title = firstText(...copies.map(({ record }) => record.title), ...notes.map(({ byId }) => byId[nativeId].title))
     const mine = meta.get(key) ?? EMPTY_META
+    const own = new Set(mine.tags.map((tag) => tag.toLowerCase()))
 
     return {
       ...fields,
@@ -63,6 +67,7 @@ export function mergeSessions(
       agent,
       platforms: [...new Set(sources.map(({ platform }) => platform))],
       badges: [...new Set([...copies.flatMap(({ record }) => record.badges ?? []), ...notes.flatMap(({ byId }) => byId[nativeId].badges ?? [])])],
+      folderTags: tagsOfFolder(fields.cwd).filter((tag) => !own.has(tag.toLowerCase())),
       displayTitle: firstText(mine.title, title, fields.lastPrompt?.trim().split('\n')[0]) ?? 'UNTITLED',
       meta: mine,
       stale: copies.every(({ source }) => source.stale),
