@@ -39,12 +39,12 @@ adam: "We also don't need everything gridwatch does." This split is a proposal *
 | Subagents and files changed | Transfer between sessions | Skills graph and orchestrator builder |
 | Activity heatmap | | LSP servers |
 | Tags, notes, pins, rename, auto-tag rules by folder **[adam]** | Recorded desktop messages and the `gridwatch-claude` command | Switching MCP servers and skills on or off |
-| Archive, delete, show in folder | Importing gridwatch's tags and notes | Starting MCP servers to list their tools |
+| Show in folder | Archive and delete sessions **[adam]**. Importing gridwatch's tags and notes | Starting MCP servers to list their tools |
 | UI scale, density, update check | | Trusted-folder management, rewind snapshots |
 
 ### Non-goals
 
-- Starting, stopping or steering agents. Operator observes. The only changes it makes to an agent's files are archiving and deleting sessions, and, after v1, installing and removing skills.
+- Starting, stopping or steering agents. Operator observes. The first version never changes an agent's files. Later, the only changes are archiving and deleting sessions, and installing and removing skills.
 - Sync between machines, accounts, or an Operator server.
 
 ### Anti-goals
@@ -116,7 +116,7 @@ Imports go one way: `src`, `electron`, `plugin-host` and `plugins` may import `c
 
 ### 4.2 Words
 
-- **Package:** a folder with an `operator.plugin.json` manifest and one entry file. It runs in one process.
+- **Package:** a folder with an `operator.plugin.json` manifest, a `README.md` (4.11) and one entry file. It runs in one process.
 - **Agent plugin:** says who the agent is (name, sigil, colour, glyphs) and, if the agent has skills, finds and places them.
 - **Platform plugin:** finds one agent's sessions on one surface. It names its agent.
 - A package contributes one or more plugins. Each can be switched on or off by itself. A platform may belong to an agent from another package, so someone can add `claude/cloud` without touching the Claude package.
@@ -131,7 +131,7 @@ interface PluginManifest {
   contract: 1
   main?: string                   // relative path inside the package; not needed if it only names an agent
   contributes: (AgentContribution | PlatformContribution)[]   // at least one
-  access: { reads: string[]; writes: string[]; network: string[] }  // shown to the person
+  access: { reads: string[]; writes: string[]; network: string[]; env?: { name: string; use: string }[] }  // shown to the person
 }
 interface AgentContribution {
   kind: 'agent'
@@ -139,6 +139,7 @@ interface AgentContribution {
   name: string
   sigil: string                   // one printable character, unique among enabled agents
   glyphs?: string                 // 4 to 16 characters this agent's streams favour
+  requires?: Requirement[]        // for all its platforms
 }
 interface PlatformContribution {
   kind: 'platform'
@@ -148,6 +149,7 @@ interface PlatformContribution {
   name: string
   os?: ('darwin' | 'win32' | 'linux')[]   // absent means all
   settings?: SettingField[]
+  requires?: Requirement[]        // for this platform (4.11)
 }
 interface SettingField {
   key: string
@@ -155,6 +157,17 @@ interface SettingField {
   help?: string
   type: 'text' | 'folder' | 'toggle'
   default?: string | boolean
+}
+interface Requirement {
+  kind: 'install' | 'environment' | 'system'
+  title: string
+  why: string
+  how: string
+  command?: string                // one line, only ever copied
+  link?: string                   // https only
+  undo: string                    // says so if there is no way back
+  undoCommand?: string
+  optional?: true
 }
 ```
 
@@ -340,7 +353,7 @@ Operator doesn't call `npx skills` or an agent's own installer **[call]**: that 
 
 ### 4.10 Which agents, and what happens with the others
 
-v1 covers Claude CLI, Claude desktop, Copilot CLI, Ollama and Apple's on-device model **[adam]**. Claude cloud is left out of the first version **[adam]**. adam uses Apple's model through apfel, so that is what the plugin watches **[adam]**. adam works in a terminal wherever possible, apart from VS Code and Claude desktop **[adam]**, so for Ollama and apfel v1 covers chats in a terminal only **[call]**.
+v1 covers Claude CLI, Claude desktop, Copilot CLI, Ollama and Apple's on-device model **[adam]**. Claude cloud is left out of the first version **[adam]**. Apple's model is watched at its source, in Apple's own `fm` tool, and not only through apfel, which adam also uses **[adam]**. adam works in a terminal wherever possible, apart from VS Code and Claude desktop **[adam]**, so v1 covers terminal chats for both **[call]**, and live usage of Ollama's server **[adam]**.
 
 People should know which agents they can and can't use, and get help when they try one that won't work **[adam]**. How it works is **[call]**:
 
@@ -351,16 +364,28 @@ People should know which agents they can and can't use, and get help when they t
 | Copilot CLI | Works in v1 | |
 | Ollama app | Planned, after v1 | No tokens or context use: the app doesn't record them |
 | `ollama run` | Limited, v1 | Seen only while it runs and Operator is open. Ollama keeps no record of these chats |
+| Ollama server | Limited, v1 | Loaded models, requests and tokens, kept as daily totals by Operator. No way to tell which program asked. Requests and tokens need Ollama 0.41, which isn't out yet |
 | apfel server | Planned, after v1 | Requests and rough token counts. No prompts, and no way to tell which app asked |
-| `apfel --chat` | Limited, v1 | Seen only while it runs. apfel saves no chats |
+| `apfel --chat` | Planned, after v1 | Seen only while it runs. apfel saves no chats |
 | One-off `apfel` prompts | Can't | They leave no record |
 | Claude cloud | Planned | Needs an official way to list your own sessions (section 8) |
-| Apple's `fm` tool | Planned | It saves chats in `~/.fm/sessions`. The file format needs checking |
+| Apple's `fm chat` | Limited, v1 | macOS 27 only. It saves chats in `~/.fm/sessions`. They have no tokens, and no times for single messages |
+| Other apps that use Apple's model | Can't | No record of it was found that Operator could read |
 | Codex CLI, Gemini CLI, Cursor, OpenCode | Not yet | Nobody has checked what they record |
 
 The list for agents without a plugin is a data file in `plugins/`. The rest comes from the manifests. The PLUGINS screen and `docs/supported-agents.md` show the same list.
 
 A platform that can't run says which of five things is wrong: not installed, wrong system, no data yet, needs setup, or data in a form Operator can't read. Each has plain words and one next step. If the person has an agent Operator doesn't support, it says so by name. It checks only whether that agent's folder exists, and reads nothing in it.
+
+### 4.11 A plugin's page and its two files
+
+Each agent in PLUGINS has a page that shows what has to be installed for each client, any change to the computer, its settings, and a document, in the way VS Code shows an extension **[adam]**. Every plugin has the same structure: a document in a standard form, and JSON that Operator reads and uses **[adam]**. The details are **[call]**, built in ticket 23:
+
+- `operator.plugin.json` has every fact: clients, requirements, changes to the computer, settings, limits and access. Operator builds the page from it. Each fact is written once.
+- `README.md` explains what you see, how it works, what happens to your data, and what to do when something is wrong, always under those headings. A script adds the facts from the JSON, so it is complete on GitHub too.
+- A document is treated as if a stranger wrote it. HTML in it never runs, pictures don't load, and links open only in the browser and only to `https:`.
+- Every plugin in the repository has both files, the demo included, with no exception **[adam]**. The checks fail for one that hasn't. One from outside still works without a document, and its page says so.
+- There is documentation for people who want to add a plugin **[adam]**: a contributor's guide, a reference written from the schema, and a template that passes the same checks.
 
 ## 5. Look and feel
 
@@ -579,6 +604,20 @@ One file holds everything the person can set, and a second lists every setting w
 - No variable is used unless the person names it, even a well-known one: using someone's key can cost them money.
 - Settings shows FOUND or NOT FOUND, never the value. An app opened from the Dock or a menu doesn't see variables set in a shell, so NOT FOUND says that too.
 - The value goes only to the plugin that asked. It never reaches the window, a log, or any file Operator writes, apart from the encrypted one for the keychain choice.
+
+### 5.10 Changes outside Operator
+
+When Operator needs something changed on the person's computer or in their environment, it is open about it and helps as much as it can **[adam]**. How that works is **[call]**:
+
+- **Say it first.** What changes, why Operator needs it, and what happens without it. This is in the app, where the person meets the need, and not only in the docs.
+- **Help.** The exact command to copy, or the exact place in the system's settings. Then CHECK AGAIN, which says what it found.
+- **Say how to undo it**, or that there is no known way.
+- **Never silently.** Operator doesn't change environment variables, shell files, system settings, services or another program's settings. It doesn't run `sudo`. The person does those, or doesn't.
+- **What Operator does itself** happens only after a button that says what it will do: UPDATE for a clone today, installing skills later.
+- **Every setting Operator has is in the app**, in SETTINGS or PLUGINS, and not only in the config file **[adam]**.
+- A setting that would record what people type is never suggested without saying so plainly.
+
+Ticket 23 builds the page that shows this.
 
 ## 6. Failure behaviour
 
