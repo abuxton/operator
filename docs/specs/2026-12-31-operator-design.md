@@ -194,6 +194,7 @@ interface PluginRuntime {
 }
 interface PlatformRuntime {
   // problem: 'not-installed' | 'no-data' | 'needs-setup' | 'unreadable'
+  // available with a reason: it works, but what it reads is off right now
   detect(): Promise<{ available: boolean; reason?: string; problem?: PlatformProblem }>
   scan?(): Promise<SessionRecord[]>
   annotate?(nativeIds: string[]): Promise<Record<string, SessionAnnotation>>
@@ -213,6 +214,8 @@ type ActionResult = { ok: true } | { ok: false; error: string }
 ```
 
 **Capabilities are the methods present.** The host reports which optional methods exist and the UI shows a control only when its method does. There is no separate list to keep in step, and no `if (agent === …)`.
+
+**OFFLINE.** A platform that is available and still gives a `reason`, such as a server that isn't running while its earlier days show, is OFFLINE in PLUGINS, with that reason. It keeps its sessions. The host asks `detect` again after each scan, so this changes by itself.
 
 `settings()` returns the values at start-up. Saving a platform's settings restarts its package.
 
@@ -275,6 +278,8 @@ The core owns tags, notes, pins and renames for every agent, in `<userData>/meta
 **Tags** show the agent and where a session ran **[adam]**. The UI adds the agent's name. The plugin says where, as badges: CLI, DESKTOP, VS CODE, SDK or CLOUD. It names only what it knows.
 
 **Continuing a session** **[adam]**: `continueCommand` is shown whole, to copy. Operator never runs it. The plugin quotes any folder name in it, and gives no command when the name can't be pasted safely.
+
+For the four marks (section 5.2), a record gains optional fields for where the session runs, whether it waits for the person, and what it is doing. Job 5.8 settles their form. Like everything here, they are left out when the plugin doesn't know.
 
 `status` is `running` only when there is evidence, such as a live process id. A platform that can't tell says `unknown`; the UI doesn't guess.
 
@@ -413,7 +418,7 @@ A constant sidebar, as normal **[adam]**. Labels are plain words, so the app is 
 
 ### 5.2 Rain
 
-**Each stream is a link to a UI element [adam].** There are no decorative streams. A screen registers its elements as targets:
+**Each stream is a link to a UI element [adam].** The only rain that isn't one is the quiet fill around sessions on the RAIN screen, and pointing at that picks the session it surrounds. A screen registers its elements as targets:
 
 ```ts
 interface StreamTarget {
@@ -475,6 +480,22 @@ The marks here stand in for whichever set is chosen.
 - Each stream repeats its trail, with a gap of about a quarter of its length, over a faint resting column. One drop per stream looked empty in the prototype.
 
 Pointing at or focusing any stream decodes that session **[adam]**: each stream spells its own label downwards while the rain goes on falling, and a panel of fixed height below gives the session's title, agent, platform and context use, with a button for each stream. What a click does depends on the layout (below). On touch, the first tap decodes and the second counts as the click.
+
+**Four marks [adam, being built]:** every session becomes exactly four columns, and the mark at the top of each says one thing. This replaces the table above once it is merged. adam chose it from a [moving mock-up](https://claude.ai/artifact/Q2MsrP79NmV2BGcgNMvqia):
+
+| Column | Says | When it isn't known |
+|---|---|---|
+| 1 | The agent. Its length is the share of the context window in use | Always known |
+| 2 | Where it runs: terminal, desktop app, editor or cloud | A question mark |
+| 3 | Its state: working, waiting for the person, ready, or ended | What `status` tells, and no more |
+| 4 | What it is doing, such as reading, editing or running a command | A question mark |
+
+- The marks stay still while the rain falls. Letters are the default, and a setting shows icons instead **[adam]**. Icons are our own drawings, never a company's logo.
+- The counts of tools, files, subagents and skills lose their own columns. They are listed when the person points at the session.
+- **The white rabbit [adam]** is one white character, an upside-down R whose legs are the ears. It hops down through the four columns of a session that is blocked until the person answers a question or gives a permission, and only then. A session that has finished its turn shows *ready*. The third mark is the same character, standing still, and with reduced motion that is all there is.
+- Nothing is guessed. A platform that can't tell whether a session waits never gets a rabbit.
+
+**The fill [adam]:** quieter rain fills the space around each session's streams, in both layouts, and the whole screen when there are no sessions. It has the session's colour, smaller characters, no bright heads and no marks, and it leaves the top row empty, so the sessions stand out. Background rain in Settings (`rainFill`) makes it denser, thinner or none.
 
 **Two layouts, chosen from the [prototype](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) [adam]:**
 
@@ -585,7 +606,7 @@ They are nods to the film, not copies: our own drawings, movement and words, and
 
 - **The phrase:** the rain lets go of its characters and they pile up as ASCII equipment, from foam-dart blasters to rubber ducks, until the window is full. Saying it aloud waits for voice control.
 - **Two fuses, for the red and blue pills:** our own design, amber and violet, because the pills are a prop from the film. Amber shows every label and detail at once. Violet swaps the rain for a calm one made of sample data, marked as such, but never hides an error.
-- **White rabbit:** now and then it hops through the rain to a session worth a look. Follow it to open that session.
+- **White rabbit:** it hops through a session that is waiting for you (section 5.2, job 5.8). What is left for ticket 17 is a rarer visit, to a session that finished without you seeing it or is nearly out of context.
 
 ### 5.9 The config file
 

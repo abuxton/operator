@@ -93,6 +93,8 @@ A document is treated as written by a stranger, because one day it may be (11).
 - `readDocument(text)` in `core` uses `marked`'s lexer only, and returns a list of our own types: headings, paragraphs, lists, tables, code, bold, italics, inline code and links. Anything else, HTML and pictures included, becomes plain text or is left out. The facts part is left out too: the page shows those live.
 - `Document.tsx` draws them with React elements. Nothing uses `dangerouslySetInnerHTML`.
 - A link opens in the browser, `https:` only, through the existing `openExternal`. Its address shows on hover and on keyboard focus. Links to other files, and any other kind, are plain text.
+- The facts part is found by the marks that `core/plugin-doc.ts` already has. `lint` checks bundled documents only, so `readDocument` copes with any text.
+- `marked` is new to the app, so run `npm run docs:licences`.
 - Code blocks have COPY and no way to run them. Headings start at the right level for the page.
 - No document, or one that can't be read: "This plugin has no document", and the rest of the page works.
 
@@ -133,6 +135,10 @@ A document is treated as written by a stranger, because one day it may be (11).
 - Requirements are grouped by client. An agent's own come first, marked as for all of them. `install` goes under REQUIREMENTS. `environment` and `system` go under CHANGES TO YOUR COMPUTER, which says "None needed" when there are none.
 - A client's state comes from `detect`, as now. Operator doesn't claim to have checked a single requirement: CHECK AGAIN looks for the client again and says what it found.
 - Settings move from the list to the page. A problem in the list links to the part of the page that helps, such as REQUIREMENTS for `not-installed`.
+- An `optional` requirement is marked OPTIONAL and doesn't look like something missing. `undoCommand` has its own COPY.
+- An OFFLINE client shows its reason, and links to CHANGES TO YOUR COMPUTER if it has any there.
+- The line under the name is the document's first paragraph. Without a document there is no line.
+- A change from elsewhere never replaces what is being typed in a setting, as now (PR 69).
 - Operator never runs a command shown here.
 - UPDATE in About already says what it will do. Add how to go back: after an update, the command that returns to the earlier commit, with COPY.
 - Each section is a rain target, and the page calls `useStreamTargets`.
@@ -155,8 +161,8 @@ adam asked for this on 2027-01-01. It is for plugins that are added to this repo
 - `CONTRIBUTING.md`: how to run Operator with invented sessions, branches and pull requests, the checks that must pass, no real transcripts, names or paths, original artwork only, and which licence a contribution is under. It links to the guide.
 - `guide.md`: from an empty folder to sessions on screen and a pull request. What to find out first about an agent: where it keeps its data, in what form, and what it doesn't record. Then the two files, `detect`, `scan`, fixtures, the contract test kit, pointing the window tests at an empty folder, removing the agent from `support.json`, and the page as a person will see it.
 - It is plain about what reviewers look for: read only, no guesses, prompts never in a log, limits stated, and every change to the computer with its undo.
-- `reference.md`: every field of the JSON and every method. The field tables are written by `scripts/plugin-docs.mjs` from the schema, so each field has its description there, and `lint` fails when the page is out of date.
-- `examples/plugin-template/`: both files, an `index.ts`, one fixture and its test, for an invented agent. It passes the same checks as a real plugin but isn't built into the app.
+- `reference.md`: every field of the JSON and every method. The field tables are written by `scripts/plugin-docs.mjs` from the schema, so each field has its description there, and `lint` fails when the page is out of date. Today the descriptions are comments in `core/contract/`, which a script can't read, so they move into the schema.
+- `examples/plugin-template/`: both files, an `index.ts`, one fixture and its test, for an invented agent. `scripts/plugin-docs.mjs` takes a folder's name, so `lint` runs it on `examples/` too. It passes the same checks as a real plugin but isn't built into the app.
 - CLAUDE.md's "Adding a plugin" keeps the short version and points to the guide.
 
 **Tests**

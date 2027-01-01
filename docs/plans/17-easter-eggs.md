@@ -58,23 +58,26 @@ Shots, characters, dialogue, music or sound from the film. Saying the phrase alo
 
 ## Job 17.3: White rabbit
 
-**Files:** `core/rabbit.ts` and test, `src/eggs/Rabbit.tsx` and test, `src/ascii/art/rabbit-*.txt`
+**Needs:** 5.8. **Files:** `core/rabbit.ts` and test, `src/eggs/Rabbit.tsx` and test
+
+Job 5.8 builds the rabbit itself: one white character, for a session that is waiting for the person. This job is what is left, a rarer visit to a session that nobody is waiting on.
 
 **Build**
 - `pickRabbitSession(sessions: Session[], seen: Map<string, number>, now: number): string | null`: a session worth a look. First, one that ended in the last hour and hasn't been opened since. Then a running one using 90% or more of its context. Otherwise `null`, and no rabbit.
-- Our own small white ASCII rabbit, two frames, at most 12×5. It hops across the rain to that session's group, sits for 10 seconds, then hops away.
+- The same character as in 5.8, so there is one rabbit in the app. It hops across the rain to that session's group, sits for 10 seconds, then hops away.
+- A session that is waiting for the person has its own rabbit, so it is never picked here.
 - At most once every 20 minutes, never during start-up, and never for the same session twice.
 - It is a real button named "Follow the rabbit to" and the session's title. Following it opens the session.
 - With reduced motion it appears beside the group without hopping.
 - In a light theme it takes the text colour, so it can still be seen.
-- One setting, "Surprises", on by default, turns off the rabbit and the phrase.
+- One setting, "Surprises", on by default, turns off this visit and the phrase. It leaves the rabbit of 5.8 alone, because that one says something the person needs to know.
 
 **Tests**
 - With nothing worth a look, `pickRabbitSession` gives `null`.
 - An unopened session that just ended wins over one at 95% context.
 - A session it already visited isn't picked again.
 - With several screens in use, one rabbit appears, on the screen that has the session.
-- Surprises off: no rabbit, and the phrase does nothing.
+- Surprises off: no visit, and the phrase does nothing. A waiting session still has its rabbit.
 
 **Done when:** tests pass.
 
