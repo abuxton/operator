@@ -74,7 +74,7 @@ describe('ollama/server', () => {
     const records = await platform().scan()
     expect(records).toEqual([{
       nativeId: 'server-2027-01-01', title: 'Ollama server', createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString(),
-      status: 'idle', kind: 'chat', promptCount: 0, toolsUsed: [], agentTypes: [], models: ['llama3.2:3b'],
+      status: 'idle', where: 'server', kind: 'chat', promptCount: 0, toolsUsed: [], agentTypes: [], models: ['llama3.2:3b'],
       contextMissing: 'not-recorded', badges: ['SERVER'],
     }])
     expect(sessionRecord.safeParse(records[0]).success).toBe(true)

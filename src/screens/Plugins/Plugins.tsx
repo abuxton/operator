@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { PluginList } from '../../../core/plugins'
 import { colorOfAgent } from '../../../core/settings'
 import { ScreenHeader } from '../../ascii/Ascii'
+import { AgentMark } from '../../shell/AgentMark'
 import { goToSection, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { reasonOf } from '../../shell/reason'
 import { useSettings } from '../../shell/settings-context'
@@ -78,7 +79,7 @@ export default function Plugins() {
   return (
     <div ref={root} className={screen.screen}>
       {problem && <p role="alert" className={styles.problem}>ERROR: {problem}</p>}
-      {shown && <PluginPage key={shown.id} agent={shown} platforms={platformsOf(shown.id)} color={colorOfAgent(settings, shown.id)} act={act} onBack={back} />}
+      {shown && <PluginPage icons={settings.agentIcons} key={shown.id} agent={shown} platforms={platformsOf(shown.id)} color={colorOfAgent(settings, shown.id)} act={act} onBack={back} />}
 
       {/* It stays while a page is open, so that what was typed in it does too. */}
       <div hidden={Boolean(shown)}>
@@ -96,7 +97,7 @@ export default function Plugins() {
         )}
 
         {agents.map((agent) => (
-          <Agent key={agent.id} agent={agent} color={colorOfAgent(settings, agent.id)} act={act} onOpen={open} platforms={platformsOf(agent.id)} />
+          <Agent icons={settings.agentIcons} key={agent.id} agent={agent} color={colorOfAgent(settings, agent.id)} act={act} onOpen={open} platforms={platformsOf(agent.id)} />
         ))}
 
         {list && <SupportList others={others} plugins={plugins} act={act} />}
@@ -115,12 +116,12 @@ export default function Plugins() {
   )
 }
 
-function Agent({ agent, platforms, color, act, onOpen }: { agent: Plugin; platforms: Plugin[]; color: string; act: Act; onOpen: OpenPage }) {
+function Agent({ agent, icons, platforms, color, act, onOpen }: { agent: Plugin; icons: boolean; platforms: Plugin[]; color: string; act: Act; onOpen: OpenPage }) {
   return (
     <section id={`agent-${agent.id}`} aria-labelledby={`name-${agent.id}`}>
       <div className={styles.agent}>
         <h2 id={`name-${agent.id}`}>
-          <button id={`open-${agent.id}`} className={styles.name} onClick={() => onOpen(agent.id)}><b style={{ color }} aria-hidden="true">{agent.sigil}</b> {agent.name}</button>
+          <button id={`open-${agent.id}`} className={styles.name} onClick={() => onOpen(agent.id)}><b style={{ color }} aria-hidden="true"><AgentMark sigil={agent.sigil} icon={icons ? agent.icon : undefined} /></b> {agent.name}</button>
         </h2>
         <button className={styles.action} aria-label={`DETAILS: ${agent.name}`} onClick={() => onOpen(agent.id)}>DETAILS</button>
         <Switch label={agent.name} on={agent.enabled} onChange={(on) => act(window.operator.plugins.setEnabled(agent.id, on))} />

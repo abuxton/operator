@@ -20,6 +20,7 @@ export interface LiveStream extends Eased {
   key: string
   agent: string
   kind: WorkloadStream['kind']
+  mark: WorkloadStream['mark']
   label: string
   id: string
   seed: number
@@ -58,7 +59,7 @@ export function arrangeLive(live: Live, groups: StreamGroup[], layout: Layout): 
     else live.columns.set(key, { now: ids.length, to: ids.length })
     const isNew = !columns
 
-    for (const { id, kind, label, speed, length, brightness } of streams) {
+    for (const { id, kind, mark, label, speed, length, brightness } of streams) {
       const slot = ids.indexOf(id)
       if (slot < 0) continue
       const name = `${key} ${id}`
@@ -66,9 +67,9 @@ export function arrangeLive(live: Live, groups: StreamGroup[], layout: Layout): 
       const known = live.streams.get(name)
       const seed = known?.seed ?? hash(name)
       const to = { velocity: speed && 1.6 + speed * (14 + noise(seed, 1) * 8), length, brightness, shown: 1, slot }
-      if (known) Object.assign(known, { to, label })
+      if (known) Object.assign(known, { to, label, mark })
       // A whole session fades in with its place, so only a stream that joins one fades by itself.
-      else live.streams.set(name, { ...to, shown: first || isNew ? 1 : 0, key, agent, kind, label, id, seed, travel: noise(seed, 0) * 80, to })
+      else live.streams.set(name, { ...to, shown: first || isNew ? 1 : 0, key, agent, kind, mark, label, id, seed, travel: noise(seed, 0) * 80, to })
     }
   }
   for (const [name, stream] of live.streams) if (!seen.has(name)) stream.to = { ...stream.to, shown: 0 }

@@ -5,7 +5,7 @@ import { fillColumns } from './fill'
 
 const area = { width: 2300, height: 1200 }
 const groups = (count: number): StreamGroup[] => Array.from({ length: count }, (_, i) => ({
-  key: `s${i}`, agent: 'acme', status: i % 2 ? 'idle' : 'running', stale: false, activeAt: i,
+  key: `s${i}`, agent: 'acme', status: i % 2 ? 'idle' : 'running', stale: false, activeAt: i, waiting: false, parts: [],
   streams: ['main', 'tools', 'files'].map((id) => ({ id, kind: id as 'main', label: id, speed: 1, length: 0.5, brightness: 1, link: { to: 'session', key: `s${i}` } })),
 }))
 

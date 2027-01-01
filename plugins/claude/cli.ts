@@ -2,8 +2,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, ThreadRecord } from '../../core/contract'
 import { isProjectPrompt } from './lib/desktop/projects'
-import { detectFolder, fileFingerprint, forEachLine, isPidAlive, liveClaudeSessionIds, mapWithConcurrency, type Fingerprint } from './lib/files'
-import { resumeCommand, startedFrom } from './lib/resume'
+import { detectFolder, fileFingerprint, forEachLine, isPidAlive, liveClaudeSessions, mapWithConcurrency, type Fingerprint } from './lib/files'
+import { placeOf, resumeCommand, startedFrom } from './lib/resume'
 import { dailyOf, listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, readClaudeSubagents, usageOf, type ForEachLine, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
 
 const AT_ONCE = 8
@@ -28,7 +28,7 @@ interface Options {
 }
 type Status = SessionRecord['status']
 /** What a transcript says that doesn't depend on the time of day. Null when there is nothing in it to show. */
-type Facts = { record: Omit<SessionRecord, 'status' | 'threads' | 'usage' | 'daily'>; spent: Pick<ParsedClaudeSession, 'counts' | 'sidechain' | 'costState'> } & Pick<ParsedClaudeSession, 'activity'> | null
+type Facts = { record: Omit<SessionRecord, 'status' | 'turn' | 'doing' | 'threads' | 'usage' | 'daily'>; spent: Pick<ParsedClaudeSession, 'counts' | 'sidechain' | 'costState'> } & Pick<ParsedClaudeSession, 'activity' | 'pending'> | null
 
 /** Claude Code sessions, from the transcripts it keeps. Reads only. */
 export function createCli({ dir, configDir, log, unreadable: tellUnreadable, readLines = forEachLine, projectPrompts }: Options) {
@@ -109,7 +109,7 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
 
     async scan() {
       const transcripts = await listClaudeTranscripts(projects)
-      const live = await liveClaudeSessionIds(path.join(dir, 'sessions'), isPidAlive)
+      const live = await liveClaudeSessions(path.join(dir, 'sessions'), isPidAlive)
       const here = new Set(transcripts.map(({ file }) => file))
       for (const file of read.keys()) if (!here.has(file)) read.delete(file)
       for (const file of subagents.keys()) if (!here.has(`${path.dirname(path.dirname(file))}.jsonl`)) subagents.delete(file)
@@ -118,12 +118,13 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
       const records = await mapWithConcurrency(transcripts, AT_ONCE, async ({ id, file }): Promise<SessionRecord | null> => {
         const facts = await factsOf(id, file)
         if (!facts) return null
-        const { record, activity, spent } = facts
+        const { record, activity, spent, pending } = facts
         const status: Status = !live ? 'unknown' : live.has(id) ? 'running'
           : Date.now() - Date.parse(record.updatedAt) < IDLE_FOR ? 'idle' : 'ended'
         const running = status === 'running'
+        const turn = live?.get(id)
         const threads = [...activityThreads(activity, running), ...await subagentThreads(file, running)]
-        return { ...record, ...await spentBy(file, spent), status, threads }
+        return { ...record, ...await spentBy(file, spent), status, ...(turn && { turn }), ...(turn === 'working' && { doing: pending ?? 'thinking' }), threads }
       })
       tellUnreadable?.(unreadable.size)
       const latest = new Map<string, SessionRecord>()
@@ -162,9 +163,11 @@ function toFacts(parsed: ParsedClaudeSession, changed: number, configDir?: strin
   const lastPrompt = parsed.lastPrompt ?? userMessages.at(-1)?.content
   return {
     activity,
+    pending: parsed.pending,
     spent: { counts, sidechain, costState },
     record: {
       nativeId: id,
+      where: parsed.lastEntrypoint === undefined ? undefined : placeOf(parsed.lastEntrypoint),
       title: parsed.title,
       cwd: parsed.cwd || undefined,
       branch: parsed.branch,

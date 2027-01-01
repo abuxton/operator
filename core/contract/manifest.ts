@@ -45,6 +45,7 @@ const agentContribution = z.object({
   id: pluginId.describe('The agent\'s id: 2 to 31 lower-case letters, digits and dashes, starting with a letter. No other plugin may have it.'),
   name: name.describe('The agent\'s name, as people know it.'),
   sigil: z.string().regex(/^[\p{L}\p{N}\p{P}\p{S}]$/u, 'use one printable character').describe('One printable character that stands for the agent in lists and leads its columns in the rain. No other plugin may have it.'),
+  icon: z.string().max(600).regex(/^M[MLHVCSQTAZmlhvcsqtaz0-9 ,.-]+$/, 'use the path of an SVG drawing').optional().describe('Its icon, for people who chose icons instead of letters: one SVG path in a box of 24 by 24, drawn as lines. Your own drawing, not a company\'s logo.'),
   glyphs: z.string().refine((text) => [...text].length >= 4 && [...text].length <= 16, 'use 4 to 16 characters').optional().describe('4 to 16 characters that its rain favours.'),
   requires: requires.describe('What all its platforms need.'),
 }).meta({ id: 'Agent' })

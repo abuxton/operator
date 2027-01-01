@@ -1,9 +1,10 @@
 import { EFFECTS, RAIN_GLYPHS, colorOfAgent, pickPreset, presetOf, type Settings, type SettingsPatch } from '../../../core/settings'
 import { PRESETS, type PresetName } from '../../../core/palette'
+import { AgentMark } from '../../shell/AgentMark'
 import { useLook } from '../../theme/look'
 import styles from './Settings.module.css'
 
-export interface Agent { id: string; name: string; sigil: string }
+export interface Agent { id: string; name: string; sigil: string; icon?: string }
 
 interface Props {
   settings: Settings
@@ -22,7 +23,7 @@ export function Appearance({ settings, agents, locked, onChange, onReplay }: Pro
   const { palette } = useLook()
   const preset = presetOf(settings)
   // Before there are agents, show the shades they will get.
-  const shown = agents.length ? agents : ['First', 'Second', 'Third'].map((name) => ({ id: name, name: `${name} agent`, sigil: '●' }))
+  const shown: Agent[] = agents.length ? agents : ['First', 'Second', 'Third'].map((name) => ({ id: name, name: `${name} agent`, sigil: '●' }))
   const order = agents.length ? settings.agentOrder : shown.map(({ id }) => id)
   const colorOf = (id: string) => colorOfAgent({ ...settings, agentOrder: order }, id)
 
@@ -57,13 +58,17 @@ export function Appearance({ settings, agents, locked, onChange, onReplay }: Pro
         <section id="agents">
           <h2>Agents</h2>
           {!agents.length && <p className={styles.hint}>No agents connected yet. These are the shades they will get, and you'll be able to change each one.</p>}
-          {shown.map(({ id, name, sigil }) => (
+          {shown.map(({ id, name, sigil, icon }) => (
             <label key={id} className={styles.field}>
-              <span><b style={{ color: colorOf(id) }} aria-hidden="true">{sigil}</b> {name}</span>
+              <span><b style={{ color: colorOf(id) }} aria-hidden="true"><AgentMark sigil={sigil} icon={settings.agentIcons ? icon : undefined} /></b> {name}</span>
               <input type="color" value={colorOf(id)} disabled={!agents.length}
                 onChange={(event) => onChange({ agentColors: { ...settings.agentColors, [id]: event.target.value } })} />
             </label>
           ))}
+          <label className={styles.field}>
+            Icons instead of letters
+            <input type="checkbox" checked={settings.agentIcons} onChange={(event) => onChange({ agentIcons: event.target.checked })} />
+          </label>
           {agents.length > 0 && (
             <button className={styles.action} onClick={() => onChange({ agentColors: {} })}>MATCH AGENTS TO THE ACCENT</button>
           )}

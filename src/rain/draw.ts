@@ -1,6 +1,7 @@
 import type { RainGlyphs } from '../../core/settings'
 import { behindHead, noise, phase, resolvingFor, RESTING, type RainState } from './engine'
 import { DRAWABLE, glyphsFor, KATAKANA } from './glyphs'
+import { RABBIT } from './icons'
 import { drawMark, isMark } from './marks'
 
 const CELL = { width: 20, height: 24, pad: 8, scale: 2 }
@@ -18,6 +19,8 @@ export interface Atlas {
   /** Which block of lines holds each colour. */
   blocks: Map<string, number>
   color: string
+  head: string
+  glow: number
   background: string
   /** Which characters streams are made of. */
   glyphs: RainGlyphs
@@ -61,7 +64,7 @@ export function createAtlas({ background, color, head, accents, glow, glyphs }: 
       ctx.restore()
     })
   })
-  return { canvas, blocks: new Map([[HEAD, 0], ...colors.map((each, i) => [each, i + 1] as const)]), color, background, glyphs }
+  return { canvas, blocks: new Map([[HEAD, 0], ...colors.map((each, i) => [each, i + 1] as const)]), color, head, glow, background, glyphs }
 }
 
 export interface Grid { cellWidth: number; cellHeight: number }
@@ -92,6 +95,52 @@ export function painter(ctx: CanvasRenderingContext2D, atlas: Atlas): Painter {
       x - CELL.pad * scaleX, y - CELL.pad * scaleY, (CELL.width + 2 * CELL.pad) * scaleX, (CELL.height + 2 * CELL.pad) * scaleY,
     )
   }
+}
+
+const stamps = new WeakMap<Atlas, Map<string, HTMLCanvasElement>>()
+
+/** One icon or the rabbit in one colour, drawn once and kept for as long as the atlas. */
+function stampOf(atlas: Atlas, icon: string, color: string): HTMLCanvasElement {
+  let kept = stamps.get(atlas)
+  if (!kept) stamps.set(atlas, kept = new Map())
+  const known = kept.get(`${color} ${icon}`)
+  if (known) return known
+  const canvas = document.createElement('canvas')
+  Object.assign(canvas, TILE)
+  const ctx = canvas.getContext('2d')!
+  ctx.translate(TILE.width / 2, TILE.height / 2)
+  ctx.scale(CELL.scale, CELL.scale)
+  ctx.fillStyle = ctx.strokeStyle = color === HEAD ? atlas.head : color
+  ctx.shadowColor = color === HEAD ? atlas.color : color
+  ctx.shadowBlur = atlas.glow * 7 * CELL.scale
+  if (icon === RABBIT) {
+    ctx.scale(1, -1)
+    ctx.font = '700 21px "JetBrains Mono", monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(RABBIT, 0, 1)
+  } else {
+    ctx.scale(0.74, 0.74)
+    ctx.translate(-12, -12)
+    ctx.lineWidth = 2.3
+    ctx.lineCap = ctx.lineJoin = 'round'
+    ctx.stroke(new Path2D(icon))
+  }
+  kept.set(`${color} ${icon}`, canvas)
+  return canvas
+}
+
+/** Draws an icon, or the rabbit, over one character's place. `tilt` is in radians, and `flip` makes it look the other way. */
+export function putIcon(ctx: CanvasRenderingContext2D, atlas: Atlas, icon: string, color: string, x: number, y: number, { cellWidth, cellHeight }: Grid, alpha: number, { tilt = 0, flip = false, size = 1 } = {}): void {
+  if (alpha < 0.02) return
+  const [width, height] = [(CELL.width + 2 * CELL.pad) * (cellWidth / CELL.width), (CELL.height + 2 * CELL.pad) * (cellHeight / CELL.height)]
+  ctx.save()
+  ctx.globalAlpha = Math.min(1, alpha)
+  ctx.translate(x + cellWidth / 2, y + cellHeight / 2)
+  ctx.rotate(tilt)
+  ctx.scale(flip ? -size : size, size)
+  ctx.drawImage(stampOf(atlas, icon, color), -width / 2, -height / 2, width, height)
+  ctx.restore()
 }
 
 /** Draws one frame. With a `hot` target, its streams stand out and the others dim. */

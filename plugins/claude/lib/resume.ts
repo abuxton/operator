@@ -1,3 +1,5 @@
+import type { SessionRecord } from '../../../core/contract'
+
 interface Options { id: string; cwd: string; configDir?: string; system?: NodeJS.Platform }
 
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`
@@ -11,6 +13,10 @@ export function resumeCommand({ id, cwd, configDir, system = process.platform }:
   if (/\p{Cc}/u.test(cwd + (configDir ?? ''))) return undefined
   return `${cwd && `cd ${quote(cwd)} && `}${configDir ? `CLAUDE_CONFIG_DIR=${quote(configDir)} ` : ''}${resume}`
 }
+
+const PLACES: Record<string, SessionRecord['where']> = { CLI: 'terminal', DESKTOP: 'desktop', 'VS CODE': 'editor', CLOUD: 'cloud' }
+/** Where a session used from that app runs. Undefined for one that could be anywhere, such as a program made with the SDK. */
+export const placeOf = (entrypoint: string) => PLACES[startedFrom(entrypoint) ?? '']
 
 /** A tag for the app that Claude Code says a session was used from. Undefined for one we don't know. */
 export function startedFrom(entrypoint: string): string | undefined {

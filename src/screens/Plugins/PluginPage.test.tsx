@@ -10,8 +10,8 @@ const plugin = (over: Partial<Plugin>): Plugin => ({
   access: { reads: [], writes: [], network: [] }, methods: [], settings: [], values: {}, log: [], sessions: 0, unreadable: 0, ...over,
 })
 const cli = (over: Partial<Plugin> = {}) => plugin({ id: 'acme/cli', kind: 'platform', name: 'Acme CLI', ...over })
-const page = (agent: Plugin, platforms: Plugin[]) => renderToStaticMarkup(
-  <PluginPage agent={agent} platforms={platforms} color="red" act={() => {}} onBack={() => {}} />)
+const page = (agent: Plugin, platforms: Plugin[], icons = false) => renderToStaticMarkup(
+  <PluginPage agent={agent} icons={icons} platforms={platforms} color="red" act={() => {}} onBack={() => {}} />)
 const part = (html: string, id: string) => html.split(`id="plugin-${id}"`)[1].split('</section>')[0]
   .replace(/<[^>]+>/g, '|').replace(/&#x27;/g, "'")
 
@@ -43,4 +43,11 @@ it('says why one is offline, and lists the variables it reads', () => {
   expect(part(html, 'requirements')).toMatch(/OFFLINE[^]*Its server is off/)
   expect(part(html, 'requirements')).not.toContain('READY')
   expect(part(html, 'access')).toMatch(/Reads: ~\/\.acme[^]*ACME_HOME[^]*Where its data is\./)
+})
+
+it("shows the agent's icon to those who chose icons, and its letter to everyone else", () => {
+  const icon = 'M0 0h1v1z'
+  expect(page(plugin({ icon }), [cli()], true)).toContain(icon)
+  expect(page(plugin({ icon }), [cli()])).toContain('>A</b>')
+  expect(page(plugin({}), [cli()], true)).toContain('>A</b>')
 })

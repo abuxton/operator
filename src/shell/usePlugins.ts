@@ -18,12 +18,12 @@ export function choicesOf(plugins: Plugins): { agents: Plugins; platforms: Plugi
 export const startAgentOf = ({ startAgent }: Pick<Settings, 'startAgent'>, plugins: Plugins | undefined): string =>
   (plugins && choicesOf(plugins).agents.some(({ id }) => id === startAgent) ? startAgent : '')
 
-export interface AgentLook { name: string; sigil: string; glyphs?: string; color: string }
+export interface AgentLook { name: string; sigil: string; icon?: string; glyphs?: string; color: string }
 
 /** How each agent is shown, by id. */
 export const agentLooks = (plugins: Plugins | undefined, settings: Settings): Map<string, AgentLook> =>
   new Map((plugins ?? []).filter(({ kind }) => kind === 'agent')
-    .map(({ id, name, sigil, glyphs }) => [id, { name, sigil: sigil ?? '?', glyphs, color: colorOfAgent(settings, id) }]))
+    .map(({ id, name, sigil, icon, glyphs }) => [id, { name, sigil: sigil ?? '?', icon: settings.agentIcons ? icon : undefined, glyphs, color: colorOfAgent(settings, id) }]))
 
 /** The plugins as they are now, or null until they are known. */
 export function usePlugins(): PluginList | null {

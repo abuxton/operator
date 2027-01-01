@@ -74,8 +74,8 @@ describe('claude/desktop', () => {
     describeSession(1, { title: 'Greeting' })
     describeSession(2, fromProject)
     expect(await both().desktop.annotate([1, 2, 3].map(id))).toEqual({
-      [id(1)]: { title: 'Greeting', badges: ['DESKTOP', 'CHAT'] },
-      [id(2)]: { badges: ['DESKTOP', 'PROJECT'] },
+      [id(1)]: { title: 'Greeting', badges: ['DESKTOP', 'CHAT'], where: 'desktop' },
+      [id(2)]: { badges: ['DESKTOP', 'PROJECT'], where: 'desktop' },
     })
     // It was not asked about 2.
     expect(Object.keys(await both().desktop.annotate([id(1)]))).toEqual([id(1)])

@@ -4,8 +4,8 @@ import type { StreamGroup } from '../../core/workload'
 import { arrangeLive, createLive, stepLive } from './live'
 
 const group = (key: string, speeds: number[]): StreamGroup => ({
-  key, agent: 'acme', status: 'running', stale: false, activeAt: 0,
-  streams: speeds.map((speed, i) => ({ id: `t${i}`, kind: i ? 'tools' : 'main', label: 'x', speed, length: 0.5, brightness: 1, link: { to: 'session', key } })),
+  key, agent: 'acme', status: 'running', stale: false, activeAt: 0, waiting: false, parts: [],
+  streams: speeds.map((speed, i) => ({ id: `t${i}`, kind: i ? 'doing' : 'main', label: 'x', speed, length: 0.5, brightness: 1, link: { to: 'session', key } })),
 })
 const place = (groups: StreamGroup[]) => layoutDownpour(groups, { width: 800, height: 600 }, 1)
 const arranged = (...groups: StreamGroup[]) => {

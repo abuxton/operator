@@ -12,6 +12,13 @@ const PROJECTS = ['harbour-web', 'tide-api', 'paper-lantern', 'copper-cli']
 const TOOLS = ['Read', 'Edit', 'Bash', 'Search']
 const SKILLS = ['write-tests', 'release-notes', 'tidy-code']
 const STATUSES = ['running', 'idle', 'ended', 'unknown'] as const
+const PLACES = ['terminal', 'editor', 'cloud', 'server'] as const
+const BADGES = { terminal: ['CLI'], editor: ['VS CODE'], cloud: ['CLOUD'], server: [] }
+/** The running ones, in order: one waits, one is done for now, and the last is from an agent that doesn't say. */
+const NOW: Pick<SessionRecord, 'turn' | 'doing'>[] = [
+  { turn: 'working', doing: 'editing' }, { turn: 'waiting' }, { turn: 'working', doing: 'running' },
+  { turn: 'ready' }, { turn: 'working', doing: 'helpers' }, {},
+]
 const KINDS = ['coding', 'coding', 'research', 'review', 'chat'] as const
 
 /** The same numbers every time (mulberry32). */
@@ -46,6 +53,8 @@ export function makeSessions(now: number): SessionRecord[] {
     const updated = now - (running ? upTo(MINUTE) : status === 'idle' ? upTo(10 * MINUTE) : 20 * MINUTE + upTo(3 * DAY))
     const created = updated - 5 * MINUTE - upTo(5 * 60 * MINUTE)
     const task = TASKS[index % TASKS.length]
+    // The demo desktop app names the ones that started there, and session 11 is from a version that didn't say.
+    const where = index % 3 && index !== 10 ? PLACES[Math.floor(index * 2 / 3) % PLACES.length] : undefined
     const project = PROJECTS[upTo(PROJECTS.length)]
     const calls = 1 + upTo(80)
     const files = upTo(12)
@@ -74,6 +83,8 @@ export function makeSessions(now: number): SessionRecord[] {
       createdAt: iso(created),
       updatedAt: iso(updated),
       status,
+      ...(running ? NOW[index / 4] : {}),
+      ...(where ? { where } : {}),
       kind,
       promptCount: index === 6 ? 0 : 1 + upTo(12),
       toolsUsed: TOOLS.slice(0, 1 + upTo(TOOLS.length)),
@@ -89,8 +100,7 @@ export function makeSessions(now: number): SessionRecord[] {
       }),
       // Session 11 is from a version that didn't report threads.
       ...(index === 10 ? {} : { threads }),
-      // The demo desktop app names the ones that started there.
-      ...(index % 3 ? { badges: ['CLI'] } : {}),
+      ...(where ? { badges: BADGES[where] } : {}),
       continueCommand: `demo-agent --continue demo-${String(index + 1).padStart(2, '0')}`,
     }
   })

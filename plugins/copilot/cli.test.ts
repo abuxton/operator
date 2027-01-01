@@ -168,6 +168,51 @@ describe('copilot/cli', () => {
     expect(await running()).toEqual([['tools', true], ['a', true]])
   })
 
+  it('says where a session was used last, if it knows the app', async () => {
+    const where = async (...lines: string[]) => {
+      fs.writeFileSync(inside('review', 'workspace.yaml'), ['id: review', ...lines].join('\n'))
+      return (await scan('review')).where
+    }
+    expect(await where('client_name: vscode-chat', 'last_client_name: github/cli')).toBe('terminal')
+    expect(await where('client_name: github/cli', 'last_client_name: vscode-chat')).toBe('editor')
+    expect(await where('client_name: github/cli')).toBe('terminal')
+    expect(await where('client_name: something-new')).toBeUndefined()
+    expect(await where()).toBeUndefined()
+  })
+
+  it('says whose turn it is and what it is doing, while it is open', async () => {
+    const prompt = { type: 'user.message', data: { content: 'go' } }
+    const turn = (edge: 'start' | 'end') => ({ type: `assistant.turn_${edge}`, data: { turnId: '0' } })
+    const use = (toolName: string, toolCallId = 'a') => ({ type: 'tool.execution_start', data: { toolCallId, toolName, arguments: {} } })
+    const done = { type: 'tool.execution_complete', data: { toolCallId: 'a' } }
+    const ask = (more = {}) => ({ type: 'permission.requested', data: { requestId: 'p', permissionRequest: {}, ...more } })
+    const answered = { type: 'permission.completed', data: { requestId: 'p' } }
+    const now = async (...events: object[]) => {
+      write('now', [prompt, ...events])
+      open('now', process.pid)
+      const { turn, doing } = await scan('now')
+      return [turn, doing]
+    }
+    // Older versions wrote no turns, so a prompt alone says nothing.
+    expect(await now(use('bash'))).toEqual([undefined, undefined])
+    expect(await now(turn('start'))).toEqual(['working', 'thinking'])
+    expect(await now(turn('start'), use('bash'))).toEqual(['working', 'running'])
+    expect(await now(turn('start'), use('view'), done)).toEqual(['working', 'thinking'])
+    expect(await now(turn('start'), use('task'))).toEqual(['working', 'helpers'])
+    expect(await now(turn('start'), turn('end'))).toEqual(['ready', undefined])
+    expect(await now(turn('start'), turn('end'), prompt)).toEqual(['working', 'thinking'])
+    expect(await now(turn('start'), use('bash'), ask())).toEqual(['waiting', undefined])
+    expect(await now(turn('start'), use('bash'), ask(), answered)).toEqual(['working', 'running'])
+    // A hook has answered this one already.
+    expect(await now(turn('start'), use('edit'), ask({ resolvedByHook: true }))).toEqual(['working', 'editing'])
+    expect(await now(turn('start'), use('ask_user'))).toEqual(['waiting', undefined])
+    expect(await now(turn('start'), use('ask_user'), done)).toEqual(['working', 'thinking'])
+    // Closed while it asked, and opened again.
+    expect(await now(turn('start'), use('bash'), ask(), { type: 'session.resume', data: {} })).toEqual(['ready', undefined])
+    fs.rmSync(inside('now', `inuse.${process.pid}.lock`))
+    expect((await scan('now')).turn).toBeUndefined()
+  })
+
   it('adds the files in the rewind index', async () => {
     fs.mkdirSync(inside('review', 'rewind-snapshots'))
     fs.writeFileSync(inside('review', 'rewind-snapshots', 'index.json'), '{"filePathMap":{"a":"/x/a.ts"}}')

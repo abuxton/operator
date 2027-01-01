@@ -25,15 +25,19 @@ const settle = async (page: Page) => {
   await landed(page)
 }
 
-test('every session has a button for each of its streams, which lead to their part of it', async ({ launch }) => {
+test('every session has five streams, and a button for each part of it', async ({ launch }) => {
   const { page } = await launch(demo)
   const groups = await groupsOf(page)
   await settle(page)
-  const [busiest] = [...groups].sort((a, b) => b.streams.length - a.streams.length || Number(b.streams.some(({ kind }) => kind === 'files')) - Number(a.streams.some(({ kind }) => kind === 'files')))
+  const [busiest] = [...groups].sort((a, b) => b.parts.length - a.parts.length)
   const buttons = rain(page).locator(`[data-key="${busiest.key}"]`)
-  await expect(buttons).toHaveCount(busiest.streams.length)
+  await expect(buttons).toHaveCount(5)
 
-  await rain(page).locator(`[data-key="${busiest.key}"][data-stream="files:files"]`).click()
+  await buttons.first().press('ArrowUp')
+  await expect(decoded(page)).toContainText(busiest.streams[0].label)
+  const parts = decoded(page).getByRole('button')
+  await expect(parts).toHaveText(busiest.parts.map(({ label }) => label))
+  await parts.getByText('Files', { exact: false }).click()
   await expect(page.getByRole('complementary', { name: busiest.streams[0].label })).toBeVisible()
   await expect(page.locator('#session-files')).toBeFocused()
   await expect(page.locator('#session-files')).toBeInViewport()
@@ -150,13 +154,14 @@ test('the keyboard reaches a subagent and opens it', async ({ launch }) => {
   await page.getByRole('button', { name: 'MONITORS' }).focus()
   await page.keyboard.press('Tab')
   const at = () => page.evaluate(() => ({ key: document.activeElement?.getAttribute('data-key'), stream: document.activeElement?.getAttribute('data-stream') }))
-  const wanted = groups.find(({ streams, status }) => status === 'running' && streams.some(({ kind }) => kind === 'subagent'))!
+  const wanted = groups.find(({ parts, status }) => status === 'running' && parts.some(({ id }) => id.startsWith('subagent:')))!
   for (let i = 0; i < groups.length && (await at()).key !== wanted.key; i++) await page.keyboard.press('ArrowRight')
   await expect(decoded(page)).toContainText(wanted.streams[0].label)
-  for (let i = 0; i < 8 && !(await at()).stream?.startsWith('subagent:'); i++) await page.keyboard.press('ArrowDown')
-  const { stream } = await at()
+  const subagent = wanted.parts.find(({ id }) => id.startsWith('subagent:'))!
+  const focused = decoded(page).getByRole('button', { name: subagent.label, exact: true })
+  for (let i = 0; i < 12 && !(await focused.evaluate((button) => button === document.activeElement)); i++) await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
-  await expect(page.locator(`#session-subagent-${stream!.split(':')[1]}`)).toBeFocused()
+  await expect(page.locator(`#session-subagent-${subagent.id.split(':')[1]}`)).toBeFocused()
 })
 
 test('a decoded session stays decoded while the window is resized', async ({ launch }) => {
@@ -224,4 +229,34 @@ test('without sessions it says why', async ({ launch }) => {
   await expect(page.getByRole('heading', { name: 'Listening for sessions' })).toBeVisible()
   await page.getByRole('button', { name: 'OPEN PLUGINS' }).click()
   await expect(page.getByRole('heading', { name: 'PLUGINS' })).toBeVisible()
+})
+
+test('the marks are explained, in letters or in icons', async ({ launch }) => {
+  const { page } = await launch(demo)
+  await groupsOf(page)
+  const key = page.getByRole('region', { name: 'What the marks mean' })
+  await page.getByRole('button', { name: 'MARKS' }).click()
+  await expect(key).toContainText('Waiting for you')
+  await expect(key.getByText('D', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(key).toBeHidden()
+
+  await goTo(page, 'SETTINGS')
+  await page.getByLabel('Icons instead of letters').check()
+  await expect.poll(() => page.evaluate(() => window.operator.settings.get().then(({ agentIcons }) => agentIcons))).toBe(true)
+  await goTo(page, 'RAIN')
+  await page.getByRole('button', { name: 'MARKS' }).click()
+  await expect(key).toContainText('Demo agent')
+  await expect(key.getByText('D', { exact: true })).toHaveCount(0)
+})
+
+test('a session that waits for the person says so', async ({ launch }) => {
+  const { page } = await launch(demo)
+  const waiting = (await groupsOf(page)).filter((group) => group.waiting)
+  expect(waiting).toHaveLength(1)
+  await settle(page)
+  await expect(rain(page).getByRole('button', { name: /waiting for you/ })).toHaveCount(1)
+  await rain(page).locator(`[data-key="${waiting[0].key}"]`).first().focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(decoded(page)).toContainText('waiting for you')
 })

@@ -67,6 +67,8 @@ The [reference](reference.md#manifest) explains each field. `"main"` is `index.j
 
 **`sigil`** is the one character that stands for the agent in lists and at the head of its columns in the rain. It has to be unused. See which are taken with `grep -rhoE '"sigil": "[^"]+"' plugins`.
 
+**`icon`** is optional: one SVG path in a box of 24 by 24, drawn as lines. Draw it yourself, and don't use a company's logo. Without it, the letter shows even for people who chose icons.
+
 **`requires`** says what the person has to install or change. Put it on the agent if it counts for every platform, or else on the platform. A platform that needs nothing of its own has an empty list, which shows that you thought about it. There are three kinds:
 
 - `install`: a program.
@@ -150,6 +152,10 @@ Give back every session, each as a [SessionRecord](reference.md#sessionrecord). 
 When some sessions can't be read, leave them out and call `ctx.unreadable(platformId, count)` on every scan, with 0 when all is well. PLUGINS shows the number. When none can, or the data has a form you don't know, throw `new PlatformError('unreadable', why)`. The sessions from before then stay, marked STALE, and PLUGINS offers an update check.
 
 Never answer a failure with an empty list. That says that the sessions are gone.
+
+### Where it runs, whose turn it is and what it is doing
+
+`where`, `turn` and `doing` are the marks on top of a session's columns in the rain. Give only what the agent records: without one, Operator shows a question mark. `turn` is only for an open session. `waiting` means that it can't go on without an answer or a permission from the person, and it sends the white rabbit through that session. One that has only finished its turn is `ready`. `doing` shows only while it is working.
 
 ### `detail`: one session in full
 

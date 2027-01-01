@@ -1,6 +1,7 @@
 import type { Session } from '../../../core/merge'
 import { contextShare, formatAgo, formatTokens } from '../../../core/format'
 import { bar } from '../../ascii/text'
+import { AgentMark } from '../../shell/AgentMark'
 import type { AgentLook } from '../../shell/usePlugins'
 import { useFolderGone } from './detail/useReveal'
 import styles from './Sessions.module.css'
@@ -11,7 +12,7 @@ export const Status = ({ status }: Pick<Session, 'status'>) =>
   <span className={styles.status} data-status={status}><i aria-hidden="true">{MARKS[status]}</i> {status.toUpperCase()}</span>
 
 export const Sigil = ({ agent }: { agent?: AgentLook }) =>
-  <b className={styles.sigil} style={{ color: agent?.color }} aria-hidden="true">{agent?.sigil ?? '?'}</b>
+  <b className={styles.sigil} style={{ color: agent?.color }} aria-hidden="true"><AgentMark {...agent} /></b>
 
 /** The agent, where the session ran, and anything else its plugin says of it. */
 export function Tags({ session: { stale, kind, badges }, agent }: { session: Session; agent?: AgentLook }) {

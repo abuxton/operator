@@ -1,4 +1,5 @@
 import yaml from 'js-yaml'
+import type { SessionRecord } from '../../../core/contract'
 
 export interface Workspace {
   title?: string
@@ -41,6 +42,12 @@ export function parseWorkspace(source: string): Workspace {
 export function clientBadges(clients: string[]): string[] {
   const badge = (client: string) => (client === 'github/cli' ? 'CLI' : client.startsWith('vscode') ? 'VS CODE' : undefined)
   return [...new Set(clients.map(badge).filter((name) => name !== undefined))]
+}
+
+/** Where a session runs, from the app that used it last. */
+export function placeOf(clients: string[]): SessionRecord['where'] {
+  const [badge] = clientBadges(clients.slice(-1))
+  return badge === 'CLI' ? 'terminal' : badge === 'VS CODE' ? 'editor' : undefined
 }
 
 /** The files listed in rewind-snapshots/index.json, which older versions kept. */

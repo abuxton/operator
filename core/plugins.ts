@@ -12,6 +12,8 @@ export interface PluginStatus {
   agent: string
   name: string
   sigil?: string
+  /** An SVG path, in a box of 24 by 24. */
+  icon?: string
   glyphs?: string
   surface?: string
   packageId: string
