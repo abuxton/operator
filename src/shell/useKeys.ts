@@ -12,6 +12,9 @@ const isTyping = (target: EventTarget | null): boolean =>
   || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
   || (target instanceof HTMLElement && target.isContentEditable)
 
+/** Whether the arrows change what is focused, such as a slider. */
+const takesArrows = (target: EventTarget | null): boolean => target instanceof HTMLInputElement && ['range', 'radio'].includes(target.type)
+
 export type KeyHandlers = Partial<Record<KeyId, (pressed: Pressed, event: KeyboardEvent) => void>>
 
 /**
@@ -30,6 +33,7 @@ export function useKeys(handlers: KeyHandlers, { singleKeys, first = false }: { 
       const handle = pressed && now.current.handlers[pressed.id]
       if (!handle) return
       if (pressed.id !== 'screensAlways' && isTyping(event.target)) return
+      if (pressed.by && takesArrows(event.target)) return
       // Only the arrows do something again while they are held.
       if ((event.repeat && !pressed.by) || document.querySelector('dialog:modal')) return
       handle(pressed, event)

@@ -26,7 +26,7 @@ For **Copilot CLI**:
 
 - **Copilot CLI, or Copilot in VS Code**. Operator shows the sessions that either of them records in Copilot's data folder. Without one there are none.
 
-  For the terminal, install it with Homebrew, or in one of the other ways on its page. Then run copilot and sign in. It needs a Copilot plan. VS Code brings its own copy, so it needs nothing more. [More about it](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli)
+  For the terminal, install it with Homebrew, or in one of the other ways on its page. If you already have it from Homebrew, this command updates it to the newest version. Then run copilot and sign in. It needs a Copilot plan. VS Code brings its own copy, so it needs nothing more. [More about it](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli)
 
   ```
   brew install --cask copilot-cli

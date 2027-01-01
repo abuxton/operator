@@ -43,6 +43,24 @@ test('Escape closes only the help, and the focus goes back', async ({ launch }) 
   await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'downpour')
 })
 
+test('a slider beside the rain keeps its arrow keys', async ({ launch }) => {
+  const { page } = await launch(demo)
+  await raining(page)
+  // As on the rain test page, which the built app doesn't have.
+  await page.evaluate(() => {
+    const slider = Object.assign(document.createElement('input'), { type: 'range', value: '50' })
+    slider.setAttribute('aria-label', 'Test slider')
+    document.body.append(slider)
+  })
+  const slider = page.getByLabel('Test slider')
+  await slider.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(slider).toHaveValue('51')
+  await page.keyboard.press('ArrowDown')
+  await expect(slider).toHaveValue('50')
+  await expect(slider).toBeFocused()
+})
+
 test('single keys do nothing while typing, with a modifier, or when switched off', async ({ launch }) => {
   const { page } = await launch(demo)
   await raining(page)

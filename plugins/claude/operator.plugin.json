@@ -17,7 +17,7 @@
           "kind": "install",
           "title": "Claude Code",
           "why": "Operator shows the sessions that Claude Code records. Without it there are none, unless the Claude desktop app or the VS Code extension has run it.",
-          "how": "Install it with Homebrew, or in one of the other ways on its page. Then run claude in a project's folder and sign in. It needs a paid Claude plan or an API account.",
+          "how": "Install it with Homebrew, or in one of the other ways on its page. If you already have it from Homebrew, this command updates it to the newest version. Then run claude in a project's folder and sign in. It needs a paid Claude plan or an API account.",
           "command": "brew install --cask claude-code",
           "link": "https://code.claude.com/docs/en/setup",
           "undo": "Remove it the way you installed it. This is for Homebrew. Your sessions stay in ~/.claude.",
