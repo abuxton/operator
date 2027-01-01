@@ -333,7 +333,6 @@ interface SkillDef {
   estimatedTokens: number
   modifiedAt: string
   hash: string                    // SHA-256 of all file names and contents
-  platforms?: string[]            // only these of the agent's clients load it; without it, all do
   removable: boolean              // true only for 'user' and 'project'
 }
 ```
@@ -358,9 +357,11 @@ It never says a skill is safe. With nothing found it says "Nothing flagged. Read
 
 1. Enter `owner/repo`, a Git link, or choose a folder.
 2. Operator runs the tool in a folder of its own, where no agent looks. Nothing from the skill is run.
-3. The person reviews the chosen skill: what rating services say, Operator's own facts, and every file.
-4. They choose a project or everywhere, and the agents. They see the exact command and the folders it changes. INSTALL runs it.
-5. Operator compares the result with what was reviewed. If it differs, everything is put back.
+3. The person sees every skill in that repository, and reviews the ones they want: what rating services say, Operator's own facts, and every file.
+4. They choose some or all of them, a project or everywhere, and the agents. They see the exact command and the folders it changes. INSTALL runs it.
+5. Operator compares the result with what was reviewed. A skill that differs is taken out again.
+
+Each skill whose source is known links to its repository and to its folder there. Reviewing a whole collection and installing some of it is the usual way for adam **[adam]**. Skills that weren't reviewed can be installed too, and their number is shown **[call]**.
 
 The ratings come from Gen, Socket and Snyk through skills.sh, for public GitHub repositories only. Operator shows who said what, and keeps "not checked" apart from "nothing found". A flagged or unchecked skill can be installed, but only after the person ticks that they've read what it can do.
 
@@ -619,11 +620,11 @@ Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket ye
 
 ### 5.8 Easter eggs
 
-adam asked for three **[adam]**: something when you type or say that you need guns, lots of them; something with a red pill and a blue pill; and a white rabbit. They come after the live rain and don't hold up v1 **[call]**. Ticket 17 has the detail.
+adam asked for three **[adam]**: something when you type or say that you need guns, lots of them; something with a red pill and a blue pill; and a white rabbit. The first is in the skills search **[adam]**, built in ticket 15. Ticket 17 has the others.
 
 They are nods to the film, not copies: our own drawings, movement and words, and no restaged scenes, for the same reason as the load sounds. adam agreed what each one does **[adam]**. The details are **[call]**:
 
-- **The phrase:** the rain lets go of its characters and they pile up as ASCII equipment, from foam-dart blasters to rubber ducks, until the window is full. Saying it aloud waits for voice control.
+- **The phrase,** typed into the skills search: the rain lets go of its characters and they pile up as ASCII equipment, from foam-dart blasters to rubber ducks, until the window is full. Saying it aloud waits for voice control.
 - **Two fuses, for the red and blue pills:** our own design, amber and violet, because the pills are a prop from the film. Amber shows every label and detail at once. Violet swaps the rain for a calm one made of sample data, marked as such, but never hides an error.
 - **White rabbit:** it hops through a session that is waiting for you (section 5.2, job 5.8). What is left for ticket 17 is a rarer visit, to a session that finished without you seeing it or is nearly out of context.
 
