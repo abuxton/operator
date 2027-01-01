@@ -1,4 +1,4 @@
-import type { LogLevel, PlatformProblem, PluginManifest, SettingField, SettingValues } from './contract'
+import type { LogLevel, PlatformProblem, PluginManifest, Requirement, SettingField, SettingValues } from './contract'
 
 export type PluginState = 'disabled' | 'starting' | 'ready' | 'unavailable' | 'stale' | 'failed'
 
@@ -26,6 +26,8 @@ export interface PluginStatus {
   reason?: string
   /** Which kind of problem that is, if it is one with its own help. */
   problem?: PlatformProblem | 'wrong-os'
+  /** What the person has to have or change outside Operator for it. */
+  requires?: Requirement[]
   /** What a platform can't show, in sentences. */
   limits?: string[]
   /** How many sessions its latest scan skipped. */

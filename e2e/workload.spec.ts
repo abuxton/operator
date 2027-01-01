@@ -25,13 +25,13 @@ const settle = async (page: Page) => {
   await landed(page)
 }
 
-test('every session has four streams, and a button for each part of it', async ({ launch }) => {
+test('every session has five streams, and a button for each part of it', async ({ launch }) => {
   const { page } = await launch(demo)
   const groups = await groupsOf(page)
   await settle(page)
   const [busiest] = [...groups].sort((a, b) => b.parts.length - a.parts.length)
   const buttons = rain(page).locator(`[data-key="${busiest.key}"]`)
-  await expect(buttons).toHaveCount(4)
+  await expect(buttons).toHaveCount(5)
 
   await buttons.first().press('ArrowUp')
   await expect(decoded(page)).toContainText(busiest.streams[0].label)

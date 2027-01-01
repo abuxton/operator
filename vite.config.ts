@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin, type Rollup } from 'vite'
 import electron from 'vite-plugin-electron/simple'
+import { packagedBuildOf } from './electron/build-info'
 import { missingFrom, NOTICES } from './scripts/third-party.mjs'
 
 // Every folder in plugins/ with a manifest is a package. There is no list to maintain.
@@ -31,6 +32,10 @@ const checkLicences = (): Plugin => ({
   },
 })
 
+// Lets test builds of one version be told apart. CI sets OPERATOR_COMMIT for a pull request.
+const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
+const packagedBuild = await packagedBuildOf('.', version, process.env.OPERATOR_COMMIT)
+
 // Zod mentions `@__PURE__` in two ordinary comments, and Rollup says it dropped them. Any other warning still shows.
 const onwarn: Rollup.WarningHandlerWithDefault = (warning, warn) => {
   if (warning.code === 'INVALID_ANNOTATION' && warning.id?.includes('/node_modules/zod/')) return
@@ -48,7 +53,7 @@ export default defineConfig({
       main: {
         entry: { main: 'electron/main.ts', 'plugin-host': 'plugin-host/entry.ts', ...entries },
         // Runs in Electron's own Node, and the plugin host uses top-level await.
-        vite: { build: { target: 'node22', rollupOptions: { onwarn } }, plugins: [copyPluginFiles(), checkLicences()] },
+        vite: { define: { PACKAGED_BUILD: JSON.stringify(packagedBuild ?? '') }, build: { target: 'node22', rollupOptions: { onwarn } }, plugins: [copyPluginFiles(), checkLicences()] },
         // The plugin turns Chromium's sandbox off by default. Keep it on, except on Linux,
         // where many distributions don't let an unpackaged app use it.
         onstart: ({ startup }) => startup(process.platform === 'linux' ? ['.', '--no-sandbox'] : ['.']),

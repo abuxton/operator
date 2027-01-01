@@ -40,7 +40,7 @@ export interface UpdateRun { from: string; to: string; problem?: string }
 /** This copy of Operator, and whether there is a newer one. */
 export interface UpdateStatus {
   version: string
-  /** The commit and branch, when it runs from a clone. */
+  /** The commit, and the branch if there is one. Not for a release. */
   build?: string
   /** Whether it runs from a clone, which is updated with git, or was installed. */
   clone: boolean
@@ -136,6 +136,8 @@ interface Calls {
     others(): Promise<OtherAgent[]>
     /** Switches one agent or platform. */
     setEnabled(id: string, on: boolean): Promise<void>
+    /** The text of a package's own document, which anyone may have written. Null when it has none that can be read. */
+    document(packageId: string): Promise<string | null>
     /** Restarts a package. */
     retry(packageId: string): Promise<void>
     /** Saves some of a platform's settings and restarts its package. A folder can only be cleared, with ''. */
@@ -207,6 +209,7 @@ const CHANNELS: Record<Channel, true> = {
   'plugins.list': true,
   'plugins.others': true,
   'plugins.setEnabled': true,
+  'plugins.document': true,
   'plugins.retry': true,
   'plugins.saveSettings': true,
   'plugins.chooseFolder': true,

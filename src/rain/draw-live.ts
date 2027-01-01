@@ -12,7 +12,7 @@ const RESTING = 0.15
 /** Rows left for the head before a stream spells its label. */
 const LABEL_FROM = 2
 /** A session's streams share its colour. These tones tell them apart, subtly, and its agent's leads. */
-const TONE: Record<WorkloadStream['kind'], number> = { main: 1, where: 0.6, state: 0.84, doing: 0.5 }
+const TONE: Record<WorkloadStream['kind'], number> = { main: 1, where: 0.6, state: 0.84, doing: 0.5, context: 0.72 }
 
 export interface AgentRain { color: string; glyphs?: string; sigil: string; icon?: string }
 

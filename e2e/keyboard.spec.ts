@@ -168,3 +168,20 @@ test('a wall has the help and the steering, but no other screens', async ({ laun
   expect(answers.filter(({ found }) => found)).toHaveLength(1)
   expect(answers.filter(({ said }) => said)).toHaveLength(1)
 })
+
+test('the help leads to the page of an agent, and explains the marks of every column', async ({ launch }) => {
+  const { page } = await launch(demo)
+  await raining(page)
+  await page.keyboard.press('h')
+  const marks = page.getByRole('region', { name: 'What the marks mean' })
+  for (const column of ['Agent', 'Where it runs', 'State', 'What it’s doing', 'Context']) await expect(marks.getByRole('heading', { name: column })).toBeVisible()
+  await marks.getByRole('button', { name: 'Demo agent' }).click()
+  await expect(heading(page, 'Demo agent')).toBeFocused()
+  await expect(help(page)).toHaveCount(0)
+  // Escape takes the help first and then the page.
+  await page.keyboard.press('h')
+  await page.keyboard.press('Escape')
+  await expect(heading(page, 'Demo agent')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(heading(page, 'PLUGINS')).toBeVisible()
+})

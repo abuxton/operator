@@ -7,7 +7,7 @@ import type { ScreenId } from './screens'
 export const NavigationContext = createContext<(screen: ScreenId, link?: SessionLink) => void>(() => {})
 /** The session that SESSIONS was asked to open. A new object for each ask. */
 export const LinkContext = createContext<SessionLink | null>(null)
-/** The section that SETTINGS was asked to show, by element id. A new object for each ask. */
+/** The section that SETTINGS was asked to show, by element id, or the agent whose page PLUGINS was asked for. A new object for each ask. */
 export const SectionContext = createContext<{ id: string } | null>(null)
 /** The help panel. `toggle` can open it at the marks. */
 export const HelpContext = createContext<{ open: boolean; toggle(at?: 'marks'): void }>({ open: false, toggle: () => {} })

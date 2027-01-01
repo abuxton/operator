@@ -4,7 +4,7 @@ const RAIN: [string, string][] = [
   ['A group of columns', 'One session. Each column has its own mark on top, and pointing at the group spells them out.'],
   ['Speed', 'Fast is working now. Slow is waiting or idle, and a drizzle has ended.'],
   ['Brightness', 'Bright did something just now. It fades the longer a session is quiet.'],
-  ['Length', 'The first column grows with the context in use, and the last with the number of tool calls.'],
+  ['Length', 'What it’s doing gets longer with more tool calls, and the last column with how much of the context is used. The others don’t change.'],
   ['The dim rain behind', 'Only fills the space. Background rain in Settings changes how much there is.'],
 ]
 
@@ -28,7 +28,7 @@ export const ABOUT: Record<KeyPlace, [string, string][]> = {
     ['No longer on disk', 'The agent deleted the session. Operator remembers its numbers, but never its title or your prompts.'],
   ],
   plugins: [
-    ['Agents and platforms', 'An agent is a tool such as a coding assistant. A platform is a place it runs, such as the terminal. Each has its own switch.'],
+    ['Agents and platforms', 'An agent is a tool such as a coding assistant. A platform is a place it runs, such as the terminal. Each has its own switch. Choose an agent’s name for its page.'],
     ['LIMITED', 'Operator works with it, but can’t show everything. The plugin says what is missing.'],
   ],
   settings: [

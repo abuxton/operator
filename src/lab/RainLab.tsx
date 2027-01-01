@@ -66,7 +66,7 @@ export function RainLab() {
   )
 }
 
-/** Invented sessions of four streams, every third one running and every sixth waiting. */
+/** Invented sessions of five streams, every third one running and every sixth waiting. */
 function Sessions({ count, layout, settings }: { count: number; layout: RainLayout; settings: Settings }) {
   const readout = useRef<HTMLParagraphElement>(null)
   const costs = useRef<number[]>([])
@@ -75,7 +75,7 @@ function Sessions({ count, layout, settings }: { count: number; layout: RainLayo
   const groups = useMemo(() => Array.from({ length: count }, (_, i): StreamGroup => ({
     key: `s${i}`, agent: AGENTS[i % 3].id, status: i % 3 ? 'idle' : 'running', stale: false, activeAt: i,
     waiting: i % 6 === 3, parts: [],
-    streams: ([['main'], ['where', 'terminal'], ['state', i % 6 === 3 ? 'waiting' : i % 3 ? 'idle' : 'working'], ['doing', i % 3 ? 'nothing' : 'editing']] as const).map(([kind, mark], n) => ({
+    streams: ([['main'], ['where', 'terminal'], ['state', i % 6 === 3 ? 'waiting' : i % 3 ? 'idle' : 'working'], ['doing', i % 3 ? 'nothing' : 'editing'], ['context', (['roomy', 'half', 'full'] as const)[i % 3]]] as const).map(([kind, mark], n) => ({
       id: kind, kind, mark, label: `${kind} ${i}`, speed: i % 3 ? 0.1 : 1, length: 0.3 + n * 0.08, brightness: 1 - (i % 5) * 0.15, link: { to: 'session', key: `s${i}` },
     })),
   })), [count])

@@ -19,11 +19,11 @@ export function HelpPanel({ place, label, at, version, onClose, onGo }: {
   version: string
   onClose(): void
   /** Left out on a wall, which has no other screens. */
-  onGo?(to: 'plugins' | 'settings' | 'about'): void
+  onGo?(to: 'plugins' | 'settings', section?: string): void
 }) {
   const { settings } = useSettings()
   const plugins = usePlugins()?.plugins
-  const agents = useMemo(() => [...agentLooks(plugins, settings).values()], [plugins, settings])
+  const agents = useMemo(() => [...agentLooks(plugins, settings)], [plugins, settings])
   const panel = useRef<HTMLElement>(null)
   const close = useRef(onClose)
   close.current = onClose
@@ -65,7 +65,7 @@ export function HelpPanel({ place, label, at, version, onClose, onGo }: {
         <Keys ids={settings.singleKeys ? everywhere : everywhere.filter((id) => !KEYS[id].single)} />
         {!settings.singleKeys && <p className={styles.dim}>Single keys are off in Settings, under Keyboard.</p>}
       </section>
-      {rains && <section id="marks" aria-label="What the marks mean"><h3>The marks</h3><Marks agents={agents} /></section>}
+      {rains && <section id="marks" aria-label="What the marks mean"><h3>The marks</h3><Marks agents={agents} onAgent={onGo && ((id) => onGo('plugins', id))} /></section>}
       <section>
         <h3>What you are looking at</h3>
         <dl>{ABOUT[place].map(([term, text]) => <div key={term}><dt>{term}</dt><dd>{text}</dd></div>)}</dl>
@@ -76,7 +76,7 @@ export function HelpPanel({ place, label, at, version, onClose, onGo }: {
           <div className={styles.links}>
             <button onClick={() => onGo('plugins')}>YOUR AGENTS</button>
             <button onClick={() => onGo('settings')}>SETTINGS</button>
-            <button onClick={() => onGo('about')}>VERSION {version}</button>
+            <button onClick={() => onGo('settings', 'about')}>VERSION {version}</button>
           </div>
         </section>
       )}

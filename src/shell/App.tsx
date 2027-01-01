@@ -144,10 +144,10 @@ export function App({ initialSettings, platform, version }: {
           {helping && !booting && (
             <div className={styles.help}>
               <HelpPanel place={current} label={label} at={helping.at} version={version} onClose={() => setHelping(null)}
-                onGo={(to) => {
+                onGo={(to, section) => {
                   setHelping(null)
-                  if (to === 'about') showVersion()
-                  else goTo(to)
+                  goTo(to)
+                  if (section) setSection({ id: section })
                 }} />
             </div>
           )}

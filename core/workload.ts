@@ -1,7 +1,7 @@
 import type { SessionLink } from './api'
 import type { ThreadRecord } from './contract'
 import { contextShare } from './format'
-import { DOINGS, doingOf, NOT_KNOWN, NOTHING, PLACES, STATES, stateOf, type Mark } from './marks'
+import { DOINGS, doingOf, fullnessOf, NOT_KNOWN, NOTHING, PLACES, STATES, stateOf, type Mark } from './marks'
 import type { Session } from './merge'
 
 const MINUTE = 60_000
@@ -16,12 +16,12 @@ const SLOWEST = 0.05
 
 export type StreamLink = { to: 'session'; key: string; anchor?: string } | { to: 'skill'; name: string; agent: string }
 
-/** One of a session's four streams. */
+/** One of a session's five streams. */
 export interface WorkloadStream {
   /** Unique within its session. */
   id: string
   /** `main` is the conversation, with its agent's letter or icon at the top. */
-  kind: 'main' | 'where' | 'state' | 'doing'
+  kind: 'main' | 'where' | 'state' | 'doing' | 'context'
   /** What is at its top, unless it is `main`. */
   mark?: Mark
   /** What it spells. */
@@ -80,16 +80,17 @@ function toGroup(session: Session, now: number, reach: number): StreamGroup {
   const speed = stale ? SLOWEST : SPEED[status === 'running' && (state === 'waiting' || state === 'idle') ? 'idle' : status]
   const bright = Math.max(brightness(activeAt), ...threads.map((thread) => brightness(lastAt(thread, now))))
   const stream = (kind: WorkloadStream['kind'], label: string, length: number, mark?: Mark): WorkloadStream =>
-    ({ id: kind, kind, label, mark, speed, length, brightness: bright, link })
+    ({ id: kind, kind, label, mark, speed, length, brightness: bright, link: kind === 'context' ? { ...link, anchor: 'session-context' } : link })
 
   return {
     key, agent, status, stale, activeAt,
     waiting: state === 'waiting' && !stale,
     streams: [
-      stream('main', displayTitle, used ? 0.15 + 0.85 * Math.min(1, used.share) : 0.3),
+      stream('main', displayTitle, 0.6),
       stream('where', [where ? PLACES[where] : NOT_KNOWN, projectOf(session)].filter(Boolean).join(' '), 0.45, where ?? 'unknown'),
       stream('state', state ? STATES[state] : NOT_KNOWN, 0.6, state ?? 'unknown'),
       stream('doing', doing === 'nothing' ? NOTHING : doing ? DOINGS[doing] : NOT_KNOWN, Math.min(1, 0.15 + Math.log10(calls + 1) / 3), doing ?? 'unknown'),
+      stream('context', used ? `${used.text} of context` : 'Context not known', used ? 0.15 + 0.85 * Math.min(1, used.share) : 0.3, fullnessOf(context) ?? 'unknown'),
     ],
     parts: [{ id: 'main', label: 'Conversation', link }, ...threads.map(({ id, kind, label, count }): SessionPart => ({
       id: `${kind}:${id}`,

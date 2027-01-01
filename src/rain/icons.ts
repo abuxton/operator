@@ -19,6 +19,10 @@ export const ICONS: Record<Exclude<Mark, 'waiting'>, string> = {
   thinking: 'M9 17C9 14 6 13 6 9A6 6 0 0 1 18 9C18 13 15 14 15 17ZM9 21H15',
   helpers: 'M12 3V9M12 9L5 15V21M12 9L19 15V21M12 9V21',
   tool: 'M12 3L20 7.5V16.5L12 21L4 16.5V7.5ZM12 9A3 3 0 1 1 11.9 9',
+  // A cup. Its lines lie so close that they fill it.
+  roomy: 'M5 4L7 20H17L19 4',
+  half: 'M5 4L7 20H17L19 4M6.8 18H17.2M6.5 16H17.5M6.2 14H17.8M6.0 12H18.0',
+  full: 'M5 4L7 20H17L19 4M6.8 18H17.2M6.5 16H17.5M6.2 14H17.8M6.0 12H18.0M5.8 10H18.2M5.5 8H18.5',
   nothing: 'M7 12H17',
   unknown: 'M8 8A4 4 0 1 1 13 12Q12 13 12 15M12 19V19.5',
 }

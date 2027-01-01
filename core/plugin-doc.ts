@@ -4,8 +4,8 @@ import { systemNames } from './support'
 /** The parts of a plugin's README.md, in order. */
 export const DOCUMENT_HEADINGS = ['What you see', 'How it works', 'Your data', 'If something is wrong'] as const
 export const MAX_DOCUMENT = 100 * 1024
-const START = '<!-- facts -->'
-const END = '<!-- /facts -->'
+export const START = '<!-- facts -->'
+export const END = '<!-- /facts -->'
 const FACTS_UNDER = 'How it works'
 
 /** Just its lines, without what is between the marks, and with code left blank. */

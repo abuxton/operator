@@ -32,5 +32,6 @@
 .marks ul { margin: 0; padding: 0; list-style: none; }
 .marks li { padding: 3px 0 3px 31px; text-indent: -31px; }
 .marks li > b { display: inline-block; width: 22px; text-indent: 0; text-align: center; }
+.help .agent { min-height: 0; padding: 0; border: 0; text-indent: 0; text-align: start; text-decoration: underline; text-underline-offset: 3px; white-space: normal; }
 .marks small { display: block; text-indent: 0; color: var(--op-text-dim); font-size: calc(12px * var(--op-text-scale)); }
 .marks .rabbit { transform: scaleY(-1); }

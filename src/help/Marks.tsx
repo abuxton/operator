@@ -1,4 +1,4 @@
-import { DOINGS, NOT_KNOWN, NOTHING, PLACES, STATES, type Mark } from '../../core/marks'
+import { DOINGS, FULLNESS, NOT_KNOWN, NOTHING, PLACES, STATES, type Mark } from '../../core/marks'
 import { ICONS, RABBIT } from '../rain/icons'
 import { AgentMark, Icon } from '../shell/AgentMark'
 import type { AgentLook } from '../shell/usePlugins'
@@ -8,15 +8,27 @@ const COLUMNS: [string, Partial<Record<Mark, string>>][] = [
   ['Where it runs', { ...PLACES, unknown: NOT_KNOWN }],
   ['State', { ...STATES, unknown: NOT_KNOWN }],
   ['What it’s doing', { ...DOINGS, nothing: NOTHING, unknown: NOT_KNOWN }],
+  ['Context', { ...FULLNESS, unknown: NOT_KNOWN }],
 ]
 
-/** What the four marks at the top of every session mean. */
-export function Marks({ agents }: { agents: AgentLook[] }) {
+/** What the five marks at the top of every session mean. */
+export function Marks({ agents, onAgent }: {
+  agents: [string, AgentLook][]
+  /** Opens an agent's own page. */
+  onAgent?(id: string): void
+}) {
   return (
     <div className={styles.marks}>
       <div>
         <h4>Agent</h4>
-        <ul>{agents.map(({ name, sigil, icon, color }) => <li key={name}><b style={{ color }} aria-hidden="true"><AgentMark sigil={sigil} icon={icon} /></b> {name}</li>)}</ul>
+        <ul>
+          {agents.map(([id, { name, sigil, icon, color }]) => (
+            <li key={id}>
+              <b style={{ color }} aria-hidden="true"><AgentMark sigil={sigil} icon={icon} /></b>{' '}
+              {onAgent ? <button className={styles.agent} onClick={() => onAgent(id)}>{name}</button> : name}
+            </li>
+          ))}
+        </ul>
       </div>
       {COLUMNS.map(([title, marks]) => (
         <div key={title}>

@@ -23,9 +23,9 @@ export function Decoded({ group, session, agent, plugins, picked, layout, onOpen
   if (!group || !session) {
     return (
       <aside className={styles.decoded} aria-label="Decoded session">
-        <p><b>Each group is one session, and its four streams are its agent, where it runs, its state and what it’s doing.</b></p>
+        <p><b>Each group is one session, and its five streams are its agent, where it runs, its state, what it’s doing and how full its context is.</b></p>
         <p className={styles.dim}>
-          Fast means working now. A longer first stream means more context used. The white rabbit, an upside-down R, hops through a session that waits for you. MARKS explains the others. Point at a group to read it.
+          Fast means working now. A longer last stream means more context used. The white rabbit, an upside-down R, hops through a session that waits for you. MARKS explains the others. Point at a group to read it.
           {layout === 'downpour' ? ' Click one for the block layout.' : ' Click one to open it. Escape goes back to the rain.'}
         </p>
       </aside>

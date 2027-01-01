@@ -62,7 +62,7 @@ What the app remembers by itself goes in `State` in `core/settings.ts`, not here
 
 ## Versions and updates
 
-`electron/updates.ts` asks GitHub for the latest release and `src/screens/Settings/About.tsx` shows the answer. Nothing is installed by itself. UPDATE, for a clone, is checked by `electron/clone-update.ts` and done by `scripts/update-clone.mjs` once the app has closed; it only fast-forwards the current branch. `OPERATOR_RELEASE_URL` replaces GitHub's address while the app isn't packaged: point it at a file like `{"tag_name": "v9.0.0", "html_url": "https://github.com/abuxton/operator/releases/tag/v9.0.0"}` to see the notice.
+`electron/updates.ts` asks GitHub for the latest release and `src/screens/Settings/About.tsx` shows the answer. Nothing is installed by itself. The version tag also shows the commit, from git in a clone and from the build in a packaged app, unless that commit has the version's own tag. UPDATE, for a clone, is checked by `electron/clone-update.ts` and done by `scripts/update-clone.mjs` once the app has closed; it only fast-forwards the current branch. `OPERATOR_RELEASE_URL` replaces GitHub's address while the app isn't packaged: point it at a file like `{"tag_name": "v9.0.0", "html_url": "https://github.com/abuxton/operator/releases/tag/v9.0.0"}` to see the notice.
 
 ## Adding a screen
 
@@ -82,7 +82,7 @@ A new screen also gets its words in `src/help/about.ts`. The panel isn't modal, 
 
 `core/workload.ts` turns sessions into groups of streams, `core/rain-layout.ts` says where they go, `src/rain/live.ts` moves them and `src/rain/RainWall.tsx` puts buttons over them. It opens in Downpour and stays there; a click, the MONITORS button or the settle setting (`src/rain/useRainLayout.ts`) goes to Monitors. Each window has its own layout. A wall is the same page opened with `?wall=<id>`; `electron/walls.ts` decides which screens have one and `core/rain-walls.ts` which sessions each gets. An event goes to every window, not only the main one.
 
-Every session has four streams, each with a mark on top: its agent, where it runs, its state and what it's doing. `core/marks.ts` has their words and `src/rain/icons.ts` their drawings. What a plugin doesn't report shows as not known. The white rabbit (`src/rain/rabbit.ts`) hops only through a session with `turn: 'waiting'`, so a plugin reports that only for a question or a permission.
+Every session has five streams, each with a mark on top: its agent, where it runs, its state, what it's doing and how full its context is. `core/marks.ts` has their words and `src/rain/icons.ts` their drawings. What a plugin doesn't report shows as not known. The white rabbit (`src/rain/rabbit.ts`) hops only through a session with `turn: 'waiting'`, so a plugin reports that only for a question or a permission.
 
 ## TOKENS and ACTIVITY
 
@@ -106,6 +106,12 @@ An agent that keeps no record of its terminal chats can use `core/terminal-chats
 `plugins/support.json` lists the agents that have no plugin. `cannot` needs a reason that someone has checked, and the date. `looksFor` is only asked whether it exists.
 
 The host (`electron/plugins/host-manager.ts`) decides whether a plugin runs. The session store (`electron/session-store.ts`) scans, merges and marks sessions stale.
+
+## A plugin's page
+
+PLUGINS lists the agents, and each opens a page, `src/screens/Plugins/PluginPage.tsx`. It is the same for every plugin and comes from its two files, so a plugin needs no code for it. `sections.ts` names its parts and says which one helps with a problem. Operator never runs a command shown there.
+
+A plugin's document is treated as written by a stranger. `electron/plugins/document.ts` reads only `README.md` in the package's own folder. `core/read-document.ts` turns it into a list of known parts, and `Document.tsx` draws those with our own elements: never use `dangerouslySetInnerHTML`, and never make a link of anything but https.
 
 ## The person's own tags, notes, pins and names
 

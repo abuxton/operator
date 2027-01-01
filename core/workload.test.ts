@@ -22,19 +22,25 @@ const streams = (over: Partial<Session>) => groups([session('one', over)])[0].st
 const parts = (over: Partial<Session>) => groups([session('one', over)])[0].parts
 
 describe('what a session falls as', () => {
-  it('is always four streams: the conversation, where it runs, its state and what it is doing', () => {
+  it('is always five streams: the conversation, where it runs, its state, what it is doing and its context', () => {
     const marks = (over: Partial<Session>) => streams(over).map(({ id, mark }) => [id, mark])
-    expect(marks({ where: 'editor', turn: 'working', doing: 'editing', threads: busy }))
-      .toEqual([['main', undefined], ['where', 'editor'], ['state', 'working'], ['doing', 'editing']])
-    expect(marks({})).toEqual([['main', undefined], ['where', 'unknown'], ['state', 'unknown'], ['doing', 'unknown']])
-    expect(marks({ where: 'terminal', status: 'ended' })).toEqual([['main', undefined], ['where', 'terminal'], ['state', 'ended'], ['doing', 'nothing']])
+    expect(marks({ where: 'editor', turn: 'working', doing: 'editing', threads: busy, context: { peak: 90, window: 100, estimated: false } }))
+      .toEqual([['main', undefined], ['where', 'editor'], ['state', 'working'], ['doing', 'editing'], ['context', 'full']])
+    expect(marks({})).toEqual([['main', undefined], ['where', 'unknown'], ['state', 'unknown'], ['doing', 'unknown'], ['context', 'unknown']])
+    expect(marks({ where: 'terminal', status: 'ended' })).toEqual([['main', undefined], ['where', 'terminal'], ['state', 'ended'], ['doing', 'nothing'], ['context', 'unknown']])
   })
 
   it('spells them in words, with the project', () => {
     const labels = (over: Partial<Session>) => streams(over).map(({ label }) => label)
-    expect(labels({ where: 'terminal', turn: 'waiting', repository: 'demo/tide-api' })).toEqual(['one', 'Terminal demo/tide-api', 'Waiting for you', 'Nothing now'])
-    expect(labels({ cwd: '/work/harbour-web/' })).toEqual(['one', 'Not known harbour-web', 'Not known', 'Not known'])
+    expect(labels({ where: 'terminal', turn: 'waiting', repository: 'demo/tide-api' })).toEqual(['one', 'Terminal demo/tide-api', 'Waiting for you', 'Nothing now', 'Context not known'])
+    expect(labels({ cwd: '/work/harbour-web/' })).toEqual(['one', 'Not known harbour-web', 'Not known', 'Not known', 'Context not known'])
+    expect(labels({ context: { peak: 31, window: 100, estimated: true } })[4]).toBe('~31% of context')
     expect(labels({ cwd: 'C:\\work\\harbour-web' })[1]).toBe('Not known harbour-web')
+  })
+
+  it('opens the session, and its context from the last one', () => {
+    const last = { to: 'session', key: 'one', anchor: 'session-context' }
+    expect(streams({}).map(({ link }) => link)).toEqual([...Array(4).fill({ to: 'session', key: 'one' }), last])
   })
 
   it('waits only while it is blocked on the person', () => {
@@ -104,8 +110,8 @@ describe('how a stream falls', () => {
     expect(speed({ threads: busy, stale: true })).toBe(0.05)
   })
 
-  it('is as long as the context used, and the last one as the tools used', () => {
-    const length = (over: Partial<Session>) => streams(over)[0].length
+  it('is as long as the context used in the last one, and as the tools used in the one before', () => {
+    const length = (over: Partial<Session>) => streams(over)[4].length
     expect(length({})).toBe(0.3)
     expect(length({ context: { peak: 0, window: 100, estimated: false } })).toBeCloseTo(0.15)
     expect(length({ context: { peak: 150, window: 100, estimated: false } })).toBe(1)

@@ -23,7 +23,7 @@ const DECODE_MS = 450
 /** How much later the last session sets off than the first, when the whole layout changes. */
 const STAGGER = 0.5
 
-const KIND: Record<WorkloadStream['kind'], string> = { main: 'conversation', where: 'where it runs', state: 'state', doing: 'what it’s doing' }
+const KIND: Record<WorkloadStream['kind'], string> = { main: 'conversation', where: 'where it runs', state: 'state', doing: 'what it’s doing', context: 'how full its context is' }
 
 interface Props {
   groups: StreamGroup[]
