@@ -2,7 +2,7 @@
 //
 // Copilot writes what happens in a session to session-state/<id>/events.jsonl. The current format is
 // described by schemas/session-events.schema.json inside the @github/copilot-<platform> package
-// (read at 1.0.129), but older sessions differ, so every field is checked before use.
+// (read at 1.0.129), and by the types in @github/copilot-sdk (read at 1.0.34), but older sessions differ, so every field is checked before use.
 import type { SessionDetail, SessionRecord, SessionUsage } from '../../../core/contract'
 import { forEachLine, type ForEachLine } from './files'
 
@@ -50,16 +50,28 @@ export interface ParsedEvents {
   files: string[]
   activity: { tools: Uses; files: Uses; skills: (Uses & { name: string })[] }
   subagents: (Subagent & { running: boolean; lastAt?: string })[]
+  /** Whose turn it was when the file ended. Undefined when Copilot wrote no turns down. */
+  turn?: SessionRecord['turn']
+  /** What it was doing then, if it was working. */
+  doing?: Doing
 }
 
+type Doing = NonNullable<SessionRecord['doing']>
 type Json = Record<string, unknown>
 
 const INTERESTING = [
   'session.start', 'user.message', 'assistant.message', 'tool.execution_start', 'tool.execution_complete', 'session.usage_record',
   'session.compaction_start', 'session.compaction_complete', 'session.shutdown', 'skill.invoked',
+  'assistant.turn_start', 'assistant.turn_end', 'abort', 'permission.requested', 'permission.completed', 'session.resume',
   'subagent.started', 'subagent.completed', 'subagent.failed',
 ].map((type) => `"${type}"`)
 const EDITING_TOOLS = new Set(['create', 'edit'])
+/** These wait for the person. The events about the questions themselves aren't saved. */
+const ASKING_TOOLS = new Set(['ask_user', 'exit_plan_mode'])
+const DOING: Record<string, Doing> = {
+  create: 'editing', edit: 'editing', apply_patch: 'editing', view: 'reading', grep: 'reading', rg: 'reading', glob: 'reading', web_fetch: 'reading', web_search: 'reading',
+  bash: 'running', read_bash: 'running', write_bash: 'running', powershell: 'running', read_powershell: 'running', write_powershell: 'running', task: 'helpers', read_agent: 'helpers',
+}
 /** Messages with these sources are put in by Copilot, not written by the person. */
 const HIDDEN_SOURCE = /^(skill-|agent-|memory$)/
 
@@ -104,6 +116,17 @@ export async function parseEvents(file: string, readLines: ForEachLine = forEach
   const days = new Map<string, { inputTokens: number; outputTokens: number }>()
   /** The requests counted so far, by Copilot's own numbering. */
   const counted = new Set<string>()
+  /** Tools that haven't answered yet, by call, and permissions that nobody has given or refused yet. */
+  const pending = new Map<string, string>()
+  const asked = new Set<unknown>()
+  let turns = false
+  let working = false
+  const turnIs = (now: 'on' | 'over') => {
+    working = now === 'on'
+    if (working) return
+    pending.clear()
+    asked.clear()
+  }
   let unanswered: Prompt[] = []
   let compactionStarted: string | undefined
   let limit: number | undefined
@@ -183,10 +206,33 @@ export async function parseEvents(file: string, readLines: ForEachLine = forEach
         const hidden = data.isAutopilotContinuation === true || HIDDEN_SOURCE.test(text(data.source) ?? '')
         if (owner || hidden || !content || content.trimStart().startsWith('<skill-context')) return
         const prompt: Prompt = { content, timestamp: at }
+        turnIs('over')
+        turnIs('on')
         parsed.prompts.push(prompt)
         unanswered.push(prompt)
         return
       }
+
+      case 'assistant.turn_start':
+      case 'assistant.turn_end':
+        if (owner) return
+        turns = true
+        turnIs(event.type === 'assistant.turn_start' ? 'on' : 'over')
+        return
+
+      case 'abort':
+      case 'session.resume':
+        if (!owner) turnIs('over')
+        return
+
+      // A subagent's permissions need the person just as much.
+      case 'permission.requested':
+        if (data.resolvedByHook !== true) asked.add(data.requestId)
+        return
+
+      case 'permission.completed':
+        asked.delete(data.requestId)
+        return
 
       case 'assistant.message':
         if (owner) subagentOf(owner).outputTokens += positive(data.outputTokens) ?? 0
@@ -210,6 +256,7 @@ export async function parseEvents(file: string, readLines: ForEachLine = forEach
         const type = text(args.agent_type)
         if (type) agentTypes.add(type)
         const call = text(data.toolCallId)
+        if (call) pending.set(call, tool)
         const description = text(args.description)
         if (type && call && description) tasks.set(call, description)
         return
@@ -218,6 +265,7 @@ export async function parseEvents(file: string, readLines: ForEachLine = forEach
       case 'tool.execution_complete': {
         for (const edit of list(data.fileEdits)) changed(object(edit).path, at)
         if (owner) return
+        pending.delete(text(data.toolCallId) ?? '')
         answeredBy(text(data.model))
         const metrics = object(object(data.toolTelemetry).metrics)
         limit = positive(metrics.context_token_limit) ?? limit
@@ -302,6 +350,11 @@ export async function parseEvents(file: string, readLines: ForEachLine = forEach
   })
   if (!complete) return null
 
+  if (turns) {
+    const now = [...pending.values()]
+    parsed.turn = asked.size || now.some((tool) => ASKING_TOOLS.has(tool)) ? 'waiting' : working ? 'working' : 'ready'
+    if (parsed.turn === 'working') parsed.doing = now.length ? DOING[now.at(-1)!] ?? 'tool' : 'thinking'
+  }
   parsed.toolsUsed = [...tools]
   parsed.agentTypes = [...agentTypes]
   parsed.models = [...models]

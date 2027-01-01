@@ -33,9 +33,9 @@ function add(n: number, source: string | object[], age = 60 * MINUTE): string {
   return file
 }
 const setAge = (file: string, age: number) => fs.utimesSync(file, new Date(Date.now() - age), new Date(Date.now() - age))
-function open(n: number, pid: number) {
+function open(n: number, pid: number, more = {}) {
   fs.mkdirSync(path.join(dir, 'sessions'), { recursive: true })
-  fs.writeFileSync(path.join(dir, 'sessions', `${pid}.json`), JSON.stringify({ pid, sessionId: id(n) }))
+  fs.writeFileSync(path.join(dir, 'sessions', `${pid}.json`), JSON.stringify({ pid, sessionId: id(n), ...more }))
 }
 const cli = (over = {}) => createCli({ dir, log: () => {}, ...over })
 const scanOne = async (over = {}) => (await cli(over).scan())[0]
@@ -94,6 +94,64 @@ describe('claude/cli', () => {
     expect((await scanOne()).status).toBe('idle')
     open(1, process.pid)
     expect((await scanOne()).status).toBe('running')
+  })
+
+  it('says where a session runs: where it was used last', async () => {
+    const line = (entrypoint?: string) => ({ type: 'user', entrypoint, message: { content: 'hello' } })
+    const where = async (...used: (string | undefined)[]) => {
+      add(1, used.map(line))
+      return (await scanOne()).where
+    }
+    expect(await where('claude-desktop', 'cli')).toBe('terminal')
+    expect(await where('cli', 'claude-desktop', 'cli', 'claude-vscode')).toBe('editor')
+    expect(await where('cli', 'claude-desktop')).toBe('desktop')
+    expect(await where('remote_projects')).toBe('cloud')
+    expect(await where('sdk-ts')).toBeUndefined()
+    expect(await where(undefined)).toBeUndefined()
+  })
+
+  it('says whose turn it is, when Claude Code does', async () => {
+    add(1, 'basic.jsonl')
+    const turn = async (status?: unknown) => {
+      open(1, process.pid, { status })
+      return (await scanOne()).turn
+    }
+    expect(await turn('busy')).toBe('working')
+    expect(await turn('shell')).toBe('working')
+    expect(await turn('waiting')).toBe('waiting')
+    expect(await turn('idle')).toBe('ready')
+    // A menu that the person left open isn't a question. A new reason to wait might be one.
+    for (const [waitingFor, expected] of [['permission prompt', 'waiting'], ['input needed', 'waiting'], ['something-new', 'waiting'], ['dialog open', undefined]]) {
+      open(1, process.pid, { status: 'waiting', waitingFor })
+      expect((await scanOne()).turn).toBe(expected)
+    }
+    for (const other of [undefined, 'something-new', 3]) expect(await turn(other)).toBeUndefined()
+    open(1, DEAD_PID, { status: 'waiting' })
+    fs.rmSync(path.join(dir, 'sessions', `${process.pid}.json`))
+    expect((await scanOne()).turn).toBeUndefined()
+  })
+
+  it('says what a working session is doing, from the tools that have not answered yet', async () => {
+    const prompt = { type: 'user', message: { content: 'hello' } }
+    const use = (name: string, call: string) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id: call, name, input: {} }] } })
+    const answer = (call: string) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: call }] } })
+    const doing = async (...lines: object[]) => {
+      add(1, [prompt, ...lines])
+      return (await scanOne()).doing
+    }
+    expect(await doing(use('Edit', 'a'))).toBeUndefined()
+    open(1, process.pid, { status: 'busy' })
+    expect(await doing()).toBe('thinking')
+    expect(await doing(use('Edit', 'a'))).toBe('editing')
+    expect(await doing(use('Edit', 'a'), answer('a'))).toBe('thinking')
+    expect(await doing(use('Agent', 'a'), use('Read', 'b'), answer('b'))).toBe('helpers')
+    expect(await doing(use('Bash', 'a'))).toBe('running')
+    expect(await doing(use('Grep', 'a'))).toBe('reading')
+    expect(await doing(use('mcp__things__do', 'a'))).toBe('tool')
+    // One that was interrupted never gets its answer.
+    expect(await doing(use('Bash', 'a'), prompt)).toBe('thinking')
+    open(1, process.pid, { status: 'idle' })
+    expect(await doing(use('Bash', 'a'))).toBeUndefined()
   })
 
   it('reads only the transcripts that changed', async () => {

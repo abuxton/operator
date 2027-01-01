@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import type { PluginList, PluginStatus } from '../../../core/plugins'
 import { goToSection } from '../../rain/targets'
+import { AgentMark } from '../../shell/AgentMark'
 import { CheckAgain } from './CheckAgain'
 import { Document, Words } from './Document'
 import { Needs } from './Needs'
@@ -28,10 +29,10 @@ const foundWords = (platform: PluginStatus) => {
   return platform.state === 'ready' ? 'It is ready.' : "It isn't ready."
 }
 
-interface Props { agent: Plugin; platforms: Plugin[]; color: string; act: Act; onBack(): void }
+interface Props { agent: Plugin; icons: boolean; platforms: Plugin[]; color: string; act: Act; onBack(): void }
 
 /** Everything about one agent: what it needs, its settings, what it can't show, what it touches and its document. */
-export function PluginPage({ agent, platforms, color, act, onBack }: Props) {
+export function PluginPage({ agent, icons, platforms, color, act, onBack }: Props) {
   const document = usePluginDocument(agent.packageId)
   // An agent's clients can come from other packages.
   const packages = [...new Map([agent, ...platforms].map((plugin) => [plugin.packageId, plugin])).values()]
@@ -46,7 +47,7 @@ export function PluginPage({ agent, platforms, color, act, onBack }: Props) {
     <article aria-labelledby="plugin-name">
       <button className={styles.action} onClick={onBack}>BACK</button>
       <header className={styles.top}>
-        <b className={styles.sigil} style={{ color }} aria-hidden="true">{agent.sigil}</b>
+        <b className={styles.sigil} style={{ color }} aria-hidden="true"><AgentMark sigil={agent.sigil} icon={icons ? agent.icon : undefined} /></b>
         <h1 id="plugin-name" tabIndex={-1}>{agent.name}</h1>
         <span className={styles.state}>{agent.version}</span>
         <Switch label={agent.name} on={agent.enabled} onChange={(on) => act(window.operator.plugins.setEnabled(agent.id, on))} />

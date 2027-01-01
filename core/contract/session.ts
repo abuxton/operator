@@ -34,6 +34,8 @@ const tokens = {
   cacheCreationTokens: amount.describe('Tokens saved to a cache.'),
 }
 
+const where = z.enum(['terminal', 'desktop', 'editor', 'cloud', 'server'])
+
 const sessionUsage = z.object({
   totalCostUSD: amount.optional().describe('What it cost, in US dollars, only if the agent says so.'),
   apiDurationMs: amount.optional().describe('How long the model took altogether, in milliseconds.'),
@@ -48,12 +50,12 @@ const sessionUsage = z.object({
 }).meta({ id: 'Usage' })
 
 const threadRecord = z.object({
-  id: z.string().min(1).max(200).describe('Used once in the session. A subagent\'s is its `agentId` in the detail, so that its stream can lead there.'),
+  id: z.string().min(1).max(200).describe('Used once in the session. A subagent\'s is its `agentId` in the detail, so that its button can lead there.'),
   kind: z.enum(['tools', 'files', 'subagent', 'skill']).describe('What it is. Use one `tools` and one `files` for the whole session, and one entry for each subagent and skill.'),
-  label: z.string().describe('What its stream says.'),
+  label: z.string().describe('What its button says.'),
   running: z.boolean().describe('Whether it is at work now.'),
   count: count.optional().describe('How many calls, files or uses.'),
-  lastAt: time.optional().describe('When it last did something. Without it, its stream stays dim.'),
+  lastAt: time.optional().describe('When it last did something. Without it, and when it isn\'t running, it counts as long ago.'),
 }).meta({ id: 'Thread' })
 
 export const sessionRecord = z.object({
@@ -65,6 +67,9 @@ export const sessionRecord = z.object({
   createdAt: time.describe('When it began.'),
   updatedAt: time.describe('When something last happened in it.'),
   status: z.enum(['running', 'idle', 'ended', 'unknown']).describe('`running` needs evidence, such as a live process. `idle` is open or recently used, and not at work. `unknown` is for when nothing tells.'),
+  where: where.optional().describe('Where it runs. `editor` is inside one, such as VS Code, and `server` works with no window of its own. Without it, the rain shows a question mark.'),
+  turn: z.enum(['working', 'waiting', 'ready']).optional().describe('Whose turn it is, for a session that is open. `waiting` can\'t go on without the person, because of a question or a permission, and sends the white rabbit through it. `ready` has finished its turn. Leave it out when the agent doesn\'t say.'),
+  doing: z.enum(['reading', 'editing', 'running', 'thinking', 'helpers', 'tool']).optional().describe('What it is doing now. `running` is a command, `helpers` is waiting for its subagents, and `tool` is any other tool. It shows only while the session works.'),
   kind: z.enum(['coding', 'research', 'review', 'chat']).describe('What the work is. `chat` is for a model that isn\'t coding.'),
   lastPrompt: z.string().optional().describe('The last thing the person asked. Cut it at about 2,000 characters, because the whole list travels to the window. The detail has it in full.'),
   promptCount: count.describe('How many times the person asked something. 0 if it isn\'t recorded.'),
@@ -83,7 +88,7 @@ export const sessionRecord = z.object({
   daily: z.array(dailyTokens).optional().describe('The tokens of each day, for TOKENS and ACTIVITY.'),
   threads: z.array(threadRecord)
     .refine((threads) => new Set(threads.map(({ id }) => id)).size === threads.length, 'thread ids must be unique')
-    .optional().describe('What goes on inside it. Each is a stream of its own in the rain.'),
+    .optional().describe('What goes on inside it. Each is a button under the rain when a person points at the session.'),
   badges: badges.optional().describe('Where it ran, such as `CLI`, `DESKTOP` or `VS CODE`, and anything else worth a tag: upper case, at most 12 characters each. The agent\'s name is shown already.'),
   continueCommand: z.string().regex(/^\P{Cc}+$/u, 'use one line').optional().describe('The line to type in a terminal to carry on with it. Only ever copied. Leave it out if any part of it can\'t be pasted safely.'),
 }).meta({ id: 'SessionRecord' })
@@ -91,6 +96,7 @@ export const sessionRecord = z.object({
 export const sessionAnnotation = z.object({
   title: z.string().optional().describe('Used only if the session has no title.'),
   badges: badges.optional().describe('Added to the session\'s own.'),
+  where: where.optional().describe('Where it runs, if the session itself doesn\'t say.'),
 }).meta({ id: 'SessionAnnotation' })
 
 export const sessionDetail = z.object({

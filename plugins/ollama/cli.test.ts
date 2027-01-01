@@ -83,7 +83,7 @@ describe('ollama/cli', () => {
     expect(await cli().scan()).toEqual([{
       nativeId: `run-501-${START / 1000}`, title: 'llama3.2', cwd: '/home/dev/my project',
       createdAt: '2027-01-01T10:00:00.000Z', updatedAt: '2027-01-01T10:01:00.000Z',
-      status: 'running', kind: 'chat', promptCount: 0, toolsUsed: [], agentTypes: [], models: ['llama3.2'],
+      status: 'running', where: 'terminal', kind: 'chat', promptCount: 0, toolsUsed: [], agentTypes: [], models: ['llama3.2'],
       contextMissing: 'not-recorded', badges: ['CLI'],
     }])
   })

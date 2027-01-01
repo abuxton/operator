@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { forEachLine, isPidAlive, liveClaudeSessionIds, mapWithConcurrency } from './files'
+import { forEachLine, isPidAlive, liveClaudeSessions, mapWithConcurrency } from './files'
 
 const DEAD_PID = 2 ** 22 + 12345
 let tmp: string
@@ -17,7 +17,7 @@ describe('isPidAlive', () => {
   })
 })
 
-describe('liveClaudeSessionIds', () => {
+describe('liveClaudeSessions', () => {
   it('returns ids whose pid is alive, skipping dead pids and corrupt files', async () => {
     const dir = path.join(tmp, 'sessions')
     fs.mkdirSync(dir)
@@ -25,8 +25,8 @@ describe('liveClaudeSessionIds', () => {
     fs.writeFileSync(path.join(dir, '2.json'), JSON.stringify({ pid: 2, sessionId: 'dead-id' }))
     fs.writeFileSync(path.join(dir, '3.json'), '{bad')
     fs.writeFileSync(path.join(dir, '4.key'), 'not json')
-    const ids = await liveClaudeSessionIds(dir, (pid) => pid === 1)
-    expect([...ids!]).toEqual(['live-id'])
+    const ids = await liveClaudeSessions(dir, (pid) => pid === 1)
+    expect([...ids!]).toEqual([['live-id', undefined]])
   })
 
   it('ignores a file from before the computer started, whose pid may be another program by now', async () => {
@@ -34,11 +34,11 @@ describe('liveClaudeSessionIds', () => {
     fs.writeFileSync(file, JSON.stringify({ pid: 7, sessionId: 'old-id' }))
     const before = new Date(Date.now() - os.uptime() * 1000 - 3_600_000)
     fs.utimesSync(file, before, before)
-    expect([...(await liveClaudeSessionIds(tmp, () => true))!]).toEqual([])
+    expect([...(await liveClaudeSessions(tmp, () => true))!]).toEqual([])
   })
 
   it('returns null when the folder is missing', async () => {
-    expect(await liveClaudeSessionIds(path.join(tmp, 'nope'), () => true)).toBeNull()
+    expect(await liveClaudeSessions(path.join(tmp, 'nope'), () => true)).toBeNull()
   })
 })
 

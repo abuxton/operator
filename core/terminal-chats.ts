@@ -84,4 +84,5 @@ const recordOf = (each: Chat): SessionRecord => ({
   models: each.model ? [each.model] : [],
   contextMissing: 'not-recorded',
   badges: ['CLI'],
+  where: 'terminal',
 })

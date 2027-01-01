@@ -10,6 +10,7 @@
       "id": "demo",
       "name": "Demo agent",
       "sigil": "D",
+      "icon": "M9 3H15M10 3V9L4 20H20L14 9V3M7 15H17",
       "glyphs": "ﾃﾓ01",
       "requires": [
         {

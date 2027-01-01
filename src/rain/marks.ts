@@ -7,22 +7,11 @@ const SWITCHBOARD = [
   '0246', '3548b', '147a 35', '147a 68', '0268b', '20863 .b', '13 15 1a', 'a6 a8 a1',
   '36 .1 .a 58', '03 ob 25', '345 678', '0369b', '2b .3 .6', '14 o7 .a',
 ]
-/** At the top of each stream: what kind of thing it is. */
-const KINDS = {
-  tools: '012 1a 9ab',
-  files: '02 35 68 9b',
-  subagent: '13751',
-  skill: '1a 35 06 28',
-  about: 'o4 7a',
-}
-
 const FIRST = 0xe000
 const char = (index: number) => String.fromCharCode(FIRST + index)
-const STROKES = new Map([...SWITCHBOARD, ...Object.values(KINDS)].map((strokes, index) => [char(index), strokes]))
+const STROKES = new Map(SWITCHBOARD.map((strokes, index) => [char(index), strokes]))
 
 export const SWITCHBOARD_MARKS = SWITCHBOARD.map((_, index) => char(index)).join('')
-export const KIND_MARKS = Object.fromEntries(Object.keys(KINDS)
-  .map((kind, index) => [kind, char(SWITCHBOARD.length + index)])) as Record<keyof typeof KINDS, string>
 export const MARKS = [...STROKES.keys()]
 
 export const isMark = (glyph: string): boolean => STROKES.has(glyph)

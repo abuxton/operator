@@ -1,28 +1,30 @@
 import type { SessionLink } from './api'
 import type { ThreadRecord } from './contract'
 import { contextShare } from './format'
+import { DOINGS, doingOf, fullnessOf, NOT_KNOWN, NOTHING, PLACES, STATES, stateOf, type Mark } from './marks'
 import type { Session } from './merge'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 /** How long a finished subagent keeps its stream. */
 const FINISHED_FOR = 10 * MINUTE
-/** Subagents and skills together. With main, tools and files that makes 8. */
+/** Subagents and skills together. */
 const MOST_EXTRAS = 5
 const DIMMEST = 0.25
-/** A session falls as at least this many streams. */
-const FEWEST = 3
 /** The speed of what has ended or is stale: a drizzle, because the rain never stops. */
 const SLOWEST = 0.05
 
 export type StreamLink = { to: 'session'; key: string; anchor?: string } | { to: 'skill'; name: string; agent: string }
 
-/** One thing a session is doing. */
+/** One of a session's five streams. */
 export interface WorkloadStream {
   /** Unique within its session. */
   id: string
-  /** `about` says something about the session, such as its project. */
-  kind: 'main' | 'about' | ThreadRecord['kind']
+  /** `main` is the conversation, with its agent's letter or icon at the top. */
+  kind: 'main' | 'where' | 'state' | 'doing' | 'context'
+  /** What is at its top, unless it is `main`. */
+  mark?: Mark
+  /** What it spells. */
   label: string
   /** 0 to 1. */
   speed: number
@@ -33,6 +35,9 @@ export interface WorkloadStream {
   link: StreamLink
 }
 
+/** A part of a session that can be opened: the conversation, its tools, its files, a subagent or a skill. */
+export interface SessionPart { id: string; label: string; link: StreamLink }
+
 /** One session, as streams that stay side by side. */
 export interface StreamGroup {
   key: string
@@ -41,7 +46,10 @@ export interface StreamGroup {
   stale: boolean
   /** When it last did something, in milliseconds. */
   activeAt: number
+  /** It can't go on without the person. */
+  waiting: boolean
   streams: WorkloadStream[]
+  parts: SessionPart[]
 }
 
 const SPEED: Record<Session['status'], number> = { running: 1, idle: 0.25, unknown: 0.1, ended: SLOWEST }
@@ -56,56 +64,44 @@ export function toGroups(sessions: Session[], now: number, { windowHours }: { wi
 }
 
 function toGroup(session: Session, now: number, reach: number): StreamGroup {
-  const { key, agent, status, stale, displayTitle, context, updatedAt } = session
+  const { key, agent, status, stale, displayTitle, context, updatedAt, where } = session
   const activeAt = Date.parse(updatedAt)
   const brightness = (at: number) => {
     const age = Math.max(0, now - at - MINUTE) / Math.max(1, reach - MINUTE)
     return Math.max(DIMMEST, 1 - age * (1 - DIMMEST))
   }
 
-  const others = status === 'ended' ? [] : shownThreads(session.threads ?? [], now).map((thread): WorkloadStream => {
-    const { id, kind, label, running, count } = thread
-    const at = lastAt(thread, now)
-    const falling = kind === 'subagent' ? running : now - at <= MINUTE
-    return {
+  const threads = status === 'ended' ? [] : shownThreads(session.threads ?? [], now)
+  const state = stateOf(session)
+  const doing = doingOf(session)
+  const link: StreamLink = { to: 'session', key }
+  const used = contextShare(context)
+  const calls = threads.find(({ kind }) => kind === 'tools')?.count ?? 0
+  const speed = stale ? SLOWEST : SPEED[status === 'running' && (state === 'waiting' || state === 'idle') ? 'idle' : status]
+  const bright = Math.max(brightness(activeAt), ...threads.map((thread) => brightness(lastAt(thread, now))))
+  const stream = (kind: WorkloadStream['kind'], label: string, length: number, mark?: Mark): WorkloadStream =>
+    ({ id: kind, kind, label, mark, speed, length, brightness: bright, link: kind === 'context' ? { ...link, anchor: 'session-context' } : link })
+
+  return {
+    key, agent, status, stale, activeAt,
+    waiting: state === 'waiting' && !stale,
+    streams: [
+      stream('main', displayTitle, 0.6),
+      stream('where', [where ? PLACES[where] : NOT_KNOWN, projectOf(session)].filter(Boolean).join(' '), 0.45, where ?? 'unknown'),
+      stream('state', state ? STATES[state] : NOT_KNOWN, 0.6, state ?? 'unknown'),
+      stream('doing', doing === 'nothing' ? NOTHING : doing ? DOINGS[doing] : NOT_KNOWN, Math.min(1, 0.15 + Math.log10(calls + 1) / 3), doing ?? 'unknown'),
+      stream('context', used ? `${used.text} of context` : 'Context not known', used ? 0.15 + 0.85 * Math.min(1, used.share) : 0.3, fullnessOf(context) ?? 'unknown'),
+    ],
+    parts: [{ id: 'main', label: 'Conversation', link }, ...threads.map(({ id, kind, label, count }): SessionPart => ({
       id: `${kind}:${id}`,
-      kind,
       label: count !== undefined && (kind === 'tools' || kind === 'files') ? `${label} ${count}` : label,
-      speed: stale ? SLOWEST : falling ? 1 : 0.1,
-      length: Math.min(1, 0.15 + Math.log10((count ?? 0) + 1) / 3),
-      brightness: brightness(at),
       link: kind === 'skill' ? { to: 'skill', name: label, agent }
         : { to: 'session', key, anchor: kind === 'subagent' ? `session-subagent-${id}` : `session-${kind}` },
-    }
-  })
-
-  const used = contextShare(context)
-  const main: WorkloadStream = {
-    id: 'main',
-    kind: 'main',
-    label: displayTitle,
-    speed: stale ? SLOWEST : SPEED[status],
-    length: used ? 0.15 + 0.85 * Math.min(1, used.share) : 0.3,
-    brightness: Math.max(brightness(activeAt), ...others.map((stream) => stream.brightness)),
-    link: { to: 'session', key },
+    }))],
   }
-  const about = aboutSession(session).slice(0, Math.max(0, FEWEST - 1 - others.length)).map(([id, label], i): WorkloadStream => ({
-    id: `about:${id}`, kind: 'about', label, speed: main.speed, length: 0.35 + i * 0.2, brightness: brightness(activeAt), link: main.link,
-  }))
-  return { key, agent, status, stale, activeAt, streams: [main, ...others, ...about] }
 }
 
-/** What there is to say about a session besides what it's doing, most telling first. */
-function aboutSession({ repository, cwd, branch, models, promptCount, status }: Session): [string, string][] {
-  const facts: [string, string | undefined][] = [
-    ['project', repository || cwd?.split(/[\\/]/).filter(Boolean).at(-1)],
-    ['branch', branch],
-    ['model', models[0]],
-    ['prompts', promptCount ? `${promptCount} ${promptCount === 1 ? 'prompt' : 'prompts'}` : undefined],
-    ['status', status],
-  ]
-  return facts.filter((fact): fact is [string, string] => Boolean(fact[1]))
-}
+const projectOf = ({ repository, cwd }: Session): string | undefined => repository || cwd?.split(/[\\/]/).filter(Boolean).at(-1)
 
 /** A running subagent is at work now, whenever it last wrote something. */
 const lastAt = ({ kind, running, lastAt: at }: ThreadRecord, now: number): number =>
@@ -124,8 +120,8 @@ function shownThreads(threads: ThreadRecord[], now: number): ThreadRecord[] {
   ]
 }
 
-/** Where a stream leads. Until there is a SKILLS screen, a skill leads to its place in the session. */
-export const sessionLink = (group: StreamGroup, stream: WorkloadStream): SessionLink =>
+/** Where a stream or a part leads. Until there is a SKILLS screen, a skill leads to its place in the session. */
+export const sessionLink = (group: StreamGroup, stream: Pick<SessionPart, 'link'>): SessionLink =>
   (stream.link.to === 'session' ? { key: stream.link.key, anchor: stream.link.anchor } : { key: group.key, anchor: 'session-skills' })
 
 /** `tokensToday` is null when no agent reports tokens by day. `covers` lists the agents that do. */

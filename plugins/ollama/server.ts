@@ -220,6 +220,7 @@ function recordOf({ date, createdAt, updatedAt, models, added }: State['days'][n
     models,
     contextMissing: 'not-recorded',
     badges: ['SERVER'],
+    where: 'server',
     ...(tokens ? {
       // As for every agent, a day's input includes what came from the cache.
       daily: [{ date, inputTokens: added.prompt, outputTokens: added.completion }],

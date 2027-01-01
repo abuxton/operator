@@ -52,6 +52,7 @@ The whole of `operator.plugin.json`.
 | `id` | Yes | text | The agent's id: 2 to 31 lower-case letters, digits and dashes, starting with a letter. No other plugin may have it. |
 | `name` | Yes | text, at most 60 characters | The agent's name, as people know it. |
 | `sigil` | Yes | text | One printable character that stands for the agent in lists and leads its columns in the rain. No other plugin may have it. |
+| `icon` |  | text, at most 600 characters | Its icon, for people who chose icons instead of letters: one SVG path in a box of 24 by 24, drawn as lines. Your own drawing, not a company's logo. |
 | `glyphs` |  | text | 4 to 16 characters that its rain favours. |
 | `requires` |  | list of [Requirement](#requirement) (at most 8 of them) | What all its platforms need. |
 
@@ -209,6 +210,9 @@ One session, as `scan` gives it back.
 | `createdAt` | Yes | time, in ISO 8601 | When it began. |
 | `updatedAt` | Yes | time, in ISO 8601 | When something last happened in it. |
 | `status` | Yes | `running`, `idle`, `ended` or `unknown` | `running` needs evidence, such as a live process. `idle` is open or recently used, and not at work. `unknown` is for when nothing tells. |
+| `where` |  | `terminal`, `desktop`, `editor`, `cloud` or `server` | Where it runs. `editor` is inside one, such as VS Code, and `server` works with no window of its own. Without it, the rain shows a question mark. |
+| `turn` |  | `working`, `waiting` or `ready` | Whose turn it is, for a session that is open. `waiting` can't go on without the person, because of a question or a permission, and sends the white rabbit through it. `ready` has finished its turn. Leave it out when the agent doesn't say. |
+| `doing` |  | `reading`, `editing`, `running`, `thinking`, `helpers` or `tool` | What it is doing now. `running` is a command, `helpers` is waiting for its subagents, and `tool` is any other tool. It shows only while the session works. |
 | `kind` | Yes | `coding`, `research`, `review` or `chat` | What the work is. `chat` is for a model that isn't coding. |
 | `lastPrompt` |  | text | The last thing the person asked. Cut it at about 2,000 characters, because the whole list travels to the window. The detail has it in full. |
 | `promptCount` | Yes | whole number | How many times the person asked something. 0 if it isn't recorded. |
@@ -224,7 +228,7 @@ One session, as `scan` gives it back.
 | `contextMissing` |  | `pruned` or `not-recorded` | Why there is no `context`: the agent deleted it, or never recorded it. |
 | `usage` |  | [Usage](#usage) | Totals for the whole session so far. |
 | `daily` |  | list of [DayOfTokens](#dayoftokens) or [RoughDayOfTokens](#roughdayoftokens) | The tokens of each day, for TOKENS and ACTIVITY. |
-| `threads` |  | list of [Thread](#thread) | What goes on inside it. Each is a stream of its own in the rain. |
+| `threads` |  | list of [Thread](#thread) | What goes on inside it. Each is a button under the rain when a person points at the session. |
 | `badges` |  | list of text, at most 12 characters | Where it ran, such as `CLI`, `DESKTOP` or `VS CODE`, and anything else worth a tag: upper case, at most 12 characters each. The agent's name is shown already. |
 | `continueCommand` |  | text | The line to type in a terminal to carry on with it. Only ever copied. Leave it out if any part of it can't be pasted safely. |
 
@@ -237,12 +241,12 @@ One session, as `scan` gives it back.
 
 | Field | Needed | What goes in it | What it is |
 |---|---|---|---|
-| `id` | Yes | text, at most 200 characters | Used once in the session. A subagent's is its `agentId` in the detail, so that its stream can lead there. |
+| `id` | Yes | text, at most 200 characters | Used once in the session. A subagent's is its `agentId` in the detail, so that its button can lead there. |
 | `kind` | Yes | `tools`, `files`, `subagent` or `skill` | What it is. Use one `tools` and one `files` for the whole session, and one entry for each subagent and skill. |
-| `label` | Yes | text | What its stream says. |
+| `label` | Yes | text | What its button says. |
 | `running` | Yes | true or false | Whether it is at work now. |
 | `count` |  | whole number | How many calls, files or uses. |
-| `lastAt` |  | time, in ISO 8601 | When it last did something. Without it, its stream stays dim. |
+| `lastAt` |  | time, in ISO 8601 | When it last did something. Without it, and when it isn't running, it counts as long ago. |
 
 <!-- /fields -->
 
@@ -308,6 +312,7 @@ Give it only if the agent records the tokens of the whole session. A kind of cac
 |---|---|---|---|
 | `title` |  | text | Used only if the session has no title. |
 | `badges` |  | list of text, at most 12 characters | Added to the session's own. |
+| `where` |  | `terminal`, `desktop`, `editor`, `cloud` or `server` | Where it runs, if the session itself doesn't say. |
 
 <!-- /fields -->
 

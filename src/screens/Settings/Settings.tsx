@@ -33,7 +33,7 @@ const stepScale = (scale: number, by: number) =>
 export default function Settings() {
   const { settings, update } = useSettings()
   const plugins = usePlugins()
-  const agents = (plugins?.plugins ?? []).flatMap(({ kind, id, name, sigil = '' }) => (kind === 'agent' ? [{ id, name, sigil }] : []))
+  const agents = (plugins?.plugins ?? []).flatMap(({ kind, id, name, sigil = '', icon }) => (kind === 'agent' ? [{ id, name, sigil, icon }] : []))
   const here = choicesOf(plugins?.plugins ?? []).agents
   const startsWithNobody = settings.startAgent !== 'all' && plugins && !here.some(({ id }) => id === settings.startAgent)
   const replay = useContext(ReplayContext)
