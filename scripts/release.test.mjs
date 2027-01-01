@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
@@ -63,7 +63,8 @@ describe('filling the draft', () => {
   }
   const release = (tag_name, more = {}) => ({ tag_name, draft: false, prerelease: false, ...more })
   function installer(version) {
-    const file = path.join(folder, `Operator-Mac-${version}-arm64.dmg`)
+    const file = path.join(folder, version, `Operator-Mac-${version}-arm64.dmg`)
+    mkdirSync(path.dirname(file))
     writeFileSync(file, '')
     return file
   }

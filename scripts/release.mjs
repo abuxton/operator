@@ -1,6 +1,6 @@
 // The two steps of .github/workflows/release.yml that are more than one command. docs/releasing.md says what they are for.
 //   node scripts/release.mjs check <tag>           stops a tag that isn't ready to be built
-//   node scripts/release.mjs draft <tag> <folder>  puts the installer from that folder in the tag's draft
+//   node scripts/release.mjs draft <tag> <folder>  puts the installer in the tag's draft. The folder is laid out like release/
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -30,7 +30,7 @@ const github = (...args) => execFileSync('gh', args, { encoding: 'utf8', stdio: 
 /** Publishing is a person's step, so nothing here may do it. */
 export function fillDraft(tag, folder, gh = github) {
   const { version, isCandidate } = readTag(tag)
-  const installer = path.join(folder, `Operator-Mac-${version}-arm64.dmg`)
+  const installer = path.join(folder, version, `Operator-Mac-${version}-arm64.dmg`)
   if (!existsSync(installer)) throw new Error(`${installer} is missing.`)
 
   // Asking for the release of a tag doesn't find drafts. The list has them, newest first.
