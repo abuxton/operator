@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { withRule, type AutoTagRule } from '../../../core/auto-tags'
 import { addTags } from '../../../core/session-meta'
 import { reasonOf } from '../../shell/reason'
@@ -21,7 +22,12 @@ export function AutoTags({ rules, locked, save }: { rules: AutoTagRule[]; locked
   const [folder, setFolder] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
   const [problem, setProblem] = useState('')
-  const done = () => { setFolder(null); setTyped(''); setProblem('') }
+  const start = useRef<HTMLButtonElement>(null)
+  /** The keyboard goes back to the button it began with. */
+  const done = () => {
+    flushSync(() => { setFolder(null); setTyped(''); setProblem('') })
+    start.current?.focus()
+  }
   const choose = () => window.operator.config.chooseFolder().then((chosen) => {
     if (chosen) setFolder(chosen)
     setProblem('')
@@ -59,7 +65,7 @@ export function AutoTags({ rules, locked, save }: { rules: AutoTagRule[]; locked
           </ul>
         )}
         {folder === null
-          ? <button className={styles.action} onClick={() => void choose()}>ADD A FOLDER</button>
+          ? <button ref={start} className={styles.action} onClick={() => void choose()}>ADD A FOLDER</button>
           : (
             <form className={styles.field} onSubmit={add}>
               <code className={styles.path}>{folder}</code>

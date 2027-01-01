@@ -85,7 +85,7 @@ describe('readConfig', () => {
 
 it('refuses bad and unknown values from the window', () => {
   expect(configPatch.safeParse({ density: 'compact' }).success).toBe(true)
-  for (const bad of [{ scale: 2 }, { accent: 'red' }, { colour: '#ff0000' }, { walls: [] }]) expect(configPatch.safeParse(bad).success).toBe(false)
+  for (const bad of [{ scale: 3 }, { accent: 'red' }, { colour: '#ff0000' }, { walls: [] }]) expect(configPatch.safeParse(bad).success).toBe(false)
 })
 
 it('explains every setting in the defaults file and in the editor hints', () => {

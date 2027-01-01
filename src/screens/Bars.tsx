@@ -1,4 +1,4 @@
-import { bar } from '../ascii/text'
+import { Meter } from '../ascii/Ascii'
 import { formatTokens, formatUSD } from '../../core/format'
 import type { Share } from '../../core/stats'
 import styles from './Counts.module.css'
@@ -25,7 +25,7 @@ export function Bars({ shares, idOf, showCost, colorOf }: {
         {(share) => (
           <li key={share.id} id={idOf(share)}>
             <span className={styles.name} title={share.id || undefined}>{share.name}</span>
-            <i className={styles.bar} style={{ color: colorOf?.(share) }} aria-hidden="true">{bar(share.tokens / most, WIDTH)}</i>
+            <i className={styles.bar} style={{ color: colorOf?.(share) }}><Meter value={share.tokens / most} width={WIDTH} /></i>
             <span className={styles.tokens}>{share.rough && '~'}{formatTokens(share.tokens)}</span>
             {costs && <span className={styles.cost}>{share.costUSD === null ? 'unknown' : formatUSD(share.costUSD)}</span>}
           </li>

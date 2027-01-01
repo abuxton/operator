@@ -32,6 +32,7 @@ export const ABOUT: Record<KeyPlace, [string, string][]> = {
     ['LIMITED', 'Operator works with it, but can’t show everything. The plugin says what is missing.'],
   ],
   settings: [
+    ['Accessible mode', 'Still rain, stronger colours and lines, and larger targets. It can follow your computer’s own contrast setting.'],
     ['Saving', 'Every change is saved at once, in config.json. You can edit that file too, and Operator follows.'],
   ],
 }

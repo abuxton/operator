@@ -7,7 +7,7 @@ import { sectionTargets, useStreamTargets } from '../../rain/targets'
 import { LinkContext } from '../../shell/navigation-context'
 import { useSettings } from '../../shell/settings-context'
 import { useNow } from '../../shell/useNow'
-import { agentLooks, haveAnswered, startAgentOf, usePlugins } from '../../shell/usePlugins'
+import { useAgentLooks, haveAnswered, startAgentOf, usePlugins } from '../../shell/usePlugins'
 import { useSessions } from '../../shell/useSessions'
 import screen from '../Screen.module.css'
 import { NoSessions } from '../NoSessions'
@@ -55,7 +55,7 @@ export default function SessionsScreen() {
   const current = Math.min(page, pages - 1)
   const visible = useMemo(() => matching.slice(current * PER_PAGE, (current + 1) * PER_PAGE), [matching, current])
 
-  const agents = useMemo(() => agentLooks(plugins, settings), [plugins, settings])
+  const agents = useAgentLooks(plugins)
   const ready = plugins !== undefined && sessions !== null && (all.length > 0 || haveAnswered(plugins))
 
   const targets = useMemo((): StreamTarget[] => (visible.length ? visible.map((session) => ({
@@ -100,6 +100,7 @@ export default function SessionsScreen() {
       {ready && all.length > 0 && (
         <>
           <Filters filter={filter} plugins={plugins} tags={tags} onChange={change} />
+          <p className={screen.spoken} aria-live="polite">{changed && `${matching.length} of ${all.length} sessions match.`}</p>
           <div className={styles.layout} data-open={Boolean(open)}>
             {open && <SessionDetail key={`${open.key} ${anchor}`} session={open} gone={!listed} agent={agents.get(open.agent)} now={now} anchor={anchor} onClose={close} />}
             <div ref={list} className={styles.list} tabIndex={-1} data-list>

@@ -13,7 +13,7 @@ import { HelpContext, NavigationContext, RainLayoutContext, RefreshContext } fro
 import { useSettings } from '../../shell/settings-context'
 import { useKeys } from '../../shell/useKeys'
 import { useNow } from '../../shell/useNow'
-import { agentLooks, haveAnswered, usePlugins, type Plugins } from '../../shell/usePlugins'
+import { useAgentLooks, haveAnswered, usePlugins, type Plugins } from '../../shell/usePlugins'
 import { useSessions } from '../../shell/useSessions'
 import { isOn, useWalls } from '../../shell/useWalls'
 import { PluginReasons } from '../PluginReasons'
@@ -35,7 +35,7 @@ export default function Rain() {
   const body = useLetGo<HTMLDivElement>(() => setPicked(null))
   const [hidden, setHidden] = useState(0)
 
-  const agents = useMemo(() => agentLooks(plugins, settings), [plugins, settings])
+  const agents = useAgentLooks(plugins)
   const all = useMemo(() => toGroups(sessions ?? [], now, { windowHours: settings.rainHours }), [sessions, now, settings.rainHours])
   const groups = useMemo(() => (walls?.open.length ? all.filter(({ key }) => isOn(walls, MAIN_SCREEN, key)) : all), [all, walls])
   const rainAgain = useContext(RainAgainContext)

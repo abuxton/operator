@@ -24,6 +24,9 @@
   pointer-events: none;
 }
 .streams button:hover span, .streams button:focus-visible span { opacity: 1; }
+:root[data-tips='off'] .streams button span { opacity: 0; }
+/* The pointer can go on to the label, although it covers a part of the streams beside it. */
+:root[data-accessible='on']:not([data-tips='off']) .streams button:hover span { pointer-events: auto; }
 /* Keep the labels at the ends inside the window. */
 .streams button:first-child:not(:last-child) span { left: 0; transform: translate(0, -50%); }
 .streams button:last-child:not(:first-child) span { left: auto; right: 0; transform: translate(0, -50%); }

@@ -32,6 +32,8 @@
 
 .layout { display: grid; gap: var(--op-gap); align-items: start; }
 .list { container-type: inline-size; }
+/* Without room for the bar, the figure says it. */
+@container (max-width: 24em) { .context i { display: none; } }
 .list:focus, .detail:focus { outline: none; }
 .list:focus-visible, .detail:focus-visible { outline: 1px solid var(--op-accent-text); }
 .empty { padding: 24px 0; overflow-wrap: anywhere; }
@@ -85,7 +87,7 @@
     grid-template:
       'sigil title title ago' auto
       'sigil where where where' auto
-      'sigil status context context' auto / 1.5em 9.5em minmax(0, 1fr) auto;
+      'sigil status context context' auto / 1.5em minmax(0, 9.5em) minmax(0, 1fr) auto;
   }
   .where, .tags, .myTags { flex-wrap: wrap; row-gap: 4px; }
   .tags { flex-shrink: 1; }

@@ -20,7 +20,7 @@ const SWITCHES = [['scanlines', 'Scanlines'], ['rain', 'Falling rain']] as const
 
 /** Colours and effects. Every change shows at once. */
 export function Appearance({ settings, agents, locked, onChange, onReplay }: Props) {
-  const { palette } = useLook()
+  const { accessible, palette } = useLook()
   const preset = presetOf(settings)
   // Before there are agents, show the shades they will get.
   const shown: Agent[] = agents.length ? agents : ['First', 'Second', 'Third'].map((name) => ({ id: name, name: `${name} agent`, sigil: '●' }))
@@ -60,7 +60,7 @@ export function Appearance({ settings, agents, locked, onChange, onReplay }: Pro
           {!agents.length && <p className={styles.hint}>No agents connected yet. These are the shades they will get, and you'll be able to change each one.</p>}
           {shown.map(({ id, name, sigil, icon }) => (
             <label key={id} className={styles.field}>
-              <span><b style={{ color: colorOf(id) }} aria-hidden="true"><AgentMark sigil={sigil} icon={settings.agentIcons ? icon : undefined} /></b> {name}</span>
+              <span><b style={{ color: colorOfAgent({ ...settings, agentOrder: order }, id, accessible) }} aria-hidden="true"><AgentMark sigil={sigil} icon={settings.agentIcons ? icon : undefined} /></b> {name}</span>
               <input type="color" value={colorOf(id)} disabled={!agents.length}
                 onChange={(event) => onChange({ agentColors: { ...settings.agentColors, [id]: event.target.value } })} />
             </label>
@@ -77,6 +77,7 @@ export function Appearance({ settings, agents, locked, onChange, onReplay }: Pro
 
       <section id="effects">
         <h2>Effects</h2>
+        {accessible && <p className={styles.hint}>Accessible mode is on. Until it is off there is no glow, scanlines, falling or background rain, and the agent comes first.</p>}
         <fieldset className={styles.lock} disabled={locked}>
           {SLIDERS.map(([key, label]) => (
             <label key={key} className={styles.field}>

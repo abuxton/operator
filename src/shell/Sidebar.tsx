@@ -6,15 +6,16 @@ import { MAC } from './useKeys'
 
 /** Which version this is. It leads to About, which has the rest, and says so when there is a newer one. */
 function VersionTag({ update: { version, build, latest, ran }, onOpen }: { update: UpdateStatus; onOpen(): void }) {
-  const news = ran?.problem ? 'UPDATE FAILED' : latest && `${latest.version} OUT`
+  const news = ran?.problem ? 'UPDATE FAILED' : latest ? `${latest.version} OUT` : undefined
   return (
     <button
       className={styles.version}
-      aria-label={ran?.problem ? `The update failed. You have ${version}.` : latest ? `Version ${latest.version} is out. You have ${version}.` : `Version ${version}`}
+      // What it shows, whole, so that it can also be called by what people see.
+      aria-label={['Version', `v${version}`, news ?? build].filter(Boolean).join(' ')}
       title={[`Operator ${version}`, build].filter(Boolean).join(', ')}
       onClick={onOpen}
     >
-      <b>v{version}</b>
+      <b>v{version}</b>{' '}
       {news ? <span className={styles.newer}>{news}</span> : build && <span className={styles.build}>{build}</span>}
     </button>
   )

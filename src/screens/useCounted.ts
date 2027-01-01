@@ -4,7 +4,7 @@ import { countOnce, localDay, type Counted } from '../../core/stats'
 import { useSettings } from '../shell/settings-context'
 import { useHistory } from '../shell/useHistory'
 import { useNow } from '../shell/useNow'
-import { agentLooks, haveAnswered, startAgentOf, usePlugins } from '../shell/usePlugins'
+import { useAgentLooks, haveAnswered, startAgentOf, usePlugins } from '../shell/usePlugins'
 import { useSessions } from '../shell/useSessions'
 
 /** An empty string means any. */
@@ -27,7 +27,7 @@ export function useCounted() {
   const all = useMemo(() => countOnce(onDisk ?? NONE, history?.sessions ?? []), [onDisk, history])
   const counted = useMemo((): Counted[] => all.filter(({ agent, platforms }) =>
     (!filter.agent || agent === filter.agent) && (!filter.platform || platforms.includes(filter.platform))), [all, filter])
-  const agents = useMemo(() => agentLooks(plugins, settings), [plugins, settings])
+  const agents = useAgentLooks(plugins)
   const ready = plugins !== undefined && onDisk !== null && history !== null && (all.length > 0 || haveAnswered(plugins))
 
   return { ready, plugins: plugins ?? [], agents, onDisk: onDisk ?? NONE, history, any: all.length > 0, counted, filter, setFilter, today }

@@ -11,6 +11,7 @@ import { choicesOf, usePlugins } from '../../shell/usePlugins'
 import { useUpdates } from '../../shell/useUpdates'
 import screen from '../Screen.module.css'
 import { About } from './About'
+import { Accessibility } from './Accessibility'
 import { Appearance } from './Appearance'
 import { AutoTags } from './AutoTags'
 import { ConfigFile } from './ConfigFile'
@@ -65,6 +66,8 @@ export default function Settings() {
           <button className={styles.toProblems} onClick={() => goToSection('config-file')}>SHOW</button>
         </p>
       )}
+
+      <Accessibility value={settings.accessible} locked={locked} onChange={save} act={act} />
 
       <Appearance settings={settings} agents={agents} locked={locked} onChange={save} onReplay={replay} />
 

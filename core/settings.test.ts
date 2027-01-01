@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PRESETS } from './palette'
-import { colorOfAgent, DEFAULT_SETTINGS, parseState, pickPreset, presetOf } from './settings'
+import { colorOfAgent, DEFAULT_SETTINGS, parseState, pickPreset, presetOf, shownIn } from './settings'
 
 describe('parseState', () => {
   it('replaces only the invalid field', () => {
@@ -30,4 +30,11 @@ describe('colours', () => {
     expect(colorOfAgent(next, 'c')).toBe('#123456')
     for (const id of ['a', 'b']) expect(colorOfAgent(next, id)).not.toBe(colorOfAgent(agents, id))
   })
+})
+
+it('accessible mode replaces what moves and glows, and changes no setting', () => {
+  const own = { ...DEFAULT_SETTINGS, glow: 80, rainFill: 120 }
+  expect(shownIn(own, true)).toMatchObject({ rain: false, glow: 0, scanlines: false, rainFill: 0, columnOrder: 'agent-first', accent: own.accent })
+  expect(own).toMatchObject({ rain: true, glow: 80, scanlines: true, rainFill: 120 })
+  expect(shownIn(own, false)).toBe(own)
 })

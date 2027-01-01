@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { DEFAULT_CONFIG, FONT_SIZE, type Config, type ConfigPatch } from './config'
-import { agentColor, PRESETS, type PresetName } from './palette'
+import { agentColor, PRESETS, readableAgentColor, type PresetName } from './palette'
 
-export { COLUMN_ORDERS, DENSITIES, EFFECTS, FONT_SIZE, RAIN_GLYPHS, SCALE, type RainGlyphs } from './config'
+export { ACCESSIBLE, COLUMN_ORDERS, DENSITIES, EFFECTS, FONT_SIZE, RAIN_GLYPHS, SCALE, type RainGlyphs } from './config'
 
 /** Which screens have a wall or the main window, by display id. The rest is for finding one again when its id has changed. */
 const savedScreen = z.object({ id: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() })
@@ -40,9 +40,14 @@ export const presetOf = ({ accent, background }: Pick<Settings, 'accent' | 'back
 /** A preset replaces the accent and background, and clears the colours given to agents. */
 export const pickPreset = (name: PresetName): SettingsPatch => ({ ...PRESETS[name], agentColors: {} })
 
-/** An agent's own colour if it was given one, otherwise its shade of the accent. */
-export function colorOfAgent(settings: Pick<Settings, 'accent' | 'background' | 'agentColors' | 'agentOrder'>, id: string): string {
+/** An agent's own colour if it was given one, otherwise its shade of the accent. In accessible mode, one that can be read as text. */
+export function colorOfAgent(settings: Pick<Settings, 'accent' | 'background' | 'agentColors' | 'agentOrder'>, id: string, accessible = false): string {
   const seen = settings.agentOrder.indexOf(id)
-  return settings.agentColors[id]
+  const color = settings.agentColors[id]
     ?? agentColor(settings.accent, settings.background, seen < 0 ? settings.agentOrder.length : seen)
+  return accessible ? readableAgentColor(color, settings) : color
 }
+
+/** What accessible mode shows in place of some settings. They are not changed, so they are back when it is off. */
+export const shownIn = <S extends Pick<Settings, 'rain' | 'glow' | 'scanlines' | 'rainFill' | 'columnOrder'>>(settings: S, accessible: boolean): S =>
+  (accessible ? { ...settings, rain: false, glow: 0, scanlines: false, rainFill: 0, columnOrder: 'agent-first' } : settings)

@@ -9,6 +9,7 @@
 .session { position: absolute; color: var(--agent, var(--op-accent)); }
 .session[data-frame='true'] { border: 1px solid color-mix(in srgb, currentColor 45%, transparent); }
 .session[data-frame='true'][data-status='ended'] { border-color: color-mix(in srgb, currentColor 22%, transparent); }
+:root[data-accessible='on'] .session[data-frame='true'] { border-color: color-mix(in srgb, currentColor 80%, transparent); }
 .session[data-picked='true'] { border-color: currentColor; }
 
 /* The session itself is under its other streams, title included. */

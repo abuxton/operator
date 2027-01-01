@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agentColor, contrast, derivePalette, hueGap, PRESETS } from './palette'
+import { agentColor, contrast, derivePalette, hueGap, PRESETS, readableAgentColor } from './palette'
 
 const presets = Object.entries(PRESETS)
 
@@ -19,21 +19,44 @@ describe('contrast', () => {
   })
 })
 
+const colors = randomColors(400)
+const pairs = [
+  ...presets.map(([, look]) => look),
+  ...Array.from({ length: 200 }, (_, i) => ({ accent: colors[i * 2], background: colors[i * 2 + 1] })),
+]
+const SURFACES = ['bg', 'panel', 'panel-hover'] as const
+
 describe('derivePalette', () => {
   it('keeps all text readable for every preset and 200 random pairs', () => {
-    const colors = randomColors(400)
-    const pairs = [
-      ...presets.map(([, look]) => look),
-      ...Array.from({ length: 200 }, (_, i) => ({ accent: colors[i * 2], background: colors[i * 2 + 1] })),
-    ]
     for (const pair of pairs) {
       const { tokens } = derivePalette(pair)
       for (const text of ['text', 'text-dim', 'accent-text', 'error', 'warning', 'ok'] as const) {
-        for (const surface of ['bg', 'panel', 'panel-hover'] as const) {
+        for (const surface of SURFACES) {
           expect(contrast(tokens[text], tokens[surface]), `${text} on ${surface} for ${JSON.stringify(pair)}`).toBeGreaterThanOrEqual(4.5)
         }
       }
       expect(contrast(tokens['on-accent'], tokens.accent)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('makes text, lines and agents stronger in accessible mode, for the same pairs', () => {
+    for (const pair of pairs) {
+      const { tokens } = derivePalette(pair, true)
+      const said = JSON.stringify(pair)
+      for (const surface of SURFACES) {
+        for (const text of ['text', 'text-dim', 'accent-text', 'error', 'warning', 'ok'] as const) {
+          expect(contrast(tokens[text], tokens[surface]), `${text} on ${surface} for ${said}`).toBeGreaterThanOrEqual(4.5)
+        }
+        expect(contrast(tokens.border, tokens[surface]), `border on ${surface} for ${said}`).toBeGreaterThanOrEqual(3)
+        for (const index of [0, 1, 2, 3]) {
+          const color = readableAgentColor(agentColor(pair.accent, pair.background, index), pair)
+          expect(contrast(color, tokens[surface]), `agent ${index} on ${surface} for ${said}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+    for (const [name, look] of presets) {
+      const { tokens } = derivePalette(look, true)
+      for (const text of ['text', 'text-dim', 'accent-text'] as const) expect(contrast(tokens[text], tokens['panel-hover']), `${text} in ${name}`).toBeGreaterThanOrEqual(7)
     }
   })
 

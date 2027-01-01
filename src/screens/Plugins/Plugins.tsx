@@ -9,6 +9,7 @@ import { reasonOf } from '../../shell/reason'
 import { useSettings } from '../../shell/settings-context'
 import { useOthers } from '../../shell/useOthers'
 import { usePlugins } from '../../shell/usePlugins'
+import { useLook } from '../../theme/look'
 import screen from '../Screen.module.css'
 import { PlatformRow } from './PlatformRow'
 import { PluginPage } from './PluginPage'
@@ -30,6 +31,7 @@ export default function Plugins() {
   const list = usePlugins()
   const others = useOthers()
   const { settings } = useSettings()
+  const { accessible } = useLook()
   const [problem, setProblem] = useState('')
   const plugins = list?.plugins ?? []
   const agents = plugins.filter(({ kind }) => kind === 'agent')
@@ -88,7 +90,7 @@ export default function Plugins() {
   return (
     <div ref={root} className={screen.screen}>
       {problem && <p role="alert" className={styles.problem}>ERROR: {problem}</p>}
-      {shown && <PluginPage icons={settings.agentIcons} key={shown.id} agent={shown} platforms={platformsOf(shown.id)} color={colorOfAgent(settings, shown.id)} act={act} onBack={back} />}
+      {shown && <PluginPage icons={settings.agentIcons} key={shown.id} agent={shown} platforms={platformsOf(shown.id)} color={colorOfAgent(settings, shown.id, accessible)} act={act} onBack={back} />}
 
       {/* It stays while a page is open, so that what was typed in it does too. */}
       <div hidden={Boolean(shown)}>
@@ -106,7 +108,7 @@ export default function Plugins() {
         )}
 
         {agents.map((agent) => (
-          <Agent icons={settings.agentIcons} key={agent.id} agent={agent} color={colorOfAgent(settings, agent.id)} act={act} onOpen={open} platforms={platformsOf(agent.id)} />
+          <Agent icons={settings.agentIcons} key={agent.id} agent={agent} color={colorOfAgent(settings, agent.id, accessible)} act={act} onOpen={open} platforms={platformsOf(agent.id)} />
         ))}
 
         {list && <SupportList others={others} plugins={plugins} act={act} />}

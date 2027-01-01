@@ -24,7 +24,7 @@ test('the version is in the sidebar at every width, and leads to About', async (
   const launched = await launch()
   const { page } = launched
   const version = await page.evaluate(() => window.operator.app.version())
-  const tag = page.getByRole('navigation').getByRole('button', { name: `Version ${version}` })
+  const tag = page.getByRole('navigation').getByRole('button', { name: `Version v${version}` })
   for (const width of [1200, 700, 480]) {
     await resize(launched, width)
     await expect(tag).toBeInViewport({ ratio: 1 })
@@ -42,7 +42,7 @@ test('the version is in the sidebar at every width, and leads to About', async (
 test('says there is a newer version, and how to get it', async ({ launch }) => {
   latest = '99.0.0'
   const { app, page } = await launch({ env: { OPERATOR_RELEASE_URL: url } })
-  const tag = page.getByRole('navigation').getByRole('button', { name: 'Version 99.0.0 is out' })
+  const tag = page.getByRole('navigation').getByRole('button', { name: '99.0.0 OUT' })
   await expect(tag).toContainText('99.0.0 OUT')
   await tag.click()
   await expect(page.getByText('99.0.0 is out.')).toBeVisible()

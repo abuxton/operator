@@ -32,6 +32,10 @@ export interface Palette {
 type Rgb = [number, number, number]
 
 const TEXT_CONTRAST = 4.5
+/** What accessible mode aims for. A mid-grey background can't reach it, and gets white or black text then. */
+const STRONG_CONTRAST = 7
+/** What WCAG asks of lines and shapes that mean something. */
+const LINE_CONTRAST = 3
 const RAIN_CONTRAST = 3
 
 const rgb = (hex: string): Rgb => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as Rgb
@@ -104,7 +108,8 @@ const STATUS = {
   ok: ['#5fe39a', '#6fd0ff'],
 }
 
-export function derivePalette({ accent, background: bg }: Look): Palette {
+/** `strong` is for accessible mode. */
+export function derivePalette({ accent, background: bg }: Look, strong = false): Palette {
   const pole = opposite(bg)
   // On a mid-grey background a tint towards the accent can leave no readable text colour. Tint the other way then.
   const surface = (amount: number) => {
@@ -112,7 +117,8 @@ export function derivePalette({ accent, background: bg }: Look): Palette {
     return contrast(tinted, pole) >= TEXT_CONTRAST ? tinted : mix(bg, pole === '#ffffff' ? '#000000' : '#ffffff', amount)
   }
   const surfaces = [bg, surface(0.05), surface(0.11)]
-  const text = (color: string) => readable(color, surfaces, TEXT_CONTRAST)
+  const text = (color: string) => readable(color, surfaces, strong ? STRONG_CONTRAST : TEXT_CONTRAST)
+  const border = mix(bg, accent, 0.24)
   const status = (options: string[]) => text(options.find((color) => hueGap(color, accent) > 25) ?? options[0])
   const accentText = text(accent)
   const rain = readable(accent, [bg], RAIN_CONTRAST)
@@ -124,7 +130,7 @@ export function derivePalette({ accent, background: bg }: Look): Palette {
       bg,
       panel: surfaces[1],
       'panel-hover': surfaces[2],
-      border: mix(bg, accent, 0.24),
+      border: strong ? readable(border, surfaces, LINE_CONTRAST) : border,
       text: text(mix(accent, pole, 0.68)),
       'text-dim': text(mix(bg, accent, 0.6)),
       accent,
@@ -160,4 +166,10 @@ export function agentColor(accent: string, background: string, index: number): s
   // More agents than hues: go round again, each time a step paler or darker.
   const round = Math.floor((index - 1) / hues.length)
   return readable(mix(color, opposite(background), Math.min(0.6, round * 0.3)), [background], RAIN_CONTRAST)
+}
+
+/** The nearest shade of an agent's colour that can be read as text on every surface, for accessible mode. */
+export function readableAgentColor(color: string, look: Look): string {
+  const { tokens } = derivePalette(look, true)
+  return readable(color, [tokens.bg, tokens.panel, tokens['panel-hover']], TEXT_CONTRAST)
 }

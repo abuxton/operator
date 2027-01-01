@@ -1,10 +1,17 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { ConfigFileStatus } from '../../../core/api'
 import styles from './Settings.module.css'
 
 /** Where the person's settings are kept, what is wrong with them, and a way back to the defaults. */
 export function ConfigFile({ status, act }: { status: ConfigFileStatus | null; act(action: Promise<unknown>): void }) {
   const [asking, setAsking] = useState(false)
+  const ask = useRef<HTMLButtonElement>(null)
+  /** The keyboard goes back to the button that asked. */
+  const answer = () => {
+    flushSync(() => setAsking(false))
+    ask.current?.focus()
+  }
   const { open, reset } = window.operator.config
   const problems = [...(status?.locked ? [status.locked] : []), ...(status?.problems ?? [])]
 
@@ -28,11 +35,11 @@ export function ConfigFile({ status, act }: { status: ConfigFileStatus | null; a
         <div className={styles.field} role="group" aria-label="Reset everything">
           <span>Every setting goes back to its default, plugins and tags by folder included. Your file is kept as config.backup.json. Your notes and tags, and the daily numbers, aren't touched.</span>
           <div className={styles.choices}>
-            <button onClick={() => { setAsking(false); act(reset()) }}>RESET</button>
-            <button autoFocus onClick={() => setAsking(false)}>CANCEL</button>
+            <button onClick={() => { answer(); act(reset()) }}>RESET</button>
+            <button autoFocus onClick={answer}>CANCEL</button>
           </div>
         </div>
-      ) : <button className={styles.action} onClick={() => setAsking(true)}>RESET EVERYTHING</button>}
+      ) : <button ref={ask} className={styles.action} onClick={() => setAsking(true)}>RESET EVERYTHING</button>}
     </section>
   )
 }

@@ -3,6 +3,10 @@
 .banner { font-size: 15px; line-height: 1.16; text-shadow: 0 0 calc(var(--op-glow) * 16px) var(--op-accent); }
 .solid { flex: none; font-size: 9px; font-weight: 700; line-height: 1.02; }
 
+.meter { white-space: nowrap; }
+/* 0.6em is how wide every character of JetBrains Mono is. */
+.meter span { display: inline-block; width: 0.6em; }
+
 .header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
 .header h1 { font-weight: 400; }
 .header p { margin-top: 14px; max-width: 56ch; }

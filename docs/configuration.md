@@ -33,6 +33,7 @@ Don't put passwords or keys in this file.
 
 | Name | Default | Takes | What it does |
 |---|---|---|---|
+| `accessible` | `"system"` | "system", "on" or "off" | Accessible mode: still rain, stronger colours and lines, larger targets, and figures beside the charts. "system" switches it on while the computer asks for more contrast. |
 | `accent` | `"#00ff41"` | a colour such as "#ffb000" | The main colour. Every other shade is worked out from it and the background. |
 | `background` | `"#030a05"` | a colour such as "#ffb000" | The colour behind everything. A light one works too. |
 | `agentColors` | `{}` | names in { }, each with a colour such as "#ffb000" | Colours for single agents, by agent id. The others follow the accent. |
@@ -48,7 +49,7 @@ Don't put passwords or keys in this file.
 | `rainSettles` | `false` | true or false | Whether the home screen settles into Monitors by itself, instead of falling forever. |
 | `rainSettleAfter` | `6` | a number from 1 to 3600 | After how many seconds it settles, when rainSettles is true. |
 | `rainHours` | `24` | a number from 1 to 168 | The home screen shows sessions that were active in this many hours. |
-| `scale` | `1` | a number from 0.8 to 1.35 | The size of everything in the window, text included. 1 is normal. |
+| `scale` | `1` | a number from 0.8 to 2 | The size of everything in the window, text included. 1 is normal. |
 | `fontSize` | `15` | a number from 12 to 20 | The size of text alone, in pixels. Headings and small print keep their proportion to it. |
 | `density` | `"default"` | "compact", "default" or "comfortable" | How much room each row takes. |
 | `showCost` | `true` | true or false | Whether to show what sessions cost. |

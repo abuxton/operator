@@ -16,6 +16,11 @@
   visibility: hidden;
 }
 .link:hover .address, .link:focus-visible .address { visibility: visible; }
+:root[data-tips='off'] .link .address { visibility: hidden; }
+/* Always there, so it needs no pointing at. */
+:root[data-accessible='on'] .link .address { position: static; padding: 0; border: 0; background: none; visibility: visible; }
+:root[data-accessible='on'] .link .address::before { content: ' ('; }
+:root[data-accessible='on'] .link .address::after { content: ')'; }
 
 .command { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; margin: 6px 0; }
 .command pre { flex: 0 1 auto; min-width: 0; margin: 0; padding: 7px 10px; background: var(--op-panel); font-size: calc(14px * var(--op-text-scale)); white-space: pre-wrap; overflow-wrap: anywhere; }

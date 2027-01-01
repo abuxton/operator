@@ -128,7 +128,7 @@ export function PluginPage({ agent, icons, platforms, color, act, onBack }: Prop
         {packages.map((plugin) => (
           <Fragment key={plugin.packageId}>
             {named(plugin)}
-            <pre className={styles.log} tabIndex={0} aria-label={`Log of ${plugin.packageId}`}>
+            <pre className={styles.log} tabIndex={0} role="group" aria-label={`Log of ${plugin.packageId}`}>
               {plugin.log.map(({ at, level, message }) => `${new Date(at).toLocaleTimeString()} ${level.toUpperCase()} ${message}`).join('\n') || 'Nothing yet.'}
             </pre>
           </Fragment>
