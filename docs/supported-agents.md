@@ -16,9 +16,9 @@ PLUGINS, in the app, shows the same list, and says which of these are on your co
 
 | Agent | Status | Why | What to do instead |
 |---|---|---|---|
-| Ollama app | PLANNED | Its chats will show without token counts, because the app doesn't record any. |  |
+| Ollama app | PLANNED | It comes after the first version. Its chats will show without token counts, because the app doesn't record any. |  |
 | Ollama in a terminal | PLANNED | A chat with ollama run will show only while it runs, because Ollama keeps no record of these chats. |  |
-| apfel server (Apple's on-device model) | PLANNED | Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither. |  |
+| apfel server (Apple's on-device model) | PLANNED | It comes after the first version. Requests and rough token counts will show. Prompts won't, and neither will the app that asked, because apfel records neither. |  |
 | apfel chat (Apple's on-device model) | PLANNED | It will show only while it runs, because apfel saves no chats. |  |
 | One-off apfel prompts (Apple's on-device model) | CAN'T | They finish in seconds and leave no record. Checked on 2026-12-31. | Use the apfel server once Operator can watch it. It keeps a log. |
 | Claude Code in the cloud | PLANNED | It comes after the first version. Anthropic documents no way yet for a program to list your own cloud sessions. | See them at claude.ai/code. |

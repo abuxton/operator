@@ -1,16 +1,14 @@
 # 19: Apple's model, through apfel
 
-**Needs:** 04, 20. Best after 18, which adds the process watcher. **Spec:** sections 4.4, 4.5, 4.10.
+**Needs:** 04, 20, 18.2. **Spec:** sections 4.4, 4.5, 4.10.
 
 ## Outcome
 
-Work done with Apple's on-device model through [apfel](https://github.com/Arthur-Ficial/apfel) shows in Operator: how busy its server is, and any chat that is open. The app is plain about what apfel doesn't record.
+While a chat with Apple's on-device model is open in [apfel](https://github.com/Arthur-Ficial/apfel), it falls in the rain and is listed under SESSIONS, with its folder and how long it has been open. The app is plain about what apfel doesn't record.
 
 ## Approach
 
-Reviewed on 2027-01-01: on hold until adam says how they use apfel. As a server, build 19.1. In chat, build 19.2 with the process watcher from 18.2. For one-off prompts, drop this ticket from the first version: they leave no record, and the support list already says so.
-
-adam uses Apple's model through apfel, installed with Homebrew **[adam]**. apfel is a command line tool with a chat, a one-off prompt mode and a local server. Its docs and source were read on 2026-12-31:
+Rewritten on 2027-01-01. adam uses Apple's model through apfel, installed with Homebrew, and runs agents in a terminal wherever possible **[adam]**. So the chat comes first, and the server moves to after the first version. apfel's docs and source were read on 2026-12-31:
 
 | Used as | What Operator can see | What it can't |
 |---|---|---|
@@ -18,15 +16,38 @@ adam uses Apple's model through apfel, installed with Homebrew **[adam]**. apfel
 | `apfel --chat` | That it is running, and since when | What was said. apfel saves nothing unless `APFEL_HISTFILE` is set, and then only the prompts |
 | One-off prompts, `apfel "…"` | Nothing. They finish in seconds and leave no record | Everything |
 
-So this agent is **limited**, and the support list says so. A session for the server is a run of requests with no gap over 30 minutes, because the log has no conversations in it.
+This is one small job on top of 18.2, because the process watcher is already there. It is worth having in the first version only with 18.2, never by itself.
 
-apfel's `--debug` mode does keep the last 1,000 requests with their text in memory, at `/v1/logs`. Operator doesn't use it: it would mean asking the person to run their server in a mode that exposes their prompts.
+If adam mostly uses one-off prompts, there is nothing to build: they leave no record, and the support list already says so.
 
 ## Out of scope
 
-Prompts and replies. One-off prompts. Apple's own `fm` tool, which came with macOS 27 and does save chats, in `~/.fm/sessions`: a good later platform once we have seen its file format. Other apps that use Apple's model, which keep their own records or none.
+Prompts and replies. One-off prompts. Apple's own `fm` tool, which came with macOS 27 and does save chats, in `~/.fm/sessions`. As a terminal tool with real records, it may turn out to be the better source: look at its file format before building 19.1.
 
-## Job 19.1: `apfel/server`
+## Job 19.2: `apfel/cli`
+
+**Needs:** 18.2. **Files:** `plugins/apfel/{operator.plugin.json,index.ts,cli.ts}` and test, `plugins/support.json`, `docs/supported-agents.md`
+
+**Build**
+- Agent `apfel`, named "Apple model (apfel)", sigil `A`. Platform `apfel/cli`, surface `cli`, macOS only. It has no network access.
+- Uses `core/process-watch.ts` to find `apfel --chat`. First check on a Mac what a bare `apfel` does. Everything else follows 18.2: no arguments are kept, and ended chats are remembered for 30 days.
+- The title is "Apple model". `limits` are 18.2's, in apfel's name.
+- `apfel --serve` and one-off prompts aren't sessions here.
+
+**Tests**
+- The contract test kit passes.
+- `apfel "a private question"` gives no session, and its text reaches neither the record nor the log. The same goes for `apfel --chat -s "private instructions"`, which is a session.
+- `apfel --serve` isn't counted as a chat.
+
+**Done when:** tests pass, and a real chat appears within 10 seconds.
+
+## Task 19.3: Try it (person)
+
+Is an open chat worth a stream when nothing in it can be shown?
+
+## Job 19.1: `apfel/server` (after the first version)
+
+Only if someone runs apfel as a server, for other programs to use.
 
 **Files:** `plugins/apfel/{operator.plugin.json,index.ts,server.ts,log.ts}` and tests, `plugins/apfel/fixtures/`
 
@@ -49,20 +70,4 @@ Prompts and replies. One-off prompts. Apple's own `fm` tool, which came with mac
 
 **Done when:** tests pass, and only `plugins/apfel/`, `plugins/support.json`, `docs/supported-agents.md` and `e2e/app.ts` have changed.
 
-## Job 19.2: `apfel/cli`
-
-**Needs:** 18.2, 19.1. **Files:** `plugins/apfel/cli.ts` and test
-
-**Build**
-- Uses `core/process-watch.ts` to find `apfel --chat`, and a bare `apfel` in a terminal. Same rules as 18.2: no arguments are kept, and ended chats are remembered for 30 days.
-- `apfel --serve` and one-off prompts aren't sessions here.
-
-**Tests**
-- `apfel "a private question"` gives no session, and its text reaches neither the record nor the log.
-- `apfel --serve` isn't counted as a chat.
-
-**Done when:** tests pass, and a real chat appears within 10 seconds.
-
-## Task 19.3: Try it (person)
-
-Run the server for a day the way you normally use apfel. Is "a run of requests" a useful session, or would one a day be better?
+apfel's `--debug` mode does keep the last 1,000 requests with their text in memory, at `/v1/logs`. Operator doesn't use it: it would mean asking the person to run their server in a mode that exposes their prompts.

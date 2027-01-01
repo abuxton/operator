@@ -2,11 +2,12 @@ import { mkdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import type { ReadConfig } from '../core/config'
 import { goneFromDisk } from '../core/history'
+import { metaPatch } from '../core/session-meta'
 import { parseSupport } from '../core/support'
 import type { ConfigStore } from './config-store'
 import { openHistoryStore } from './history-store'
@@ -18,6 +19,7 @@ import { createHostManager } from './plugins/host-manager'
 import { pluginList } from './plugins/list'
 import { otherAgents } from './plugins/others'
 import { spawnPlugin } from './plugins/spawn'
+import { createReveal } from './reveal'
 import { createSessionStore, type SessionStore } from './session-store'
 
 interface Plugins {
@@ -64,8 +66,9 @@ export async function setUpPlugins(
     spawn: spawnPlugin,
   })
   const sessions = createSessionStore({
-    host, meta: meta.all, isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
+    host, meta, isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
   })
+  const reveal = createReveal({ sessions, home: homedir(), show: (file) => shell.showItemInFolder(file) })
   sessions.onChange(() => send('sessions.changed'))
   sessions.onScan((platform, startedAt) => {
     // Invented sessions are not worth keeping, and stale ones were kept when they were fresh.
@@ -99,8 +102,11 @@ export async function setUpPlugins(
   const none = z.tuple([])
   const id = z.string().max(300)
   handle('sessions.list', none, () => sessions.list())
-  handle('sessions.detail', z.tuple([id]), (key) => sessions.detail(key))
+  handle('sessions.detail', z.tuple([id]), (key) => reveal.readDetail(key))
   handle('sessions.refresh', none, () => sessions.refresh())
+  handle('sessions.setMeta', z.tuple([id, metaPatch]), (key, patch) => sessions.setMeta(key, patch))
+  handle('sessions.reveal', z.tuple([id, z.int().nonnegative().optional()]), (key, fileIndex) => reveal.reveal(key, fileIndex))
+  handle('sessions.folderGone', z.tuple([id]), (key) => reveal.folderGone(key))
   handle('history.get', none, () => ({
     began: history.began,
     folder: historyFolder,
@@ -133,13 +139,13 @@ export async function setUpPlugins(
     await applied
   })
 
-  // Give each plugin a moment to finish, so quitting leaves no process behind.
+  // Give each plugin a moment to finish, so quitting leaves no process behind, and save the last words of a note.
   let stopped = false
   app.on('will-quit', (event) => {
     if (stopped) return
     event.preventDefault()
     sessions.stop()
-    void Promise.allSettled([host.stop(), history.close()]).then(() => {
+    void Promise.allSettled([host.stop(), history.close(), meta.settled()]).then(() => {
       stopped = true
       // Electron ignores a quit asked for while it is still handling this one.
       setImmediate(() => app.quit())

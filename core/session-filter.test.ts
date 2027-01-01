@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Session } from './merge'
 import { EMPTY_META } from './merge'
-import { filterSessions, NO_FILTER, runningFirst, type SessionFilter } from './session-filter'
+import { filterSessions, NO_FILTER, pinnedFirst, tagsOf, type SessionFilter } from './session-filter'
 
 const session = (key: string, over: Partial<Session> = {}): Session => ({
   key, agent: 'acme', platforms: ['acme/cli'], badges: [], displayTitle: key, meta: EMPTY_META, stale: false,
@@ -30,6 +30,10 @@ describe('filterSessions', () => {
     [{ text: 'dev/api' }, 'b'],
     [{ text: 'main' }, 'a'],
     [{ text: 'urgent' }, 'c'],
+    [{ tags: ['urgent'] }, 'c'],
+    [{ tags: ['later', 'URGENT'] }, 'c'],
+    [{ tags: ['later'] }, ''],
+    [{ tags: ['urgent'], status: 'ended' }, ''],
     [{ text: 'f(x) *' }, 'b'],
     [{ text: '.*' }, ''],
     [{ text: '  ' }, 'abc'],
@@ -37,6 +41,13 @@ describe('filterSessions', () => {
   ])('%j', (filter, keys) => expect(found(filter)).toBe(keys))
 })
 
-it('puts running sessions first and keeps the order otherwise', () => {
-  expect(runningFirst([all[1], all[0], session('d'), all[2]]).map(({ key }) => key).join('')).toBe('acbd')
+it('puts pinned sessions first, then running ones, and keeps the order otherwise', () => {
+  const pinned = { meta: { ...EMPTY_META, pinned: true } }
+  const list = [all[1], all[0], session('d'), all[2], session('e', pinned), session('f', { ...pinned, status: 'running' })]
+  expect(pinnedFirst(list).map(({ key }) => key).join('')).toBe('feacbd')
+})
+
+it('lists the tags in use once each, the most used first', () => {
+  const tagged = (key: string, tags: string[]) => session(key, { meta: { ...EMPTY_META, tags } })
+  expect(tagsOf([tagged('a', ['web', 'Api']), tagged('b', ['api']), tagged('c', ['bug'])])).toEqual(['Api', 'bug', 'web'])
 })

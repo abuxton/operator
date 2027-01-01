@@ -1,7 +1,9 @@
-import { parseRecords, PlatformError, type PlatformProblem, type SessionAnnotation, type SessionDetail, type SessionRecord } from '../core/contract'
+import { parseRecords, PlatformError, type ActionResult, type PlatformProblem, type SessionAnnotation, type SessionDetail, type SessionRecord } from '../core/contract'
 import { mergeSessions, type Session, type SessionMeta } from '../core/merge'
+import { cleanMeta } from '../core/session-meta'
 import type { PluginStatus, ScanInfo } from '../core/plugins'
 import { parseSessionKey } from '../core/session-key'
+import type { MetaStore } from './meta-store'
 import type { HostManager } from './plugins/host-manager'
 
 const SCAN_EVERY = 10_000
@@ -19,6 +21,10 @@ export interface SessionStore {
   list(): Session[]
   /** Null when the session is no longer there. */
   detail(key: string): Promise<SessionDetail | null>
+  /** Changes the person's own tags, notes, pin and name, and says so at once. */
+  setMeta(key: string, patch: Partial<SessionMeta>): Promise<ActionResult>
+  /** The folders that its platforms let Operator show. */
+  revealRoots(key: string): Promise<string[]>
   /** Scans now, and settles when every platform has answered. */
   refresh(): Promise<void>
   info(platformId: string): ScanInfo & { error?: string; problem?: PlatformProblem }
@@ -45,7 +51,7 @@ interface Platform {
 
 export function createSessionStore({ host, meta, isVisible }: {
   host: SessionHost
-  meta(): Map<string, SessionMeta>
+  meta: Pick<MetaStore, 'all' | 'set'>
   isVisible(): boolean
 }): SessionStore {
   const platforms = new Map<string, Platform>()
@@ -57,7 +63,7 @@ export function createSessionStore({ host, meta, isVisible }: {
 
   function update(): void {
     const sources = [...platforms].map(([platform, entry]) => ({ platform, ...entry }))
-    const next = mergeSessions(sources, sources, meta())
+    const next = mergeSessions(sources, sources, meta.all())
     const text = JSON.stringify(next)
     if (text === sent) return
     sessions = next
@@ -128,6 +134,16 @@ export function createSessionStore({ host, meta, isVisible }: {
 
   const platformStatuses = () => host.status().filter(({ kind }) => kind === 'platform')
 
+  /** A session with its platforms that have a method, the one its data mostly comes from first. */
+  function find(key: string, method: string) {
+    const parts = parseSessionKey(key)
+    const session = parts && sessions.find((candidate) => candidate.key === key)
+    if (!session) return null
+    const able = platformStatuses().filter(({ id, methods }) => session.platforms.includes(id) && methods.includes(method))
+    able.sort((a, b) => session.platforms.indexOf(a.id) - session.platforms.indexOf(b.id))
+    return { nativeId: parts.nativeId, able: able.map(({ id }) => id) }
+  }
+
   async function refresh(): Promise<void> {
     const statuses = platformStatuses()
     await Promise.all([
@@ -160,16 +176,26 @@ export function createSessionStore({ host, meta, isVisible }: {
     stop() { clearInterval(timer) },
     list: () => sessions,
     async detail(key) {
-      const parts = parseSessionKey(key)
-      const session = parts && sessions.find((candidate) => candidate.key === key)
-      if (!session) return null
-      const able = platformStatuses().filter(({ id, methods }) => session.platforms.includes(id) && methods.includes('detail'))
-      able.sort((a, b) => session.platforms.indexOf(a.id) - session.platforms.indexOf(b.id))
-      for (const { id } of able) {
-        const detail = await host.call(id, 'detail', [parts.nativeId])
+      const found = find(key, 'detail')
+      for (const id of found?.able ?? []) {
+        const detail = await host.call(id, 'detail', [found!.nativeId])
         if (detail) return detail
       }
       return null
+    },
+    async setMeta(key, patch) {
+      try {
+        if (!sessions.some((session) => session.key === key)) throw new Error('this session is no longer there.')
+        await meta.set(key, cleanMeta(patch))
+      } catch (error) {
+        return { ok: false, error: `Couldn't save: ${(error as Error).message}` }
+      }
+      update()
+      return { ok: true }
+    },
+    async revealRoots(key) {
+      const found = find(key, 'revealRoots')
+      return (await Promise.all((found?.able ?? []).map((id) => host.call(id, 'revealRoots', [found!.nativeId])))).flat()
     },
     refresh,
     info(platformId) {
