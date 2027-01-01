@@ -30,8 +30,9 @@ Tried on 2027-01-01 with `skills` 1.13.1 and Claude Code 2.1.358 on Linux. Check
 | A plugin installed for a project goes into `.claude/settings.json`. Its marketplace goes into the person's own settings, unless `claude plugin marketplace add --scope project` comes first | Do that first, or colleagues can't install it |
 | Claude Code keeps no lock file for a project's plugins. Official marketplaces update by themselves | Say so at review |
 | Inside a project, `npx` obeys that project's `.npmrc` and runs its `node_modules/.bin/skills` if there is one | Give it Operator's own folder with `--prefix`, or a project could choose what runs |
-| Skills that lie deep in a repository are found only with `--full-depth` | Pass it when staging and when installing, or the two differ |
+| Skills that lie deep in a repository are found only with `--full-depth` when all are asked for. Asked for by name, they are found without it | Pass it when staging. Installing names each skill, so it doesn't need it |
 | The tool's own configuration can change whether project or global is the default | Always pass `-p` or `-g` |
+| `remove <name>` also deletes a different skill of that name in another agent's folder, one that the person wrote included | Keep those, and say so |
 | `skills find` has no JSON output, and sends the words to usage tracking as well | Ask the same public search directly |
 
 Not seen: real ratings and real search results, because skills.sh can't be reached from the container. Their form is from the tool's source. 15.7 checks it.
@@ -91,12 +92,12 @@ Installing on Windows isn't checked. Jobs 15.1 to 15.3 come as one pull request.
 
 **Build**
 - An agent's entry in the manifest gets `skillsId`, its name in the tool: `claude-code`, `github-copilot`, and `universal` for Ollama, which the tool doesn't know but which reads `.agents/skills`. It is optional, and that is all a plugin adds. The demo has none, so demo mode can't install real skills. The guide, the reference and the template get it too. An agent without one can't be chosen, and one with `noSkills` isn't offered. Other agents that read the same folder get the skill too, so the screen names them.
-- `install`: `add <source> --skill <name> --skill <name> … -a <ids> --full-depth -y`, with `-p` in the project's folder, or with `-g`. Afterwards compare each skill's hash with the staged one. A skill that differs is taken out again by itself, and the others stay. The result names each skill: installed, undone or failed, and why.
+- `install`: `add <source> --skill <name> --skill <name> … -a <ids> -y`, with `-p` in the project's folder, or with `-g`. Afterwards compare each skill's hash with the staged one. A skill that differs is taken out again by itself, and the others stay. The result names each skill: installed, undone or failed, and why.
 - What is in a target folder already is one of four, and each has its own words: the same skill, an older version of it, a skill of that name from another source, or one that another list keeps track of.
 - It refuses when a target folder exists, unless the same skill from the same source, with the same hash, is only being added for another agent: "A skill called x is already there." Nothing is changed.
 - `update`: stage the source again, show what changed since the installed version, then `update <name> -y` with `-p` or `-g`, and compare. Local edits are named first, because updating loses them.
 - `check`: `check --json`, only when the person presses CHECK FOR UPDATES. It gives UPDATE AVAILABLE, CHANGED LOCALLY and MISSING.
-- `remove`: `remove <name> -y`, with `-p` or `-g`, for all agents that use it. A skill that isn't in a lock file goes to the system's bin instead, and for a link only the link goes. Only what is `removable`.
+- `remove`: `remove <name> -y`, with `-p` or `-g`, for all agents that use it. A skill that isn't in a lock file goes to the system's bin instead, and for a link only the link goes. A skill of the same name in another agent's folder that isn't the same one stays: after the tool has run, it is put back from the copy. Only what is `removable`.
 - Before each change, `backup` copies the affected folders and the lock file into staging. If the tool fails as a whole, is stopped, or an update differs, they are put back exactly, links included, and anything new is removed.
 - Changes run one at a time.
 
@@ -107,6 +108,7 @@ Installing on Windows isn't checked. Jobs 15.1 to 15.3 come as one pull request.
 - Three skills, of which one changes between review and install and one is gone: the first is installed, and no trace of the other two is left, in the folders or the lock file.
 - Stopped half-way, and a full disk: everything is as before.
 - Removing a linked skill from a lock-free folder leaves what it points to.
+- A skill installed for one agent, and the person's own different one of the same name for another: removing the first leaves the second as it was, with a lock entry and without.
 - `skillsId` in no file outside `plugins/`; the boundary test still passes.
 
 **Done when:** `npx skills check` in a terminal agrees with what Operator shows.
