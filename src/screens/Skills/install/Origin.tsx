@@ -56,6 +56,7 @@ export function Origin({ skill, others, onInstall, onRemoved }: {
         </p>
       ) : <p>It isn’t in a list of npx skills, so its source isn’t known and it can’t be updated.</p>)}
       {origin?.source?.kind === 'folder' && <p>It came from a folder on this computer. The skills tool can’t update those: remove it and install it again.</p>}
+      {origin && origin.others.length > 0 && <p>A different skill has the same name here: {origin.others.join(', ')}.{origin.from && ' The list of npx skills has only the name, so Operator can’t tell which of them it put there, and updates neither.'}</p>}
       {origin && (
         <div className={styles.picks}>
           {origin.source && <button className={sessions.button} onClick={() => onInstall({ source: origin.source!.source, skillId: origin.id })}>SEE ITS COLLECTION</button>}
@@ -70,7 +71,8 @@ export function Origin({ skill, others, onInstall, onRemoved }: {
       {problem && <p role="alert" className={sessions.problem}>ERROR: {problem}</p>}
       {asking && origin && (
         <Ask title={`Remove ${skill.name}?`} action="REMOVE" onConfirm={remove} onCancel={() => setAsking(false)}>
-          {others.join(' and ')} {others.length === 1 ? 'loses' : 'lose'} it. {origin.from ? 'This is deleted' : 'It goes to the bin, because npx skills didn’t install it'}: {origin.folders.join(', ')}
+          {others.join(' and ')} {others.length === 1 ? 'loses' : 'lose'} it. {origin.others.length ? 'It goes to the bin' : origin.from ? 'This is deleted' : 'It goes to the bin, because npx skills didn’t install it'}: {origin.folders.join(', ')}.
+          {origin.others.length > 0 && ` The different skill of the same name stays: ${origin.others.join(', ')}.${origin.from ? ' It leaves the list of npx skills, which then can’t update it.' : ''}`}
         </Ask>
       )}
     </section>

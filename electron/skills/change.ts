@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { lstat, readFile, unlink, writeFile } from 'node:fs/promises'
+import { lstat, readFile, realpath, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Changed, Taken } from '../../core/installing'
 import { skillsFrom } from '../../core/skill-folders'
@@ -130,11 +130,16 @@ export function createChanger({ cli, folder, home, env = process.env, trash }: O
     foldersFor,
     taken,
 
-    /** Where a skill is at a place, for any agent that the tool knows. */
-    async existing(id: string, agents: ToolAgent[], { projectDir }: Target): Promise<string[]> {
+    /** Every folder at a place with the name of this skill, for any agent that the tool knows: those with the very same skill, and those with another one. */
+    async existing(folder: string, agents: ToolAgent[], { projectDir }: Target): Promise<{ same: string[]; others: string[] }> {
+      const id = path.basename(folder)
       const dirs = agents.flatMap((agent) => (projectDir ? [path.join(projectDir, agent.projectSkillsDir)] : agent.globalSkillsDir ? [agent.globalSkillsDir] : []))
       const all = [...new Set([path.join(projectDir ?? home, '.agents/skills'), ...dirs])].map((each) => path.join(each, id))
-      return (await Promise.all(all.map(async (each) => ((await isThere(each)) ? [each] : [])))).flat()
+      const real = (target: string) => realpath(target).catch(() => '')
+      const [realFolder, hash] = await Promise.all([real(folder), hashOf(folder)])
+      const isSame = async (each: string) => path.resolve(each) === path.resolve(folder) || (realFolder !== '' && await real(each) === realFolder) || (hash !== '' && await hashOf(each) === hash)
+      const found = (await Promise.all(all.map(async (each) => ((await isThere(each)) ? [{ each, same: await isSame(each) }] : [])))).flat()
+      return { same: [...new Set([folder, ...found.flatMap(({ each, same }) => (same ? [each] : []))])], others: found.flatMap(({ each, same }) => (same ? [] : [each])) }
     },
 
     install: (skills: Pick<StagedSkill, 'id' | 'hash'>[], source: SkillSource, agents: string[], target: Target, signal?: AbortSignal): Promise<Changed[]> => inTurn(async () => {
@@ -173,10 +178,14 @@ export function createChanger({ cli, folder, home, env = process.env, trash }: O
       return (await cli.run({ do: 'check', skills, everywhere }, { cwd, signal })).results
     },
 
-    /** Removes a skill from all the folders it is in. One that the tool doesn't know goes to the bin, and of a link only the link goes. */
-    remove: (id: string, places: string[], target: Target): Promise<void> => inTurn(async () => {
+    /**
+     * Removes a skill from all the folders it is in. One that the tool doesn't know goes to the bin, and of a link only the link goes.
+     * The tool deletes every skill of that name. So when another one has the name too (`shared`), it isn't asked, and this one goes to the bin.
+     */
+    remove: (id: string, places: string[], target: Target, shared = false): Promise<void> => inTurn(async () => {
       const { cwd, everywhere, lock } = where(target)
-      if (isSkillName(id) && (await readLock(lock)).has(id)) {
+      const listed = isSkillName(id) && (await readLock(lock)).has(id)
+      if (listed && !shared) {
         await guarded([...places, lock], async () => {
           const { results: [result] } = await cli.run({ do: 'remove', skills: [id], everywhere }, { cwd })
           if (result?.status !== 'removed') throw new Error(result?.error ?? result?.reason ?? "The tool didn't remove it")
@@ -188,6 +197,7 @@ export function createChanger({ cli, folder, home, env = process.env, trash }: O
       const links = await Promise.all(places.map(async (place) => (await lstat(place)).isSymbolicLink()))
       for (const [n, place] of places.entries()) if (links[n]) await unlink(place)
       for (const [n, place] of places.entries()) if (!links[n]) await trash(place)
+      if (listed) await unlock(lock, id, undefined, null)
     }),
   }
 }

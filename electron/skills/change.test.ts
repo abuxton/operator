@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createChanger } from './change'
 import type { SkillsCli } from './cli'
 import { folderOf, readLock } from './locks'
@@ -47,6 +47,42 @@ it.skipIf(process.platform === 'win32')('puts a skill without a list in the bin,
   await changer.remove('one', [at('mine/one')], { projectDir: base })
   expect(trash).toHaveBeenCalledWith(at('mine/one'))
   expect(run).not.toHaveBeenCalled()
+})
+
+describe.skipIf(process.platform === 'win32')('with another skill of the same name', () => {
+  const write = (folder: string, words: string) => {
+    fs.mkdirSync(at(folder), { recursive: true })
+    fs.writeFileSync(at(folder, 'SKILL.md'), `---\nname: one\ndescription: Does one.\n---\n${words}\n`)
+  }
+  const list = { version: 1, skills: { one: { source: 'a/b', sourceType: 'github' }, two: { source: 'a/b', sourceType: 'github' } } }
+  beforeEach(() => {
+    write('.agents/skills/one', 'Fetched.')
+    write('.acme/skills/one', 'Mine.')
+    fs.mkdirSync(at('x/skills'), { recursive: true })
+    fs.symlinkSync(at('.agents/skills/one'), at('x/skills/one'))
+  })
+
+  it('tells the two apart', async () => {
+    const { changer } = create()
+    expect(await changer.existing(at('.agents/skills/one'), agents, { projectDir: base })).toEqual({ same: [at('.agents/skills/one'), at('x/skills/one')], others: [at('.acme/skills/one')] })
+    expect(await changer.existing(at('.acme/skills/one'), agents, { projectDir: base })).toEqual({ same: [at('.acme/skills/one')], others: [at('.agents/skills/one'), at('x/skills/one')] })
+    write('.acme/skills/one', 'Fetched.')
+    expect((await changer.existing(at('.acme/skills/one'), agents, { projectDir: base })).others).toEqual([])
+  })
+
+  it.each([['with', true], ['without', false]])('removes one and leaves the other, %s a list of the tool', async (_how, listed) => {
+    if (listed) fs.writeFileSync(at('skills-lock.json'), JSON.stringify(list))
+    const run = vi.fn()
+    const { changer, trash } = create(run)
+    const { same, others } = await changer.existing(at('.agents/skills/one'), agents, { projectDir: base })
+    await changer.remove('one', same, { projectDir: base }, others.length > 0)
+    expect(fs.readFileSync(at('.acme/skills/one/SKILL.md'), 'utf8')).toContain('Mine.')
+    expect([fs.existsSync(at('.agents/skills/one')), fs.readdirSync(at('x/skills'))]).toEqual([false, []])
+    // The tool would delete both, and for good.
+    expect(run).not.toHaveBeenCalled()
+    expect(trash.mock.calls).toEqual([[at('.agents/skills/one')]])
+    if (listed) expect([...(await readLock(at('skills-lock.json'))).keys()]).toEqual(['two'])
+  })
 })
 
 it('makes one change at a time, also after one that failed', async () => {

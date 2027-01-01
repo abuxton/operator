@@ -34,6 +34,8 @@ export interface Origin {
   id: string
   /** Every folder it is in. They go when it is removed. */
   folders: string[]
+  /** Folders with another skill of the same name. They stay. */
+  others: string[]
 }
 
 export type UpdateState = 'current' | 'available' | 'missing' | 'unknown'
