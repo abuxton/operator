@@ -10,17 +10,17 @@ Operator is checked against named standards, and the result is a page that says 
 
 adam asked for it on 2027-01-01 **[adam]**: find suitable web accessibility standards, review the help, the links and the rest against them, and be compliant or have a setting for a compliant mode. The rest is **[call]**.
 
-**Which standards.** The review (25.1) settles this. What was found on 2027-01-01:
+**Which standards.** The review (25.1) settled this on 2027-01-01:
 
 | Document | What it is | Use here |
 |---|---|---|
 | [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA | The standard for web pages | The list to check against, because the window is a web page inside |
 | [WCAG2ICT](https://www.w3.org/WAI/standards-guidelines/wcag/non-web-ict/) | W3C's guidance on reading WCAG for software that isn't a website. It sets no requirements of its own | How to read each point for a desktop app |
-| EN 301 549 | The European standard. [Version 4.1.1](https://nda.ie/news/en301549-published) is from September 2026 and uses WCAG 2.2 AA | Its chapter on software adds points about the system's own settings and assistive tools |
+| EN 301 549 | The European standard. [Version 4.1.1](https://nda.ie/news/en301549-published) is from September 2026 and uses WCAG 2.2 AA | Only its rule that an app follows the system's own settings was looked at. The rest wasn't reviewed |
 
 **What may be said.** "Compliant" is a claim about all of it, and part of it only a person can confirm. So the app and its documents say what was tested against which standard and on which date, and never more.
 
-**The look stays.** Anything that visibly changes the default look needs adam's yes first. The mode is a choice and off by default.
+**The look stays.** Anything that visibly changes the default look needs adam's yes first. The mode is a choice. It follows the computer's request for more contrast, so it is off for everyone who hasn't asked for that.
 
 ## Out of scope
 
@@ -52,10 +52,10 @@ A certificate or a legal statement. Other languages. Windows and Linux assistive
 
 **Needs:** 25.1. **Files:** `core/config.ts`, `src/theme/`, `src/rain/`, `src/screens/Settings/`, and tests
 
-- One setting, off by default, with its control in SETTINGS and a place in the Mac menus (26).
+- One setting, `accessible`: system, on or off, with its control first in SETTINGS and a place in the Mac menus (26). System is the default, and switches it on while the computer asks for more contrast.
 - It covers all that the review found and 25.2 couldn't fix. It wins over single settings such as glow, scan lines and rain while it is on, and changes none of them: switched off, everything is as it was. SETTINGS says which controls it overrules.
 - It can be found and switched on by someone who can't use the default look: from the keyboard, and with a name that says what it does.
-- When the system asks for more contrast or less motion, Operator follows that by itself. Whether that switches the whole mode on or only its part, the review proposes.
+- When the system asks for less motion, movement stops, but the mode doesn't come on.
 
 **Tests**
 - On and off again gives the same settings as before.
@@ -67,7 +67,8 @@ A certificate or a legal statement. Other languages. Windows and Linux assistive
 
 **Needs:** 25.2, 25.3. **Files:** `e2e/accessibility.spec.ts`, `core/palette.test.ts`, `CLAUDE.md`
 
-- Window tests check every screen, in both modes, for what a program can find. A tool for this is a new development dependency, so name it and its licence in the pull request. It doesn't ship.
+- Window tests check what the mode promises.
+- A scan of every screen with each build, in both modes, needs axe-core as a new development dependency, which doesn't ship. adam decides about that. Until then the scan is done by hand, and `docs/accessibility.md` says so.
 - The contrast of text and marks holds for every preset and for a sample of colours that people could choose.
 - CLAUDE.md says what a new screen has to do.
 
@@ -75,4 +76,4 @@ A certificate or a legal statement. Other languages. Windows and Linux assistive
 
 ## Task 25.5: Try it with VoiceOver (person)
 
-On a Mac, with VoiceOver on and without looking: find a session that waits, open it, read it, change a setting, and open the help. Does the rain get in the way? Is the rabbit announced once, and not again and again?
+On a Mac, with VoiceOver on and without looking: find a session that waits, open it, read it, change a setting, and open the help. Does the rain get in the way? Is the rabbit announced once, and not again and again? Then switch on Increase contrast in the Mac's settings: does the mode come on, and go off again with it?
