@@ -31,6 +31,9 @@ test('says what is wrong with the file, and stops when it is right', async ({ la
 
   await writeFile(configFile, '{\n  "rainSpeed": 140,\n}')
   await expect(page.getByRole('alert')).toContainText('config.json has a mistake on line 2, so your last good settings are in use.')
+  // What was wrong with the values before says nothing about the file as it is now.
+  await expect(problems.getByRole('listitem')).toHaveCount(1)
+  await expect(problems).toContainText('a mistake on line 2')
   await expect(page.getByLabel('Rain speed')).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Amber' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'PLAY THE START-UP AGAIN' })).toBeEnabled()

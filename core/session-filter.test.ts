@@ -4,13 +4,13 @@ import { EMPTY_META } from './merge'
 import { filterSessions, NO_FILTER, pinnedFirst, tagsOf, type SessionFilter } from './session-filter'
 
 const session = (key: string, over: Partial<Session> = {}): Session => ({
-  key, agent: 'acme', platforms: ['acme/cli'], badges: [], displayTitle: key, meta: EMPTY_META, stale: false,
+  key, agent: 'acme', platforms: ['acme/cli'], badges: [], folderTags: [], displayTitle: key, meta: EMPTY_META, stale: false,
   can: { detail: true, archive: false, remove: false, reveal: false },
   createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   status: 'ended', kind: 'coding', promptCount: 1, toolsUsed: [], agentTypes: [], models: [], ...over,
 })
 const all = [
-  session('a', { displayTitle: 'Fix login redirect', status: 'running', repository: 'sample/web', branch: 'main' }),
+  session('a', { displayTitle: 'Fix login redirect', folderTags: ['Client'], status: 'running', repository: 'sample/web', branch: 'main' }),
   session('b', { agent: 'other', platforms: ['other/cli', 'other/desktop'], kind: 'review', cwd: '/home/dev/api', lastPrompt: 'What does f(x) * 2 do?' }),
   session('c', { meta: { ...EMPTY_META, tags: ['Urgent'] }, status: 'running', kind: 'review' }),
 ]
@@ -33,6 +33,8 @@ describe('filterSessions', () => {
     [{ tags: ['urgent'] }, 'c'],
     [{ tags: ['later', 'URGENT'] }, 'c'],
     [{ tags: ['later'] }, ''],
+    [{ tags: ['client'] }, 'a'],
+    [{ text: 'client' }, 'a'],
     [{ tags: ['urgent'], status: 'ended' }, ''],
     [{ text: 'f(x) *' }, 'b'],
     [{ text: '.*' }, ''],
@@ -49,5 +51,5 @@ it('puts pinned sessions first, then running ones, and keeps the order otherwise
 
 it('lists the tags in use once each, the most used first', () => {
   const tagged = (key: string, tags: string[]) => session(key, { meta: { ...EMPTY_META, tags } })
-  expect(tagsOf([tagged('a', ['web', 'Api']), tagged('b', ['api']), tagged('c', ['bug'])])).toEqual(['Api', 'bug', 'web'])
+  expect(tagsOf([tagged('a', ['web', 'Api']), tagged('b', ['api']), tagged('c', ['bug']), session('d', { folderTags: ['bug', 'zoo'] })])).toEqual(['Api', 'bug', 'web', 'zoo'])
 })

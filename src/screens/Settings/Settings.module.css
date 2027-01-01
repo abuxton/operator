@@ -46,6 +46,13 @@
 .lock { display: contents; }
 .lock:disabled input, .lock:disabled .presets button { opacity: 0.5; cursor: default; }
 .path { overflow-wrap: anywhere; min-width: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.rules { margin: 0; padding: 0; list-style: none; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
+.tags span { padding: 0 6px; border: 1px dashed var(--op-text-dim); font-size: calc(12px * var(--op-text-scale)); overflow-wrap: anywhere; }
+.field b.missing:not(.newer) { color: var(--op-warning); font-size: inherit; }
+.choices input { flex: 1 1 15em; min-width: 0; min-height: var(--op-row); padding: 0 10px; border: 1px solid var(--op-text-dim); border-right: 0; border-radius: 0; background: var(--op-panel); color: var(--op-text); font: inherit; }
+.choices input::placeholder { color: var(--op-text-dim); }
 .build { color: var(--op-text-dim); overflow-wrap: anywhere; }
 .explain { flex: 1 1 280px; }
 .newer { color: var(--op-accent-text); }

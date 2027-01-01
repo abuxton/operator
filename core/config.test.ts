@@ -38,6 +38,18 @@ describe('readConfig', () => {
     expect(problems.map(problemText)).toEqual(['rainSpeed is "fast". It takes a number from 20 to 220, so 100 is in use.'])
   })
 
+  it('names the one rule that is wrong, and uses none of them', () => {
+    const good = { folder: '~/work', tags: ['a'] }
+    expect(readConfig({ autoTags: [good] }).config.autoTags).toEqual([good])
+    for (const bad of [{ folder: 'work', tags: ['a'] }, { folder: '~/work', tags: [] }, { folder: '/work', tags: ['x'.repeat(51)] }, { folder: '/work', tag: 'a' }, 'work']) {
+      const { config, problems } = readConfig({ autoTags: [good, bad] })
+      expect(config.autoTags).toEqual([])
+      expect(problems.map(problemText)).toEqual([expect.stringMatching(/^Rule 2 in autoTags is .* It takes a full folder path.* None of the rules are in use until it is fixed\.$/)])
+    }
+    expect(words({ autoTags: 'work' })[0]).toMatch(/^autoTags is "work"\. It takes a list in \[ \], each one a full folder path/)
+    for (const folder of ['~', '/', 'C:\\', 'c:/work', '~\\work']) expect(readConfig({ autoTags: [{ folder, tags: ['a'] }] }).problems).toEqual([])
+  })
+
   it('reports unknown names, and what only the app may remember', () => {
     const { config, problems } = readConfig({ $schema: './config.schema.json', '//': 'mine', rainSpede: 140, walls: [], constructor: 1 })
     expect(config).toEqual(DEFAULT_CONFIG)

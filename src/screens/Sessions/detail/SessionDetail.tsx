@@ -80,7 +80,7 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
       <dl>{facts.map(([name, value]) => value && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       {cwd && session.can.reveal && folderGone === false && <button className={styles.button} onClick={() => folder.show()}>SHOW IN FOLDER</button>}
       {folder.problem && <p role="alert" className={styles.problem}>{folder.problem}</p>}
-      <TagsAndNotes meta={meta} fixed={gone} onTags={(tags) => change({ tags })} onNotes={type} />
+      <TagsAndNotes meta={meta} folderTags={session.folderTags} fixed={gone} onTags={(tags) => change({ tags })} onNotes={type} />
       {continueCommand && folderGone !== undefined && <Continue command={continueCommand} running={status === 'running'} folderGone={folderGone} />}
 
       <Context session={session} detail={detail} />

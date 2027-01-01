@@ -95,7 +95,8 @@ export async function openConfig(dir: string, { manifests = [], unmoved }: { man
 
   const status = (): ConfigStatus => ({
     locked: broken ?? (writable ? undefined : `${CONFIG_FILE} can't be changed, so settings are read-only.`),
-    problems: current.problems.map(problemText),
+    // What was wrong in the last version that could be read may be long gone from this one.
+    problems: broken ? [] : current.problems.map(problemText),
   })
 
   /** The one way that settings change, whoever changed them. */

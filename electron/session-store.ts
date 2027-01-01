@@ -27,6 +27,8 @@ export interface SessionStore {
   revealRoots(key: string): Promise<string[]>
   /** Scans now, and settles when every platform has answered. */
   refresh(): Promise<void>
+  /** Works the list out again, after a change to what the person added to sessions. */
+  reread(): void
   info(platformId: string): ScanInfo & { error?: string; problem?: PlatformProblem }
   onChange(listener: () => void): void
   /** After each answer of a platform, whether or not a session changed. `startedAt` is when it was asked. */
@@ -49,9 +51,11 @@ interface Platform {
   busy?: Promise<void>
 }
 
-export function createSessionStore({ host, meta, isVisible }: {
+export function createSessionStore({ host, meta, folderTags, isVisible }: {
   host: SessionHost
   meta: Pick<MetaStore, 'all' | 'set'>
+  /** The tags that a session gets from its folder. */
+  folderTags(cwd?: string): string[]
   isVisible(): boolean
 }): SessionStore {
   const platforms = new Map<string, Platform>()
@@ -63,7 +67,7 @@ export function createSessionStore({ host, meta, isVisible }: {
 
   function update(): void {
     const sources = [...platforms].map(([platform, entry]) => ({ platform, ...entry }))
-    const next = mergeSessions(sources, sources, meta.all())
+    const next = mergeSessions(sources, sources, meta.all(), folderTags)
     const text = JSON.stringify(next)
     if (text === sent) return
     sessions = next
@@ -198,6 +202,7 @@ export function createSessionStore({ host, meta, isVisible }: {
       return (await Promise.all((found?.able ?? []).map((id) => host.call(id, 'revealRoots', [found!.nativeId])))).flat()
     },
     refresh,
+    reread: update,
     info(platformId) {
       const entry = platforms.get(platformId)
       if (!entry) return { sessions: 0, unreadable: 0 }

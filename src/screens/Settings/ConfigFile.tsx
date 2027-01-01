@@ -26,7 +26,7 @@ export function ConfigFile({ status, act }: { status: ConfigFileStatus | null; a
       )}
       {asking ? (
         <div className={styles.field} role="group" aria-label="Reset everything">
-          <span>Every setting goes back to its default, plugins included. Your file is kept as config.backup.json.</span>
+          <span>Every setting goes back to its default, plugins and tags by folder included. Your file is kept as config.backup.json. Your notes and tags, and the daily numbers, aren't touched.</span>
           <div className={styles.choices}>
             <button onClick={() => { setAsking(false); act(reset()) }}>RESET</button>
             <button autoFocus onClick={() => setAsking(false)}>CANCEL</button>

@@ -33,12 +33,14 @@ function setUp(platforms: Record<string, Record<string, Handler>>) {
       return next
     }),
   }
-  const store = createSessionStore({ host, meta, isVisible: () => visible })
+  let folderTags: string[] = []
+  const store = createSessionStore({ host, meta, folderTags: () => folderTags, isVisible: () => visible })
   const changed = vi.fn()
   store.onChange(changed)
   return {
     store, host, meta, calls, changed, platforms,
     set: (id: string, state: PluginState) => { states[id] = state; hostChanged() },
+    tagFolders: (tags: string[]) => { folderTags = tags },
     show: (value: boolean) => { visible = value },
     keys: () => store.list().map(({ key }) => key),
   }
@@ -160,6 +162,18 @@ describe('detail', () => {
     expect(await store.detail('acme:nope')).toBeNull()
     expect(await store.detail('junk')).toBeNull()
   })
+})
+
+it('works the list out again when asked, and says so only if it changed', async () => {
+  const { store, changed, tagFolders } = setUp({ 'acme/cli': { scan: () => [record()] } })
+  await store.refresh()
+  changed.mockClear()
+  store.reread()
+  expect(changed).not.toHaveBeenCalled()
+  tagFolders(['client'])
+  store.reread()
+  expect(changed).toHaveBeenCalledTimes(1)
+  expect(store.list()[0].folderTags).toEqual(['client'])
 })
 
 describe('setMeta', () => {

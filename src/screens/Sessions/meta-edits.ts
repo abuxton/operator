@@ -64,6 +64,16 @@ export function createMetaEdits(save: (key: string, patch: Partial<SessionMeta>)
     },
     /** Saves what was typed without waiting any longer. */
     flush,
+    /** Drops everything of one agent's sessions, or of all, once the person has had it deleted. */
+    forget(agent?: string): void {
+      const isOne = (key: string) => !agent || key.startsWith(`${agent}:`)
+      for (const [key, { timer }] of typing) {
+        if (!isOne(key)) continue
+        clearTimeout(timer)
+        typing.delete(key)
+      }
+      for (const key of [...edits.keys()].filter(isOne)) put(key, { patch: {} })
+    },
     /** Forgets the changes that the session list now has. */
     settle(key: string, meta: SessionMeta): void {
       const edit = edits.get(key)

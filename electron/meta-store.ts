@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises'
+import { lstat, readdir, readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
 import { EMPTY_META, type SessionMeta } from '../core/merge'
@@ -12,13 +12,25 @@ const sessionMeta = z.object({
   title: z.string().optional(),
 })
 
+/** How much there is of one agent's sessions. */
+export interface MetaCount { agent: string; sessions: number; damaged: number }
+
 export interface MetaStore {
   /** By session key. */
   all(): Map<string, SessionMeta>
   set(key: string, patch: Partial<SessionMeta>): Promise<SessionMeta>
+  /** For each agent that has any: how many sessions have something, and how many files can't be read. */
+  counts(): MetaCount[]
+  /** Deletes what there is of one agent's sessions, or of all. Says how many files are left if some can't be deleted. */
+  clear(agent?: string): Promise<void>
   /** Settles when everything asked for so far is saved, or has failed. */
   settled(): Promise<void>
 }
+
+/** A session's file, and what a save that was cut off left behind. */
+const OURS = /^(.+)\.json(\.[\da-f-]+\.tmp)?$/
+
+const hasAny = ({ tags, notes, pinned, title }: SessionMeta) => tags.length > 0 || notes !== '' || pinned || Boolean(title)
 
 const list = (dir: string) => readdir(dir).catch((error: NodeJS.ErrnoException) => {
   if (!['ENOENT', 'ENOTDIR'].includes(error.code ?? '')) console.error('Could not read session notes:', error)
@@ -59,6 +71,45 @@ export async function openMetaStore(dir: string): Promise<MetaStore> {
       })
       queue = saved.catch(() => undefined)
       return saved
+    },
+    counts() {
+      const counts = new Map<string, MetaCount>()
+      const add = (key: string, what: 'sessions' | 'damaged') => {
+        const { agent } = parseSessionKey(key) ?? { agent: '' }
+        const count = counts.get(agent) ?? { agent, sessions: 0, damaged: 0 }
+        counts.set(agent, { ...count, [what]: count[what] + 1 })
+      }
+      for (const [key, meta] of known) if (hasAny(meta)) add(key, 'sessions')
+      for (const key of corrupt) add(key, 'damaged')
+      return [...counts.values()].sort((a, b) => (a.agent < b.agent ? -1 : 1))
+    },
+    clear(agent) {
+      const cleared = queue.then(async () => {
+        let left = 0
+        const remove = async (file: string) => rm(file).then(() => true, (error) => {
+          left += 1
+          console.error(`Could not delete ${file}:`, error)
+          return false
+        })
+        const forget = (isGone: (key: string) => boolean) => {
+          for (const key of [...known.keys()].filter(isGone)) known.delete(key)
+          for (const key of [...corrupt].filter(isGone)) corrupt.delete(key)
+        }
+        for (const folder of (await list(dir)).filter((name) => !agent || name === agent)) {
+          const at = path.join(dir, folder)
+          const info = await lstat(at)
+          // Only the link goes, and what it leads to stays.
+          if (info.isSymbolicLink() && await remove(at)) forget((key) => key.startsWith(sessionKey(folder, '')))
+          if (!info.isDirectory()) continue
+          for (const name of await list(at)) {
+            const id = OURS.exec(name)?.[1]
+            if (id && await remove(path.join(at, name)) && name.endsWith('.json')) forget((key) => key === sessionKey(folder, id))
+          }
+        }
+        if (left) throw new Error(`${left} file${left === 1 ? '' : 's'} couldn't be deleted, so what is in ${left === 1 ? 'it' : 'them'} is still there. The rest is gone.`)
+      })
+      queue = cleared.catch(() => undefined)
+      return cleared
     },
     settled: async () => { await queue },
   }

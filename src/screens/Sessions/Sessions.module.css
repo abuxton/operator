@@ -65,6 +65,10 @@
 .place { overflow: hidden; text-overflow: ellipsis; }
 .gone { flex-shrink: 0; font-style: italic; }
 .tags { display: flex; flex-shrink: 0; gap: 8px; }
+.fromFolder { position: relative; border-style: dashed; border-color: var(--op-text-dim); color: var(--op-text); }
+.fromFolderHint { margin-bottom: 12px; font-size: calc(12px * var(--op-text-scale)); }
+/* Only for screen readers. */
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .myTags { display: flex; gap: 8px; min-width: 0; overflow: hidden; }
 .myTags span { flex-shrink: 0; }
 .myTags .mine { max-width: 14em; overflow: hidden; text-overflow: ellipsis; }

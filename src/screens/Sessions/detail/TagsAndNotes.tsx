@@ -1,11 +1,14 @@
 import { useRef, useState, type FormEvent } from 'react'
 import type { SessionMeta } from '../../../../core/merge'
 import { addTags, LIMITS } from '../../../../core/session-meta'
+import { FolderTag } from '../SessionRow'
 import styles from '../Sessions.module.css'
 
 /** What the person added to a session. */
-export function TagsAndNotes({ meta: { tags, notes }, fixed, onTags, onNotes }: {
+export function TagsAndNotes({ meta: { tags, notes }, folderTags, fixed, onTags, onNotes }: {
   meta: SessionMeta
+  /** Tags from the rules in Settings, which can't be changed here. */
+  folderTags: string[]
   /** They can't be changed any more. */
   fixed: boolean
   onTags(tags: string[]): void
@@ -42,6 +45,12 @@ export function TagsAndNotes({ meta: { tags, notes }, fixed, onTags, onNotes }: 
               </li>
             ))}
           </ul>
+        )}
+        {folderTags.length > 0 && (
+          <>
+            <ul className={styles.chips} aria-label="Tags from its folder">{folderTags.map((tag) => <li key={tag}><FolderTag tag={tag} /></li>)}</ul>
+            <p className={`${styles.dim} ${styles.fromFolderHint}`}>Dashed tags come from its folder. Change them in SETTINGS, under Tags by folder.</p>
+          </>
         )}
         {!fixed && (
           <form className={styles.inputs} onSubmit={add}>
