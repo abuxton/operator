@@ -1,0 +1,25 @@
+# Weekly pull requests into develop that bring the build tools and libraries up to date. GitHub reads this file from main.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule: { interval: weekly }
+    # A bad version is often found within days of its release.
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: Actions }
+    groups:
+      actions: { patterns: ['*'] }
+
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: Packages }
+    groups:
+      packages: { patterns: ['*'] }
+    ignore:
+      # Major versions are chosen by hand: section 3 of the design spec.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']

@@ -271,12 +271,16 @@ test("a session's columns stand in an order of their own, or with the agent firs
   const orders = () => rain(page).evaluate((root, keys) => keys.map((key) => {
     const buttons = [...root.querySelectorAll<HTMLElement>(`[data-key="${key}"]`)]
     const columns = buttons.filter((button) => button.dataset.stream !== 'main').map((button) => ({ id: button.dataset.stream, at: button.offsetLeft, width: button.offsetWidth }))
-    const middle = buttons.find((button) => button.dataset.stream === 'main')!.offsetWidth / 2
+    const main = buttons.find((button) => button.dataset.stream === 'main')
+    // Just after coming back to the rain, the buttons aren't there yet.
+    if (!main) return ''
+    const middle = main.offsetWidth / 2
     const width = columns[0].width
     const slots = Array.from({ length: 5 }, (_, slot) => middle + (slot - 2.5) * width)
     return slots.map((at) => columns.find((column) => Math.abs(column.at - at) < width / 2)?.id ?? 'main').join(' ')
   }), keys)
   const fixed = 'main where state doing context'
+  await expect.poll(orders).not.toContain('')
   const mixed = await orders()
   expect(new Set(mixed).size).toBeGreaterThan(keys.length / 2)
   expect(new Set(mixed.map((order) => order.split(' ')[0])).size).toBeGreaterThan(2)
