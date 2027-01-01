@@ -13,6 +13,8 @@ const NEWS: Record<UpdateStatus['state'], string> = {
   failed: "GitHub couldn't be reached, so there may be a newer version.",
 }
 
+const BREW_UPGRADE = 'brew upgrade --cask abuxton/operator/operator'
+
 /** What scripts/update-clone.mjs does itself when an update fails. */
 const goBack = (commit: string) => `git reset --keep ${commit} && npm install --no-save`
 
@@ -90,11 +92,20 @@ export function About({ status, checks, locked, onChecks, act }: Props) {
       <div className={styles.field}>
         <span role="status">{checking ? 'Asking GitHub...' : latest ? <b className={styles.newer}>{latest.version} is out.</b> : status && NEWS[status.state]}</span>
         <div className={styles.choices}>
-          {latest && <button onClick={() => open(latest.url)}>{status.clone ? "WHAT'S NEW" : `GET ${latest.version}`}</button>}
+          {latest && <button onClick={() => open(latest.url)}>{status.clone || status.brew ? "WHAT'S NEW" : `GET ${latest.version}`}</button>}
           <button disabled={checking} onClick={check}>CHECK NOW</button>
         </div>
       </div>
       {status?.clone && <CloneUpdate ran={status.ran} />}
+      {latest && status.brew && (
+        <div className={styles.hint}>
+          <p>Homebrew installed Operator, so it also brings the new version. Run this in a terminal. Homebrew closes Operator first, and may get a version a little later than GitHub.</p>
+          <div className={styles.field}>
+            <code className={styles.path}>{BREW_UPGRADE}</code>
+            <div className={styles.choices}><CopyButton text={BREW_UPGRADE} /></div>
+          </div>
+        </div>
+      )}
 
       <div className={styles.field}>
         <span>Operator is free software, under the MIT licence. It contains code and fonts from other projects.</span>
