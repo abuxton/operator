@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { coverReviews } from '../../../core/packages'
 import { countSkills, filterSkills, GLOBAL, isCalled, NO_SKILL_FILTER, type Skill, type SkillAgent, type SkillFilter, type SkillPlace } from '../../../core/skills'
 import { ScreenHeader, Solid } from '../../ascii/Ascii'
 import type { StreamTarget } from '../../rain/engine'
@@ -56,7 +57,7 @@ export default function SkillsScreen() {
   const [problem, setProblem] = useState('')
   const act = (action: Promise<unknown>) => void action.then(reload).then(() => setProblem(''), (reason) => setProblem(reasonOf(reason)))
 
-  const all = list?.skills ?? NONE
+  const all = useMemo(() => coverReviews(list?.skills ?? NONE, packages), [list, packages])
   const matching = useMemo(() => filterSkills(all, filter), [all, filter])
   const places = list?.places ?? []
   const place = places.find(({ id }) => id === placeId) ?? places[0]

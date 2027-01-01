@@ -67,11 +67,12 @@ test('finds a skill, reviews its collection and installs it, with the keyboard a
   // What the tool could misread is left out, and markup is only text.
   const rows = find(page).getByRole('list', { name: 'Skills found' }).getByRole('listitem')
   await expect(rows).toHaveCount(3)
-  await expect(rows.nth(0)).toContainText('12K installs')
-  await expect(rows.nth(1)).toContainText('1 install')
+  // One that is named after a word comes first.
+  await expect(rows.nth(0)).toContainText('1 install')
+  await expect(rows.nth(1)).toContainText('12K installs')
   await expect(rows.nth(2)).toContainText('<img src=x onerror=alert(1)>')
   await expect(find(page).locator('img')).toHaveCount(0)
-  await expect(rows.nth(0).getByRole('link', { name: 'GITHUB' })).toHaveAttribute('href', 'https://github.com/harbour/kit')
+  await expect(rows.nth(1).getByRole('link', { name: 'GITHUB' })).toHaveAttribute('href', 'https://github.com/harbour/kit')
 
   await press(/^beacon/)
   await expect(page.getByRole('region', { name: 'Review' })).toContainText('Does beacon.', { timeout: 15_000 })

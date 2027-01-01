@@ -26,6 +26,8 @@ export interface Skill extends Omit<SkillDef, 'refId' | 'files'> {
   places: string[]
   files: number
   review: ReviewState
+  /** The package that brought it and was reviewed as a whole, which counts for this too. */
+  reviewedWith?: string
   /** How many things are worth reading. Null when its files couldn't be read, which isn't the same as none. */
   facts: number | null
 }

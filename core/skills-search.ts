@@ -34,6 +34,16 @@ export function questionsFor(words: string): string[] {
   return [words, ...useful.filter((word) => !seen.has(word.toLowerCase()) && seen.add(word.toLowerCase()))].slice(0, MAX_QUESTIONS)
 }
 
+const partsOf = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+
+/** Whether a skill is named after a word. Asked for one word alone, the list has something for anything, even for nonsense, so its other results don't count. */
+export function isNamed({ id, name }: Pick<FoundSkill, 'id' | 'name'>, word: string): boolean {
+  const parts = partsOf(`${id} ${name}`)
+  const asked = partsOf(word).map((each) => each.replace(/(?<=.{4})(?:ing|es|ed)$|(?<=.{3})s$/, ''))
+  const begins = (start: string) => parts.some((part) => part.startsWith(start))
+  return asked.length > 0 && (asked.every(begins) || begins(asked.join('')))
+}
+
 /** One list from several answers. What more of them have, and higher up, comes first. */
 export function mergeFound(answers: FoundSkill[][]): FoundSkill[] {
   if (answers.length === 1) return answers[0]

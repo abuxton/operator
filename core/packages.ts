@@ -1,6 +1,6 @@
 import type { InstalledPackage, PackageOffer, PackagePart, PackageRun } from './contract'
 import type { ReviewedFile, SkillFact } from './skill-review'
-import type { ReviewState } from './skills'
+import type { ReviewState, Skill } from './skills'
 import type { FoundProgram } from './tools'
 
 /** An agent that people install packages for, and its own word for them. */
@@ -51,3 +51,10 @@ export type PackagePlan =
   | { do: 'remove'; key: string; deleteData: boolean }
 
 export type PackageProgram = FoundProgram & { program: string; least?: string }
+
+/** A package is reviewed with every file in it, so that counts for the skills that it brought. A skill only says the package's name: if several have that name, all of them have to be reviewed. */
+export const coverReviews = (skills: Skill[], packages: Package[]): Skill[] => skills.map((skill) => {
+  if (skill.review === 'reviewed' || !skill.pluginName) return skill
+  const from = packages.filter(({ agent, name, places }) => agent === skill.agent && name === skill.pluginName && places.some((id) => skill.places.includes(id)))
+  return from.length && from.every(({ review }) => review === 'reviewed') ? { ...skill, review: 'reviewed', reviewedWith: skill.pluginName } : skill
+})

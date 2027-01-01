@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeFound, questionsFor, readFound, searchWords, type FoundSkill } from './skills-search'
+import { isNamed, mergeFound, questionsFor, readFound, searchWords, type FoundSkill } from './skills-search'
 
 describe('searchWords', () => {
   it.each([
@@ -30,6 +30,16 @@ describe('questionsFor', () => {
     ['guns, lots of c++ and node.js', ['guns, lots of c++ and node.js', 'guns', 'lots', 'c++', 'node.js']],
   ])('%s', (words, asked) => expect(questionsFor(words)).toEqual(asked))
   it('asks at most five', () => expect(questionsFor('alpha beta gamma delta epsilon zeta')).toHaveLength(5))
+})
+
+describe('isNamed', () => {
+  const named = (name: string, word: string) => isNamed({ id: name, name }, word)
+  it('takes a name with the word in it, in another form too', () => {
+    for (const [name, word] of [['shields-badges', 'badge'], ['badge-maker', 'badges'], ['test-writer', 'testing'], ['reactflow', 'React'], ['node-js-tips', 'node.js'], ['nodejs-tips', 'node.js'], ['ui-kit', 'ui'], ['api-style', 'APIs']]) expect(named(name, word), `${name}, ${word}`).toBe(true)
+  })
+  it('leaves out one that only looks a little like it', () => {
+    for (const [name, word] of [['clover', 'plover'], ['build-tools', 'ui'], ['existing-tests', 'nonexistent'], ['anything', '!!!']]) expect(named(name, word), `${name}, ${word}`).toBe(false)
+  })
 })
 
 describe('mergeFound', () => {

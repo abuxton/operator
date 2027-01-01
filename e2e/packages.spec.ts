@@ -62,6 +62,13 @@ test('reads a plugin before it is installed in a project, updates it and removes
   await page.getByRole('button', { name: 'SEE YOUR SKILLS' }).click()
   await expect(row(page)).toContainText('1.0.0')
   await expect(row(page)).toContainText('REVIEWED')
+  // Its skill was read with it.
+  const anchor = agent(page).getByRole('button', { name: /^anchor/ })
+  await expect(anchor).toContainText('REVIEWED')
+  await expect(anchor).not.toContainText('NOT REVIEWED')
+  await anchor.click()
+  await expect(page.getByText('You reviewed all of harbour-kit, which brought it.')).toBeVisible()
+  await page.keyboard.press('Escape')
 
   await row(page).click()
   await clean('an installed plugin')
@@ -84,6 +91,7 @@ test('reads a plugin before it is installed in a project, updates it and removes
   const ask = page.getByRole('dialog')
   await expect(ask.getByRole('checkbox', { name: /Also delete what the plugin saved/ })).not.toBeChecked()
   await expect(ask.locator('code')).toBeVisible()
+  await expect(ask).toContainText('Its source stays in that project’s settings')
   await clean('the question before it is removed')
   await ask.getByRole('button', { name: 'REMOVE' }).click()
   await expect(row(page)).toHaveCount(0)

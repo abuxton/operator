@@ -216,7 +216,7 @@ export function InstallPackage({ start, look, places, onChanged, onClose }: {
           {!staged.reviewed && <p className={styles.warning}>You haven’t marked it as reviewed.</p>}
           <Change plan={plan} name={staged.name} action={`INSTALL ${place?.dir ? `IN ${place.name}` : 'EVERYWHERE'}`} busyWords="INSTALLING…" onDone={settle}>
             <p>{agentName} adds the {word} and its source <b>{opened.source}</b> to {placeId === GLOBAL ? 'your own settings' : `the settings of ${place?.name}. Whoever else works there and uses ${agentName} is asked for them too, once you share that file. Operator never commits anything`}.</p>
-            <p>Operator compares what arrives with what you saw here. If it differs, it is taken out again. To undo it later, open the {word} in SKILLS and press REMOVE.</p>
+            <p>Operator compares what arrives with what you saw here. If it differs, it is taken out again. To undo it later, open the {word} in SKILLS and press REMOVE. That leaves the source in those settings.</p>
           </Change>
         </div>
       )}

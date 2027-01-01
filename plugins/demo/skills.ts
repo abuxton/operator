@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { skillsFrom } from '../../core/skill-folders'
+import { packageSkills } from './packages'
 
 const text = (...lines: string[]) => `${lines.join('\n')}\n`
 
@@ -34,12 +35,13 @@ export function demoSkills(dataDir: string) {
   const dir = path.join(dataDir, 'skills')
   // Once, even if they are asked for twice at the same moment: the second would find half of them.
   let written: Promise<void> | undefined
-  return skillsFrom(async () => {
+  return skillsFrom(async (projectDirs) => {
     await (written ??= write(dir))
     return [
       { dir: path.join(dir, 'own'), scope: 'user' },
       { dir: path.join(dir, 'project'), scope: 'project', projectDir: '/home/demo/harbour-web' },
       { dir: path.join(dir, 'plugin'), scope: 'plugin', pluginName: 'data-kit' },
+      ...await packageSkills(dataDir, projectDirs),
     ]
   })
 }
