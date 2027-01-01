@@ -1,16 +1,16 @@
 import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Session } from '../../../core/merge'
 import { filterSessions, NO_FILTER, pinnedFirst, tagsOf, type SessionFilter } from '../../../core/session-filter'
-import { ScreenHeader, Solid } from '../../ascii/Ascii'
+import { ScreenHeader } from '../../ascii/Ascii'
 import type { StreamTarget } from '../../rain/engine'
 import { sectionTargets, useStreamTargets } from '../../rain/targets'
-import { LinkContext, NavigationContext } from '../../shell/navigation-context'
+import { LinkContext } from '../../shell/navigation-context'
 import { useSettings } from '../../shell/settings-context'
 import { useNow } from '../../shell/useNow'
-import { agentLooks, haveAnswered, usePlugins, type Plugins } from '../../shell/usePlugins'
+import { agentLooks, haveAnswered, startAgentOf, usePlugins } from '../../shell/usePlugins'
 import { useSessions } from '../../shell/useSessions'
 import screen from '../Screen.module.css'
-import { PluginReasons } from '../PluginReasons'
+import { NoSessions } from '../NoSessions'
 import { SessionDetail } from './detail/SessionDetail'
 import { Filters } from './Filters'
 import { SessionRow } from './SessionRow'
@@ -27,7 +27,10 @@ export default function SessionsScreen() {
   const plugins = usePlugins()?.plugins
   const { settings } = useSettings()
   const now = useNow()
-  const [filter, setFilter] = useState<SessionFilter>(NO_FILTER)
+  // Until the person changes it, the one from Settings.
+  const [changed, setFilter] = useState<SessionFilter | null>(null)
+  const startAgent = startAgentOf(settings, plugins)
+  const filter = useMemo(() => changed ?? { ...NO_FILTER, agent: startAgent }, [changed, startAgent])
   const [page, setPage] = useState(0)
   const list = useRef<HTMLDivElement>(null)
   const [chosen, setChosen] = useState<Session | null>(null)
@@ -129,16 +132,3 @@ export default function SessionsScreen() {
 }
 
 const rowId = (key: string) => `row-${key}`
-
-function NoSessions({ plugins }: { plugins: Plugins }) {
-  const goTo = useContext(NavigationContext)
-  return (
-    <section id="none" className={styles.empty}>
-      <Solid name="jack" />
-      <h2>No sessions yet</h2>
-      <p>Here is why:</p>
-      <PluginReasons plugins={plugins} />
-      <button className={styles.button} onClick={() => goTo('plugins')}>OPEN PLUGINS</button>
-    </section>
-  )
-}

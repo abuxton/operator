@@ -5,12 +5,13 @@ import { goToSection, sectionTargets, useStreamTargets } from '../../rain/target
 import { ReplayContext, SectionContext } from '../../shell/navigation-context'
 import { reasonOf } from '../../shell/reason'
 import { useSettings } from '../../shell/settings-context'
-import { usePlugins } from '../../shell/usePlugins'
+import { choicesOf, usePlugins } from '../../shell/usePlugins'
 import { useUpdates } from '../../shell/useUpdates'
 import screen from '../Screen.module.css'
 import { About } from './About'
 import { Appearance } from './Appearance'
 import { ConfigFile } from './ConfigFile'
+import { KeptNumbers } from './KeptNumbers'
 import styles from './Settings.module.css'
 import { useConfigFile } from './useConfigFile'
 
@@ -20,7 +21,7 @@ const SETTLE_AFTER: [number, string][] = [[6, '6 seconds'], [30, '30 seconds'], 
 
 const TARGETS = sectionTargets({
   colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display',
-  'config-file': 'Config file', about: 'About',
+  'kept-numbers': 'Daily numbers', 'config-file': 'Config file', about: 'About',
 })
 
 // Steps are added in whole percents, so repeated clicks don't drift (0.8 + 0.05 + … ≠ 1).
@@ -31,6 +32,8 @@ export default function Settings() {
   const { settings, update } = useSettings()
   const plugins = usePlugins()
   const agents = (plugins?.plugins ?? []).flatMap(({ kind, id, name, sigil = '' }) => (kind === 'agent' ? [{ id, name, sigil }] : []))
+  const here = choicesOf(plugins?.plugins ?? []).agents
+  const startsWithNobody = settings.startAgent !== 'all' && plugins && !here.some(({ id }) => id === settings.startAgent)
   const replay = useContext(ReplayContext)
   useStreamTargets(TARGETS)
   const [problem, setProblem] = useState('')
@@ -127,12 +130,26 @@ export default function Settings() {
             </div>
           </div>
 
+          {here.length > 1 && (
+            <div className={styles.field} role="group" aria-label="SESSIONS, TOKENS and ACTIVITY start with">
+              <span>SESSIONS, TOKENS and ACTIVITY start with</span>
+              <div className={styles.choices}>
+                {[{ id: 'all', name: 'Every agent' }, ...here].map(({ id, name }) => (
+                  <button key={id} aria-pressed={settings.startAgent === id} onClick={() => save({ startAgent: id })}>{name}</button>
+                ))}
+              </div>
+              {startsWithNobody && <p className={styles.hint}>Set to {settings.startAgent}, which isn't here now, so they start with every agent.</p>}
+            </div>
+          )}
+
           <label className={styles.field}>
             Show what sessions cost
             <input type="checkbox" checked={settings.showCost} onChange={(event) => save({ showCost: event.target.checked })} />
           </label>
         </section>
       </fieldset>
+
+      <KeptNumbers act={act} />
 
       <ConfigFile status={file} act={act} />
 

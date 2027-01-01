@@ -31,7 +31,7 @@ Skill usage totals (14). Budgets and alerts. Export. Converting tokens to money 
 - Tokens in a range come from `daily`. Input includes what was read from and written to the cache, so it is far larger than output: keep the two apart everywhere.
 - Cost and models belong to whole sessions. For a range, they cover the sessions active in it, and the screen says so: "whole sessions active in this range".
 - A session is active on each day in its `daily`. Without `daily`, on the days it was created and last updated.
-- `usageTotals(sessions): { costUSD: number | null; withCost: number; withoutCost: number; outputTokens: number; cacheReadShare: number | null }`
+- `usageTotals(sessions): { costUSD: number | null; withCost: number; withoutCost: number; withUsage: number; cacheReadShare: number | null }`
 - `byDay(sessions, from, to): { date: string; perAgent: Record<string, number> }[]` with empty days filled in.
 - Some agents give only a rough daily total (20.1). `byDay` counts it, and marks that agent's days `estimated`.
 - `byProject(sessions)` and `byModel(sessions)`, largest first.
@@ -59,6 +59,8 @@ Skill usage totals (14). Budgets and alerts. Export. Converting tokens to money 
 **Tests**
 - Playwright with `demo`: changing the range changes the total. With cost hidden, no `$` appears on the page.
 - The chart colours follow a palette change without a reload.
+
+Changed after a check with real sessions (2027-01-01): Claude Code's own totals are often more than its transcripts add up to. Subagents now count on their days, and the rest counts in a range that holds the whole session, with a note that it has no day.
 
 **Done when:** the whole-life totals of one real session match its detail panel.
 
@@ -104,13 +106,13 @@ adam chose this from gridwatch's settings (2026-12-31).
 
 **Files:** `electron/history-store.ts` and test, `core/history.ts` and test, `electron/session-store.ts`, `core/api.ts`, `src/screens/Settings/`
 
-This is a proposal: adam hasn't asked for it.
+adam agreed to this on 2027-01-01: daily totals and project folders, never titles or prompts.
 
 **Build**
-- For each session, keep its key, project folder, created and updated times, `daily`, `usage` and last seen time. No title, prompt, note or file name.
+- For each session, keep its key, platforms, project folder, created and updated times, `daily`, `usage` and last seen time. No title, prompt, note or file name.
 - It is kept in the app's data folder, in one file per year of the session's start, written with `atomicWriteJson`, at most once a minute and on closing.
 - A session that is still on disk always wins over what was remembered. A failed or empty scan never removes anything.
-- A new call, `sessions.history()`, gives the remembered sessions that are no longer on disk.
+- A new call, `history.get()`, gives the remembered sessions that are no longer on disk.
 - Settings says what is kept and where, with CLEAR. Deleting a session in Operator (8.5) keeps its numbers, and the confirmation says so.
 - The demo's sessions are never kept.
 

@@ -4,7 +4,7 @@ import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, Thre
 import { isProjectPrompt } from './lib/desktop/projects'
 import { detectFolder, fileFingerprint, forEachLine, isPidAlive, liveClaudeSessionIds, mapWithConcurrency, type Fingerprint } from './lib/files'
 import { resumeCommand, startedFrom } from './lib/resume'
-import { listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, type ForEachLine, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
+import { dailyOf, listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, readClaudeSubagents, usageOf, type ForEachLine, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
 
 const AT_ONCE = 8
 const IDLE_FOR = 10 * 60_000
@@ -28,7 +28,7 @@ interface Options {
 }
 type Status = SessionRecord['status']
 /** What a transcript says that doesn't depend on the time of day. Null when there is nothing in it to show. */
-type Facts = { record: Omit<SessionRecord, 'status' | 'threads'>; activity: ParsedClaudeSession['activity'] } | null
+type Facts = { record: Omit<SessionRecord, 'status' | 'threads' | 'usage' | 'daily'>; spent: Pick<ParsedClaudeSession, 'counts' | 'sidechain' | 'costState'> } & Pick<ParsedClaudeSession, 'activity'> | null
 
 /** Claude Code sessions, from the transcripts it keeps. Reads only. */
 export function createCli({ dir, configDir, log, unreadable: tellUnreadable, readLines = forEachLine, projectPrompts }: Options) {
@@ -36,8 +36,7 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
   const read = new Map<string, Fingerprint & { facts: Facts }>()
   const unreadable = new Set<string>()
   const agentTypes = new Map<string, string>()
-  /** For the session whose detail was asked for last. While it runs, its detail is asked for again and again. */
-  let opened: { file: string; subagents: SubagentCache } | undefined
+  const subagents: SubagentCache = new Map()
 
   /** The transcript as it is now, read again only if it changed. Undefined when it can't be read. */
   async function factsOf(id: string, file: string): Promise<Facts | undefined> {
@@ -77,6 +76,13 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
     })))
   }
 
+  /** What a session and its subagents used. */
+  async function spentBy(transcript: string, { counts, sidechain, costState }: NonNullable<Facts>['spent']): Promise<Pick<SessionRecord, 'usage' | 'daily'>> {
+    const theirs = await readClaudeSubagents(transcript, readLines, subagents)
+    const all = [counts, ...(theirs.length ? theirs.map((each) => each.counts) : [sidechain])]
+    return { usage: usageOf(costState, all), daily: dailyOf(all) }
+  }
+
   async function agentType(transcript: string): Promise<string> {
     const known = agentTypes.get(transcript)
     if (known) return known
@@ -106,17 +112,18 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
       const live = await liveClaudeSessionIds(path.join(dir, 'sessions'), isPidAlive)
       const here = new Set(transcripts.map(({ file }) => file))
       for (const file of read.keys()) if (!here.has(file)) read.delete(file)
+      for (const file of subagents.keys()) if (!here.has(`${path.dirname(path.dirname(file))}.jsonl`)) subagents.delete(file)
       for (const file of unreadable) if (!here.has(file)) unreadable.delete(file)
 
       const records = await mapWithConcurrency(transcripts, AT_ONCE, async ({ id, file }): Promise<SessionRecord | null> => {
         const facts = await factsOf(id, file)
         if (!facts) return null
-        const { record, activity } = facts
+        const { record, activity, spent } = facts
         const status: Status = !live ? 'unknown' : live.has(id) ? 'running'
           : Date.now() - Date.parse(record.updatedAt) < IDLE_FOR ? 'idle' : 'ended'
         const running = status === 'running'
         const threads = [...activityThreads(activity, running), ...await subagentThreads(file, running)]
-        return { ...record, status, threads }
+        return { ...record, ...await spentBy(file, spent), status, threads }
       })
       tellUnreadable?.(unreadable.size)
       const latest = new Map<string, SessionRecord>()
@@ -130,13 +137,12 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
     async detail(id: string): Promise<SessionDetail | null> {
       const file = await find(id)
       if (!file) return null
-      if (opened?.file !== file) opened = { file, subagents: new Map() }
-      const [parsed, subagents] = await Promise.all([
-        parseClaudeTranscript(file, id, readLines), parseClaudeSubagents(file, readLines, opened.subagents),
+      const [parsed, found] = await Promise.all([
+        parseClaudeTranscript(file, id, readLines), parseClaudeSubagents(file, readLines, subagents),
       ])
       if (!parsed) throw new Error('This transcript could not be read.')
       const { userMessages, tokenHistory, compactions, filesModified } = parsed
-      return { userMessages, tokenHistory, compactions, filesModified, subagents }
+      return { userMessages, tokenHistory, compactions, filesModified, subagents: found }
     },
 
     async revealRoots(id: string) {
@@ -149,13 +155,14 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
 }
 
 function toFacts(parsed: ParsedClaudeSession, changed: number, configDir?: string): Facts {
-  const { id, userMessages, peakTokens, activity } = parsed
+  const { id, userMessages, peakTokens, activity, counts, sidechain, costState } = parsed
   // Some hold only settings, such as a start that was given up.
   if (!userMessages.length && !peakTokens) return null
   const written = parsed.updatedAt ? Date.parse(parsed.updatedAt) : 0
   const lastPrompt = parsed.lastPrompt ?? userMessages.at(-1)?.content
   return {
     activity,
+    spent: { counts, sidechain, costState },
     record: {
       nativeId: id,
       title: parsed.title,
@@ -173,8 +180,6 @@ function toFacts(parsed: ParsedClaudeSession, changed: number, configDir?: strin
       ...(peakTokens
         ? { context: { peak: peakTokens, initial: parsed.initialTokens, window: parsed.contextWindow, estimated: parsed.contextWindowEstimated } }
         : { contextMissing: 'not-recorded' as const }),
-      usage: parsed.cost,
-      daily: parsed.daily,
       badges: [...new Set(parsed.entrypoints.map(startedFrom).filter((place) => place !== undefined))],
       continueCommand: resumeCommand({ id, cwd: parsed.cwd, configDir }),
     },

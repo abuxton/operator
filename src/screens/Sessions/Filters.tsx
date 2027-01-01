@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { PluginList } from '../../../core/plugins'
 import type { SessionFilter } from '../../../core/session-filter'
+import { choicesOf } from '../../shell/usePlugins'
 import styles from './Sessions.module.css'
 
 const STATUSES = [['running', 'Running'], ['idle', 'Idle'], ['ended', 'Ended'], ['unknown', 'Unknown']]
@@ -15,9 +16,7 @@ export function Filters({ filter, plugins, tags, onChange }: {
   tags: string[]
   onChange(filter: SessionFilter): void
 }) {
-  // Only what can have sessions: one that isn't on this computer is no choice.
-  const platforms = plugins.filter(({ kind, state }) => kind === 'platform' && state !== 'disabled' && state !== 'unavailable')
-  const agents = plugins.filter(({ kind, id }) => kind === 'agent' && platforms.some(({ agent }) => agent === id))
+  const { agents, platforms } = choicesOf(plugins)
   const named = (list: typeof plugins) => list.map(({ id, name }) => [id, name])
 
   const choice = (field: Exclude<keyof SessionFilter, 'text' | 'tags'>, label: string, options: string[][]) => (

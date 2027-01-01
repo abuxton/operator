@@ -49,6 +49,7 @@ Don't put passwords or keys in this file.
 | `fontSize` | `15` | a number from 12 to 20 | The size of text alone, in pixels. Headings and small print keep their proportion to it. |
 | `density` | `"default"` | "compact", "default" or "comfortable" | How much room each row takes. |
 | `showCost` | `true` | true or false | Whether to show what sessions cost. |
+| `startAgent` | `"all"` | text in quotes | The agent that SESSIONS, TOKENS and ACTIVITY show first, by its id, or "all". An id that is not on this computer counts as "all". |
 | `checkForUpdates` | `true` | true or false | Whether to ask GitHub once a day if there is a new version of Operator. |
 | `plugins.off` | `[]` | a list in [ ], each one text in quotes | Ids of the agents and platforms that are switched off. |
 | `plugins.settings` | `{}` | see each platform's settings under PLUGINS | Each platform's own settings, by platform id. |
