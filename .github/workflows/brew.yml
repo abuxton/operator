@@ -26,22 +26,30 @@ jobs:
           fetch-depth: 0
 
       - name: Tap this commit
+        id: tap
         run: |
           brew --version
           brew tap abuxton/operator "$GITHUB_WORKSPACE"
           brew trust --cask "$CASK"
 
       - name: Style and audit
+        env:
+          # Only reads. Without it, GitHub answers a few questions an hour for all who share this computer's address.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           brew style --cask "$CASK"
           brew audit --cask --online "$CASK"
 
+      # Also after a failed audit, so one run shows everything.
       - name: Install
+        id: install
+        if: ${{ !cancelled() && steps.tap.outcome == 'success' }}
         run: |
           brew install --cask "$CASK"
           test "$(defaults read /Applications/Operator.app/Contents/Info.plist CFBundleShortVersionString)" = "$(brew info --cask --json=v2 "$CASK" | jq -r '.casks[0].version')"
 
       - name: Start it
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         # Nobody can press Open Anyway here, and this computer is thrown away. The cask itself never does this.
         run: |
           xattr -dr com.apple.quarantine /Applications/Operator.app
@@ -51,6 +59,7 @@ jobs:
           pgrep -x Operator
 
       - name: Remove it, and keep what it saved
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           brew uninstall --cask "$CASK"
           ! pgrep -x Operator
