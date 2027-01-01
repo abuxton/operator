@@ -6,7 +6,9 @@ const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
 
 for (const width of [480, 700, 1200]) {
   test(`reaches every screen at ${width} px wide`, async ({ launch }) => {
-    const launched = await launch()
+    // Screens that say where they looked have to fit a long folder name.
+    const long = `/no-sessions/${'longname'.repeat(15)}`
+    const launched = await launch({ env: { CLAUDE_CONFIG_DIR: long, COPILOT_HOME: long } })
     const { page } = launched
     await resize(launched, width)
     for (const label of LABELS) {
