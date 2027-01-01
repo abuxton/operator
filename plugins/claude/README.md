@@ -28,7 +28,7 @@ For **Claude Code**:
 
 - **Claude Code**. Operator shows the sessions that Claude Code records. Without it there are none, unless the Claude desktop app or the VS Code extension has run it.
 
-  Install it with Homebrew, or in one of the other ways on its page. Then run claude in a project's folder and sign in. It needs a paid Claude plan or an API account. [More about it](https://code.claude.com/docs/en/setup)
+  Install it with Homebrew, or in one of the other ways on its page. If you already have it from Homebrew, this command updates it to the newest version. Then run claude in a project's folder and sign in. It needs a paid Claude plan or an API account. [More about it](https://code.claude.com/docs/en/setup)
 
   ```
   brew install --cask claude-code

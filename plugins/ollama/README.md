@@ -22,7 +22,7 @@ For **Everything from Ollama**:
 
 - **Ollama**. Operator shows its chats and its server. Without it there is nothing to show.
 
-  Install it with Homebrew, or download it. [More about it](https://ollama.com/download)
+  Install it with Homebrew, or download it. If you already have it from Homebrew, this command updates it to the newest version. [More about it](https://ollama.com/download)
 
   ```
   brew install ollama

@@ -17,7 +17,7 @@
           "kind": "install",
           "title": "Ollama",
           "why": "Operator shows its chats and its server. Without it there is nothing to show.",
-          "how": "Install it with Homebrew, or download it.",
+          "how": "Install it with Homebrew, or download it. If you already have it from Homebrew, this command updates it to the newest version.",
           "command": "brew install ollama",
           "link": "https://ollama.com/download",
           "undo": "Stop its server first, then remove it the way you installed it. This is for Homebrew. The models you downloaded stay in ~/.ollama.",
