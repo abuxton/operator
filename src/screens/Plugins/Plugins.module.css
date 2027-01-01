@@ -9,7 +9,8 @@
 .state[data-state='failed'], .reason[data-state='failed'], .problem { color: var(--op-error); }
 .facts { color: var(--op-text-dim); }
 .reason { overflow-wrap: anywhere; }
-.problem { margin: 12px 0; }
+/* Saving a setting far down a page can fail too. */
+.problem { position: sticky; top: 0; z-index: 1; margin: 12px 0; padding: 4px 0; background: var(--op-bg); }
 
 .switch, .action {
   min-width: 64px;
