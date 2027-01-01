@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readFound, searchWords } from './skills-search'
+import { mergeFound, questionsFor, readFound, searchWords, type FoundSkill } from './skills-search'
 
 describe('searchWords', () => {
   it.each([
@@ -17,6 +17,30 @@ describe('searchWords', () => {
     ['', ''],
   ])('%s: %s', (typed, words) => expect(searchWords(typed)).toBe(words))
   it('stays short', () => expect(searchWords('x'.repeat(500))).toHaveLength(200))
+})
+
+describe('questionsFor', () => {
+  it.each([
+    ['add shields and badges to a readme', ['add shields and badges to a readme', 'shields', 'badges', 'readme']],
+    ['review a migration', ['review a migration', 'review', 'migration']],
+    ['React', ['React']],
+    ['a linter', ['a linter', 'linter']],
+    ['make it do that', ['make it do that']],
+    ['tests, tests and Tests', ['tests, tests and Tests', 'tests']],
+    ['guns, lots of c++ and node.js', ['guns, lots of c++ and node.js', 'guns', 'lots', 'c++', 'node.js']],
+  ])('%s', (words, asked) => expect(questionsFor(words)).toEqual(asked))
+  it('asks at most five', () => expect(questionsFor('alpha beta gamma delta epsilon zeta')).toHaveLength(5))
+})
+
+describe('mergeFound', () => {
+  const found = (id: string, installs = 1): FoundSkill => ({ id, name: id, source: 'harbour/kit', installs, page: '' })
+  const ids = (...answers: FoundSkill[][]) => mergeFound(answers).map(({ id }) => id)
+  it('puts first what several of the words found, and near the top', () => {
+    expect(ids([found('docs'), found('readme')], [found('shields'), found('armour')], [found('medals'), found('pins'), found('shields')], [found('readme')])).toEqual(['readme', 'shields', 'docs', 'medals', 'armour', 'pins'])
+  })
+  it('keeps the order of a single answer', () => expect(ids([found('b', 1), found('a', 9)])).toEqual(['b', 'a']))
+  it('puts the one that is installed more often first when they are level', () => expect(ids([found('b', 1)], [found('a', 9)])).toEqual(['a', 'b']))
+  it('keeps the first 25', () => expect(ids(Array.from({ length: 20 }, (_, n) => found(`a${n}`)), Array.from({ length: 20 }, (_, n) => found(`b${n}`)))).toHaveLength(25))
 })
 
 describe('readFound', () => {

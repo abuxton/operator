@@ -36,7 +36,7 @@ export function SearchBar({ search, field, onSearch }: { search: Search; field: 
         <input ref={field} id="skill-need" value={search.typed} maxLength={300} autoComplete="off" spellCheck={false} aria-describedby="skill-need-help" onChange={(event) => search.type(event.target.value)} />
         <button aria-disabled={waiting}>SEARCH</button>
       </div>
-      <p id="skill-need-help">Sends these words to skills.sh, a public list of skills, when you press Return. Nothing about your projects or sessions.</p>
+      <p id="skill-need-help">Sends these words, together and one by one, to skills.sh, a public list of skills, when you press Return. Nothing about your projects or sessions.</p>
       <span role="status" className={screen.spoken}>{delivering && 'Kit delivered.'}</span>
       {delivering && <KitDrop onDone={() => setDelivering(false)} />}
     </form>

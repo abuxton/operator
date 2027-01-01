@@ -22,6 +22,31 @@ const FILLER = /^(?:(?:an?|some|the)\s+)?(?:skills?|something)(?=\s|$)(?:\s+(?:t
 export const searchWords = (typed: string): string =>
   typed.trim().replace(/^[.…,\s]+/, '').replace(FILLER, '').replace(/[.!?…\s]+$/, '').trim().slice(0, MAX_WORDS)
 
+// Words that are in any sentence, and verbs that fit any skill. Alone they would find the most popular skills, whatever they do.
+const COMMON = new Set(('a about add all also am an and any are as at be been build by can check could create do does each every find fix for from get gives go has have help helps how i if in into is it its just like make makes '
+  + 'me my need new no not of on one or our out over please set should show skill skills so some something than that the their them then there these they this those to up use uses using want way we what when where which will with without would write writes you your').split(' '))
+const MAX_QUESTIONS = 5
+
+/** What to ask for these words: all of them, and then each useful one alone, because the list finds less the more words it gets. */
+export function questionsFor(words: string): string[] {
+  const useful = words.split(/[\s,;:!?"“”()]+/).map((word) => word.replace(/\.+$/, '')).filter((word) => word.length > 1 && !COMMON.has(word.toLowerCase()))
+  const seen = new Set([words.toLowerCase()])
+  return [words, ...useful.filter((word) => !seen.has(word.toLowerCase()) && seen.add(word.toLowerCase()))].slice(0, MAX_QUESTIONS)
+}
+
+/** One list from several answers. What more of them have, and higher up, comes first. */
+export function mergeFound(answers: FoundSkill[][]): FoundSkill[] {
+  if (answers.length === 1) return answers[0]
+  const all = new Map<string, { skill: FoundSkill; score: number }>()
+  for (const found of answers) {
+    found.forEach((skill, place) => {
+      const key = `${skill.source}/${skill.id}`
+      all.set(key, { skill, score: (all.get(key)?.score ?? 0) + 1 / (10 + place) })
+    })
+  }
+  return [...all.values()].sort((a, b) => b.score - a.score || b.skill.installs - a.skill.installs).slice(0, MAX_FOUND).map(({ skill }) => skill)
+}
+
 const answer = z.object({ skills: z.array(z.unknown()) })
 const skill = z.object({ id: z.string().max(300), name: z.string().max(300), source: z.string().max(200), installs: z.number().nonnegative() })
 

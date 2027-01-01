@@ -68,6 +68,6 @@ test('with less motion it is a still picture, and without surprises a search', a
   await say(page)
   await expect(page.getByText(`No skills for “${PHRASE}”`)).toBeVisible()
   await expect(drop(page)).toHaveCount(0)
-  expect(asked).toEqual(['/?q=guns%2C+lots+of+guns'])
+  expect(asked).toContain('/?q=guns%2C+lots+of+guns')
   close()
 })
