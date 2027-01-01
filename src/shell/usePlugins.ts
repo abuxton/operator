@@ -20,12 +20,15 @@ export function choicesOf(plugins: Plugins): { agents: Plugins; platforms: Plugi
 export const startAgentOf = ({ startAgent }: Pick<Settings, 'startAgent'>, plugins: Plugins | undefined): string =>
   (plugins && choicesOf(plugins).agents.some(({ id }) => id === startAgent) ? startAgent : '')
 
-export interface AgentLook { name: string; sigil: string; icon?: string; glyphs?: string; color: string }
+export interface AgentLook { name: string; sigil: string; icon?: string; glyphs?: string; color: string; /** The same for words, which need more contrast than shapes. */ textColor: string }
 
 /** How each agent is shown, by id. */
 const agentLooks = (plugins: Plugins | undefined, settings: Settings, accessible: boolean): Map<string, AgentLook> =>
   new Map((plugins ?? []).filter(({ kind }) => kind === 'agent')
-    .map(({ id, name, sigil, icon, glyphs }) => [id, { name, sigil: sigil ?? '?', icon: settings.agentIcons ? icon : undefined, glyphs, color: colorOfAgent(settings, id, accessible) }]))
+    .map(({ id, name, sigil, icon, glyphs }) => [id, {
+      name, sigil: sigil ?? '?', icon: settings.agentIcons ? icon : undefined, glyphs,
+      color: colorOfAgent(settings, id, accessible), textColor: colorOfAgent(settings, id, true),
+    }]))
 
 /** What each agent looks like with the person's settings, by its id. */
 export function useAgentLooks(plugins: Plugins | undefined): Map<string, AgentLook> {

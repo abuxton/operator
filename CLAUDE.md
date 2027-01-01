@@ -84,7 +84,7 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 Accessible mode is the setting `accessible`, read with `useLook().accessible` or, in CSS, `:root[data-accessible='on']`. `shownIn` in `core/settings.ts` says which settings it overrules. It never changes them. Something that the usual look can't meet gets its answer there.
 
-- An agent's colour comes from `useAgentLooks`, or from `colorOfAgent` with `accessible`. Only then can it be read as text.
+- An agent's colour comes from `useAgentLooks`: `color` for shapes, and `textColor` for words, which can be read on every surface.
 - What shows when something is pointed at also shows when it has the focus, goes with Escape (`:root[data-tips='off']`), and is somewhere without pointing in accessible mode.
 - A target is at least 24 by 24 pixels, a chart has its figures in text, and colour is never the only sign.
 - `src/shell/Announcer.tsx` tells screen readers about another screen and about waiting sessions. What closes gives the focus back to what opened it.

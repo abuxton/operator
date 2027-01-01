@@ -20,7 +20,7 @@ export function Tags({ session: { stale, kind, badges }, agent }: { session: Ses
   return (
     <span className={styles.tags}>
       {stale && <span className={styles.badge} data-badge="STALE">STALE</span>}
-      {agent && <span className={styles.badge} style={{ color: agent.color }}>{agent.name.toUpperCase()}</span>}
+      {agent && <span className={styles.badge} style={{ color: agent.textColor }}>{agent.name.toUpperCase()}</span>}
       {tags.map((tag) => <span key={tag} className={styles.badge}>{tag}</span>)}
     </span>
   )
