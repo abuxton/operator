@@ -31,8 +31,9 @@ export async function openSkillStore(file: string): Promise<SkillStore> {
   return {
     stateOf({ folderId, hash }) {
       const { reviewed } = store.get()
-      if (!Object.hasOwn(reviewed, folderId)) return 'never'
-      return reviewed[folderId].hash === hash ? 'reviewed' : 'changed'
+      // The same files were reviewed, here or somewhere else, such as before they were installed.
+      if (hash && Object.values(reviewed).some((each) => each.hash === hash)) return 'reviewed'
+      return Object.hasOwn(reviewed, folderId) ? 'changed' : 'never'
     },
     async markReviewed({ folderId, hash }) {
       if (!hash) throw new Error('This skill is too large to review here')
