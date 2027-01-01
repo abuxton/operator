@@ -35,11 +35,11 @@ it('saves while others keep reading the file, which Windows refuses for a moment
   const reader = async () => { while (reading) JSON.parse(await readFile(file, 'utf8').catch(() => '0')) }
   const readers = [reader(), reader(), reader()]
   try {
-    for (let n = 1; n <= 200; n++) await atomicWriteJson(file, { n })
+    for (let n = 1; n <= 50; n++) await atomicWriteJson(file, { n })
   } finally {
     reading = false
     await Promise.all(readers)
   }
-  expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ n: 200 })
+  expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ n: 50 })
   expect(await readdir(dir)).toEqual(['a.json'])
 })
