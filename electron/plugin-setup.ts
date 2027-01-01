@@ -16,6 +16,7 @@ import { handle } from './ipc'
 import { openMetaStore } from './meta-store'
 import { checkValues, valuesOf } from './plugin-settings'
 import { discover } from './plugins/discover'
+import { pluginDocument } from './plugins/document'
 import { createHostManager } from './plugins/host-manager'
 import { pluginList } from './plugins/list'
 import { otherAgents } from './plugins/others'
@@ -142,6 +143,11 @@ export async function setUpPlugins(
     packageOf(pluginId)
     await config.setEnabled(pluginId, on)
     await applied
+  })
+  handle('plugins.document', z.tuple([id]), (packageId) => {
+    const found = packages.find(({ manifest }) => manifest.id === packageId)
+    if (!found) throw new Error(`There is no package ${packageId}`)
+    return pluginDocument(found.dir)
   })
   handle('plugins.retry', z.tuple([id]), (packageId) => host.retry(packageId))
   handle('plugins.saveSettings', z.tuple([id, z.record(id, z.union([z.string().max(1000), z.boolean()]))]), async (platformId, values) => {

@@ -28,7 +28,7 @@ The first run downloads Electron, about 100 MB. Changes to the interface show at
 
 The version is at the bottom of the sidebar, with the commit you are running. Once a day Operator asks GitHub whether there is a newer release, and says so there. UPDATE, under SETTINGS, About, gets the new commits on your branch and starts Operator again. It stops if you have changes that aren't committed. The check sends nothing about you or your sessions, and you can switch it off under SETTINGS, About.
 
-It reads the agents' own files, in `~/.claude` for Claude Code and `~/.copilot` for GitHub Copilot, and on a Mac what the Claude desktop app notes about its sessions in `~/Library/Application Support/Claude`. It never changes them. If your Claude Code or Copilot files are elsewhere, set the folder under PLUGINS, in that agent's Settings.
+It reads the agents' own files, in `~/.claude` for Claude Code and `~/.copilot` for GitHub Copilot, and on a Mac what the Claude desktop app notes about its sessions in `~/Library/Application Support/Claude`. It never changes them. If your Claude Code or Copilot files are elsewhere, set the folder on that agent's page under PLUGINS.
 
 To try it with invented sessions as well, start it with the demo plugin: `OPERATOR_DEMO=1 npm run dev`.
 
