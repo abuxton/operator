@@ -7,13 +7,6 @@
     "looksFor": ["~/Library/Application Support/Ollama", "~/AppData/Local/Ollama"]
   },
   {
-    "id": "ollama/server",
-    "name": "Ollama server",
-    "status": "planned",
-    "why": "Loaded models will show, and tokens with a version of Ollama that reports them. Ollama doesn't say which program used it.",
-    "looksFor": ["~/.ollama"]
-  },
-  {
     "id": "apple/apfel-server",
     "name": "apfel server (Apple's on-device model)",
     "status": "planned",
