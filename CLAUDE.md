@@ -70,6 +70,12 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 `core/workload.ts` turns sessions into groups of streams, `core/rain-layout.ts` says where they go, `src/rain/live.ts` moves them and `src/rain/RainWall.tsx` puts buttons over them. It opens in Downpour and stays there; a click, the MONITORS button or the settle setting (`src/rain/useRainLayout.ts`) goes to Monitors. Each window has its own layout. A wall is the same page opened with `?wall=<id>`; `electron/walls.ts` decides which screens have one and `core/rain-walls.ts` which sessions each gets. An event goes to every window, not only the main one.
 
+## TOKENS and ACTIVITY
+
+`core/stats.ts` does every sum, over sessions on disk and remembered ones together; the screens only draw (`src/screens/useCounted.ts` brings them both). Tokens per day come from `daily`, so they fit any range. Cost and models are for whole sessions, and the screen says so. Input and output are never added up, and a figure that not every session has says how many it covers.
+
+`electron/history-store.ts` keeps each session's numbers in `history/<year>.json` in the app's data folder, because agents delete old sessions. `core/history.ts` lists what is kept: never a title, a prompt or a note.
+
 ## Adding a plugin
 
 1. Add a folder under `plugins/` with `operator.plugin.json` and an `index.ts` whose default export is a `PluginModule`. The build finds it; there is no list. `"main"` is `index.js`, the built file.
