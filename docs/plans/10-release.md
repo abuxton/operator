@@ -4,7 +4,7 @@
 
 ## Outcome
 
-Pushing a version tag prepares a Mac app that opens and works, for adam to publish, and the app says when a newer version is out.
+Pushing a version tag prepares a Mac app that opens and works, for adam to publish. People install and upgrade it with Homebrew or from the release page, and the app says when a newer version is out.
 
 ## Approach
 
@@ -83,6 +83,54 @@ adam asked for a version tag in the left column, and for the app to update when 
 - On real git repositories, with a stand-in for npm: each reason to stop changes nothing, and a failed install puts the old commit back.
 
 **Done when:** tests pass.
+
+## Job 10.10: Install and upgrade with Homebrew
+
+**Needs:** 10.2, and 10.9 for the release itself. The cask is written after the first release is published. **Files:** `scripts/brew-cask.mjs` and test, `Casks/operator.rb`, `.github/workflows/ci.yml`, `electron/build-info.ts`, `core/api.ts`, `src/screens/Settings/About.tsx` and tests, `README.md`
+
+adam asked for this on 2027-01-01: this repository is its own Homebrew tap **[adam]**. The rest is **[call]**, from Homebrew's documentation. None of it has been tried on a Mac.
+
+**A cask, not a formula.** Both live in a tap, and both are installed with `brew install`.
+
+| | Cask | Formula |
+|---|---|---|
+| Meant for | [Finished Mac apps](https://docs.brew.sh/Acceptable-Formulae) | Command-line tools, mostly built on the person's computer |
+| What people get | `Operator.app` in Applications, found by Spotlight and the Dock | An app inside Homebrew's own folder, with a command to start it |
+| On each upgrade | Downloads the DMG we tested | Needs Node, and downloads and builds everything again, or unpacks a download in a way formulae aren't meant for |
+| macOS warning | Yes, as with any download of ours | Probably none, because nothing is marked as downloaded. That skips a check without saying so |
+
+**In this repository, not a separate one.**
+
+| | This repository **[adam]** | A separate `homebrew-operator` |
+|---|---|---|
+| To install | Two commands, and the first has the full address | One command |
+| To keep up | One place. The cask is reviewed beside the app | A second repository with its own rules and access |
+| What brew downloads | This whole repository, under 1 MB today | A few files |
+
+```
+brew tap abuxton/operator https://github.com/abuxton/operator
+brew install --cask abuxton/operator/operator
+```
+
+Moving later is possible, but everyone who installed it would have to tap again.
+
+**The macOS warning stays.** Homebrew's official list [stopped taking apps that fail Apple's check](https://github.com/Homebrew/brew/issues/20755) in September 2026, and its option to skip the check is going away. Our own tap may still offer the app. Some taps then remove macOS's download mark with a script during the install. Ours doesn't: that would switch off a check on the person's computer **[call]**. So the first start needs Open Anyway, and so may the first start after each upgrade, because macOS may see each ad-hoc build as a new app. The cask's `caveats` say this before anyone is surprised by it. Since [Homebrew 6](https://docs.brew.sh/Tap-Trust), people also have to trust a tap that isn't Homebrew's own. Installing by the full name trusts this one cask only.
+
+**Build**
+- `scripts/brew-cask.mjs <version>` writes `Casks/operator.rb`. It downloads the DMG from the published release, works out its SHA-256 and fills in the version. It refuses a draft, a pre-release, and a version that isn't newer. Nobody types a checksum.
+- The cask has the Apple silicon DMG, `depends_on arch: :arm64` and the lowest macOS the built app names. `uninstall quit:` closes Operator before an upgrade replaces it. There is no `auto_updates`, because Operator doesn't replace itself, and no script that runs on the person's computer.
+- `zap` lists Operator's data and config folders. Only `brew uninstall --zap` removes them: a plain uninstall keeps tags, notes and settings. The README says so.
+- The cask changes only after adam has pressed Publish, by a pull request from `release/<version>-brew` into `main`. `brew` reads the default branch, which is `main`, so `develop` never matters to it. The change reaches `develop` with the next merge back.
+- CI runs `brew style` and `brew audit --cask` on a Mac when the cask changes, then installs it, starts it and removes it. The runner is thrown away afterwards, so nothing there needs Open Anyway to be skipped on anyone's computer.
+- **In the app.** `electron/build-info.ts` tells three kinds of install apart: a clone, brew (`Caskroom/operator` exists in Homebrew's folder and the app isn't a clone), and a plain download. For brew, About shows `brew upgrade --cask abuxton/operator/operator` with COPY in place of GET, and that brew closes Operator first. Operator never runs it. It adds that brew may have a new version a little later than GitHub.
+- 10.7, if it is ever built, leaves brew installs alone.
+
+**Tests**
+- The script gives the same file for the same release. A draft, a pre-release, an older version, and a download that stops half-way each change nothing.
+- The cask holds no `postflight`, no `xattr`, and no address outside this repository's releases.
+- Each of the three kinds of install shows its own way to update, and only that.
+
+**Done when:** on adam's Mac, with their yes: tap, install, Open Anyway, an upgrade from one release to the next with tags and notes intact, and an uninstall that keeps them. Write down whether Open Anyway is asked for again.
 
 ## Task 10.4: Publish (person)
 
