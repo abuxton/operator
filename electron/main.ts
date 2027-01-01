@@ -22,6 +22,9 @@ import { createWindow } from './window'
 
 app.setAppUserModelId('com.abuxton.operator')
 
+/** Put in by the build: see vite.config.ts. */
+declare const PACKAGED_BUILD: string
+
 let win: BrowserWindow | null = null
 const none = z.tuple([])
 
@@ -98,7 +101,7 @@ async function start(): Promise<void> {
     onChange: () => send('updates.changed'),
   })
   // Not waited for here, so git can't hold up the window.
-  const build = app.isPackaged ? undefined : buildOf(app.getAppPath())
+  const build = app.isPackaged ? PACKAGED_BUILD || undefined : buildOf(app.getAppPath())
   const ran = app.isPackaged ? undefined : takeUpdateRun(userData)
   const updateStatus = async () => ({ version: app.getVersion(), build: await build, clone: !app.isPackaged, ran: await ran, ...updates.status() })
   handle('updates.status', none, updateStatus)

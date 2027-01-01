@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # A pull request is built from a merge that only GitHub has. The app shows this commit instead. Empty for anything else.
+  OPERATOR_COMMIT: ${{ github.event.pull_request.head.sha }}
+
 jobs:
   build:
     runs-on: ubuntu-latest

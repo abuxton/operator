@@ -48,5 +48,8 @@ test('CHECK AGAIN says it is still missing, then finds it', async ({ launch }, t
 test('labels a platform that has limits', async ({ launch }) => {
   const { page } = await launch({ env: { OPERATOR_DEMO: '1' } })
   await openPlugins(page)
-  await expect(page.getByRole('group', { name: 'Demo desktop' })).toContainText(/LIMITED.*READY.*It only names sessions/)
+  await expect(page.getByRole('group', { name: 'Demo desktop' })).toContainText(/LIMITED.*READY/)
+  await page.getByRole('button', { name: "LIMITED: what Demo desktop can't show" }).click()
+  await expect(page.getByRole('region', { name: 'LIMITS' })).toContainText('It only names sessions')
+  await expect(page.getByRole('region', { name: 'LIMITS' })).toBeFocused()
 })

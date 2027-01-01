@@ -14,7 +14,7 @@ The [prototype](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) shows the loo
 
 ## Out of scope
 
-Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or screensaver version. The prototype's Depth layout. Choosing which sessions go on which screen. The SKILLS screen: until 14, a skill stream opens its session.
+Shorthand in the characters (13). Sound (16). Notifications. A menu-bar or screensaver version. The prototype's Depth layout. Choosing which sessions go on which screen. The SKILLS screen: until 14, a skill opens its session.
 
 ## Job 5.1: Sessions to groups of streams
 
@@ -145,6 +145,38 @@ Changed on 2026-12-31, after adam tried the app: the rain is continuous, and set
 - Playwright: with a wall forced open on the only screen by a test flag, no session has streams in both windows, and clicking a stream on the wall opens that session in the main window.
 
 **Done when:** tests pass, and Task 5.6 has been done on real screens. CI has only one, so this can't be proved there.
+
+## Job 5.7: Fill the space around sessions
+
+Built on 2027-01-01 in PR 63, as adam asked after seeing wide gaps on a large screen. Spec section 5.2 says what it does.
+
+In a cloud container without a graphics card, Downpour with 20 sessions took about 70 ms a frame, before and after this job. On adam's Mac, `develop` takes about 2 ms in the rain lab, against a limit of 4 ms (measured on 2027-01-01), so it needs no fix.
+
+## Job 5.8: Four marks, icons and the white rabbit
+
+**Needs:** 5.7, 23.1. **Files:** `core/contract/`, `core/workload.ts`, `core/config.ts`, `src/rain/`, `src/screens/{Rain,Settings}/`, `plugins/*/`, and their tests
+
+adam chose this on 2027-01-01, with the rabbit only for a blocked session. Spec section 5.2 has the four columns and the rules.
+
+**Build**
+- First, check on a real Mac what Claude and Copilot note while they wait for a permission, wait for an answer, work, and have finished a turn. Print field names, states and counts only, never prompts, titles or folders.
+- The manifest gains an optional icon beside an agent's `sigil`. Session records gain optional fields for where it runs, whether it waits for the person, and what it is doing. All are optional, so the contract stays at version 1.
+- Each bundled plugin fills in what it knows. Ollama knows where it runs and that a chat is open, and no more.
+- `toGroups` gives every session four streams. Counts of tools, files, subagents and skills stay in the decode panel, and each still opens its part of the session.
+- The setting for letters or icons, with its control in Settings.
+- MARKS, a button above the rain, explains every mark.
+- Each mark has words for a screen reader, and none relies on colour alone.
+
+**Tests**
+- A session with any number of tools and subagents has four streams, and so has one that reports nothing.
+- A field that a plugin leaves out shows as not known, never as a guess.
+- The rabbit appears for a session that waits for a permission or an answer. It doesn't for one that has finished its turn, and it goes when the person has answered.
+- With reduced motion nothing hops, and the third mark still shows it.
+- Everything that could be opened from a stream before can still be opened, by keyboard too.
+
+- A session that waits for another reason, such as an open menu in Claude Code, shows as not known and gets no rabbit.
+
+**Done when:** tests pass, on a real Mac a Claude session that shows a permission prompt gets its rabbit, and the frame time there is still under 4 ms with 20 sessions.
 
 ## Task 5.6: Leave it running (person)
 
