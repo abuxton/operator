@@ -14,7 +14,7 @@ A Mac app that shows what your coding agents are doing, drawn as falling code. E
 - **TOKENS** and **ACTIVITY** show what was used and when, by day, project and model.
 - **SKILLS** lists the skills your agents load, for every project and in each one, and points out what is worth reading in them. Find new ones on skills.sh by saying what you need. Open a repository of skills, review all of it, and install the ones you want with `npx skills`, in one project or everywhere. Update and remove them there too. Claude's plugins as well: read everything that one can run before Claude Code installs it.
 - **In the Mac's menu bar**, an icon shows when a session waits for you, also while the window is closed.
-- **Accessible mode** keeps the rain still and makes everything easier to read. [Accessibility](docs/accessibility.md) says what was checked.
+- **Accessible mode** lets the rain fall once, then keeps it still, and makes everything easier to read. [Accessibility](docs/accessibility.md) says what was checked.
 
 The sessions in these pictures are invented.
 

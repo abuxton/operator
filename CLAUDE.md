@@ -82,7 +82,7 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 [docs/accessibility.md](docs/accessibility.md) says what was checked against WCAG 2.2 AA, and what wasn't. Keep it true: if a change alters an answer there, change the page too. Never write that Operator is compliant.
 
-Accessible mode is the setting `accessible`, read with `useLook().accessible` or, in CSS, `:root[data-accessible='on']`. `shownIn` in `core/settings.ts` says which settings it overrules. It never changes them. Something that the usual look can't meet gets its answer there.
+Accessible mode is the setting `accessible`, read with `useLook().accessible` or, in CSS, `:root[data-accessible='on']`. `shownIn` in `core/settings.ts` says which settings it overrules. It never changes them. The one thing that moves by itself is the fall of rain when RAIN opens: `src/rain/useOneFall.ts` ends it within the 5 seconds that WCAG allows. Something that the usual look can't meet gets its answer there.
 
 - An agent's colour comes from `useAgentLooks`: `color` for shapes, and `textColor` for words, which can be read on every surface.
 - What shows when something is pointed at also shows when it has the focus, goes with Escape (`:root[data-tips='off']`), and is somewhere without pointing in accessible mode.
