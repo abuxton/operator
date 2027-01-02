@@ -41,8 +41,7 @@ test('the kit arrives, asks nobody, and leaves everything as it was', async ({ l
   // And it ends by itself.
   await field(page).press('Enter')
   await expect(drop(page)).toBeVisible()
-  // Below 10 frames a second it takes longer: a frame never counts for more than 100 ms.
-  await expect(drop(page)).toHaveCount(0, { timeout: 45_000 })
+  await expect(drop(page)).toHaveCount(0, { timeout: 30_000 })
   await expectBack(page, 0)
   expect(asked).toEqual([])
   close()

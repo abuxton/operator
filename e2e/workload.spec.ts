@@ -69,7 +69,6 @@ test('it settles into Monitors by itself when that is the setting, but not while
   await page.waitForTimeout(6500)
   await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
   await page.mouse.move(20, 300, { steps: 3 })
-  // Below 10 frames a second it takes longer: a frame never counts for more than 100 ms.
   await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 30_000 })
 })
 

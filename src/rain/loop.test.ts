@@ -41,6 +41,17 @@ test('asks for no frames while resting, then carries on from where it was', () =
   expect(waiting.size).toBe(0)
 })
 
+test('a slow computer drops frames, and time goes on as fast', () => {
+  const frame = vi.fn()
+  const stop = onFrame(frame)
+  draw(700)
+  expect(frame).toHaveBeenLastCalledWith(700)
+  // As when the window was hidden.
+  draw(60_000)
+  expect(frame).toHaveBeenLastCalledWith(1000)
+  stop()
+})
+
 test('what starts to move while resting waits too', () => {
   restFrames(true)
   const stop = onFrame(vi.fn())
