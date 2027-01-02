@@ -13,12 +13,22 @@ test('the rabbit visits a session that is done, says why, and leads to it', asyn
   const { page } = await launch(demo)
   await expect(rabbit(page)).toHaveText(/DONE 1\d MIN AGO/)
   expect(await inside(page)).toBe(true)
+  // Once it has hopped there, its box holds all of its words, on the full page of rain and over the sessions.
+  const fits = () => rabbit(page).evaluate((button) => {
+    const words = document.createRange()
+    words.selectNodeContents(button)
+    const [box, text] = [button.getBoundingClientRect(), words.getBoundingClientRect()]
+    return text.width > 100 && text.left >= box.left && text.right <= box.right
+  })
+  await expect(page.locator('[data-full="falling"]')).toBeVisible()
+  await expect.poll(fits).toBe(true)
   // White is for a session that waits, so this one never is.
   expect(await rabbit(page).locator('b').evaluate((mark) => getComputedStyle(mark).color)).not.toBe('rgb(255, 255, 255)')
   const title = (await rabbit(page).getAttribute('aria-label'))!.replace(/^.*: follow the rabbit to /, '')
   // `r` still goes to the one that waits.
   await page.keyboard.press('r')
   await expect(page.locator(':focus')).toHaveAttribute('aria-label', /waiting for you/)
+  await expect.poll(fits).toBe(true)
   await rabbit(page).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('complementary', { name: title, exact: true })).toBeVisible()
