@@ -14,8 +14,11 @@
 
 import path from 'node:path'
 import fs from 'node:fs'
-import { fileFingerprint, mapWithConcurrency, type Fingerprint } from './files'
 import type { SessionDetail, SessionRecord, SessionUsage } from '../../../core/contract'
+import { GrowingFiles, type LineReader } from '../../../core/growing-files'
+import { isoTime, mapWithConcurrency, type ForEachLine } from '../../../core/session-files'
+import { localDay } from '../../../core/stats'
+import { fileFingerprint, type Fingerprint } from './files'
 
 type TokenDataPoint = SessionDetail['tokenHistory'][number]
 type CompactionEvent = SessionDetail['compactions'][number]
@@ -23,8 +26,6 @@ type SubagentUsage = NonNullable<SessionDetail['subagents']>[number]
 type ModelUsage = SessionUsage['byModel'][number]
 
 interface Uses { count: number; lastAt?: string }
-
-export type ForEachLine = (file: string, onLine: (line: string) => void) => Promise<boolean>
 
 type Doing = NonNullable<SessionRecord['doing']>
 
@@ -202,16 +203,6 @@ const INTERESTING = ['"type":"cost-state"', '"type":"user"', '"type":"assistant"
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined)
 
-const isoTime = (v: unknown): string | undefined => {
-  const time = typeof v === 'string' ? Date.parse(v) : NaN
-  return Number.isNaN(time) ? undefined : new Date(time).toISOString()
-}
-
-function localDay(iso: string): string {
-  const date = new Date(iso)
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
-}
-
 // The text of a skill reaches the model as a "user" line that starts like this, whoever asked for the skill.
 const SKILL_TEXT = 'Base directory for this skill:'
 const isSkillText = (content: unknown): boolean =>
@@ -297,8 +288,16 @@ export async function parseClaudeTranscript(
   file: string,
   id: string,
   forEachLine: ForEachLine,
-  opts: { includeSidechain?: boolean } = {},
+  opts: TranscriptOptions = {},
 ): Promise<ParsedClaudeSession | null> {
+  const reader = transcriptReader(id, opts)
+  return await forEachLine(file, reader.line) ? reader.result() : null
+}
+
+interface TranscriptOptions { includeSidechain?: boolean }
+
+/** Takes in a transcript line by line. */
+export function transcriptReader(id: string, opts: TranscriptOptions = {}): LineReader<ParsedClaudeSession> {
   // Subagent transcripts mark every line as sidechain; the main transcript's sidechain lines
   // belong to subagents and are excluded.
   const skipSidechain = !opts.includeSidechain
@@ -378,12 +377,12 @@ export async function parseClaudeTranscript(
     return tokens
   }
 
-  const complete = await forEachLine(file, (line) => {
-    if (!line || !INTERESTING.some((m) => line.includes(m))) return
+  const line = (text: string): void => {
+    if (!text || !INTERESTING.some((m) => text.includes(m))) return
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let e: any
     try {
-      e = JSON.parse(line)
+      e = JSON.parse(text)
     } catch {
       return
     }
@@ -448,11 +447,11 @@ export async function parseClaudeTranscript(
           return
         }
         if (Array.isArray(content)) for (const b of content) if (b?.type === 'tool_result') pending.delete(b.tool_use_id)
-        const text = userText(content)
-        if (!text) return
+        const prompt = userText(content)
+        if (!prompt) return
         pending.clear()
-        typedCommand = /^\/(\S+)/.exec(text)?.[1]
-        const um = { content: text, timestamp: ts }
+        typedCommand = /^\/(\S+)/.exec(prompt)?.[1]
+        const um = { content: prompt, timestamp: ts }
         s.userMessages.push(um)
         awaitingModel.push(um)
         return
@@ -498,36 +497,44 @@ export async function parseClaudeTranscript(
         return
       }
     }
-  })
-  if (!complete) return null
-
-  s.pending = [...pending.values()].at(-1)
-  s.title = customTitle || aiTitle || legacySummary
-  s.toolsUsed = Array.from(tools)
-  s.agentTypes = Array.from(agents)
-  s.models = Array.from(models)
-  s.costState = lastCostState
-  s.cost = usageOf(lastCostState, [s.counts])
-  s.filesModified = Array.from(files)
-  s.activity.tools.count = s.toolCalls
-  s.activity.files.count = files.size
-  s.activity.skills = [...skills].map(([name, uses]) => ({ name, ...uses }))
-  s.daily = dailyOf([s.counts])
-
-  rawHistory.sort((a, b) => a.timestamp.localeCompare(b.timestamp))
-  s.peakTokens = rawHistory.reduce((mx, p) => Math.max(mx, p.tokens), 0)
-  s.initialTokens = rawHistory[0]?.tokens
-  if (s.peakTokens > 0) {
-    const { window: w, estimated } = windowForModels([...models], s.peakTokens)
-    s.contextWindow = w
-    s.contextWindowEstimated = estimated
-    for (const p of rawHistory) p.utilisation = (p.tokens / w) * 100
-    for (const c of s.compactions) c.triggerUtilisation = (c.triggerUtilisation / w) * 100
-  } else {
-    for (const c of s.compactions) c.triggerUtilisation = 0
   }
-  s.tokenHistory = downsample(rawHistory)
-  return s
+
+  /** Copies what goes on changing, so that an earlier answer stays as it was. */
+  function result(): ParsedClaudeSession {
+    const history = rawHistory.map((point) => ({ ...point })).sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+    const peakTokens = history.reduce((mx, p) => Math.max(mx, p.tokens), 0)
+    const { window, estimated } = peakTokens ? windowForModels([...models], peakTokens) : { window: undefined, estimated: false }
+    const share = (tokens: number) => (window ? (tokens / window) * 100 : 0)
+    for (const point of history) point.utilisation = share(point.tokens)
+    return {
+      ...s,
+      entrypoints: [...s.entrypoints],
+      userMessages: [...s.userMessages],
+      counts: structuredClone(s.counts),
+      sidechain: structuredClone(s.sidechain),
+      pending: [...pending.values()].at(-1),
+      title: customTitle || aiTitle || legacySummary,
+      toolsUsed: [...tools],
+      agentTypes: [...agents],
+      models: [...models],
+      costState: lastCostState,
+      cost: usageOf(lastCostState, [s.counts]),
+      filesModified: [...files],
+      activity: {
+        tools: { ...s.activity.tools, count: s.toolCalls },
+        files: { ...s.activity.files, count: files.size },
+        skills: [...skills].map(([name, uses]) => ({ name, ...uses })),
+      },
+      daily: dailyOf([s.counts]),
+      peakTokens,
+      initialTokens: history[0]?.tokens,
+      contextWindow: window,
+      contextWindowEstimated: estimated,
+      compactions: s.compactions.map((each) => ({ ...each, triggerUtilisation: share(each.triggerUtilisation) })),
+      tokenHistory: downsample(history),
+    }
+  }
+  return { line, result }
 }
 
 /** What subagent transcripts held when they were last read, by file. */
@@ -537,14 +544,15 @@ export interface SubagentRead { usage: SubagentUsage; counts: TokenCounts }
 /**
  * Parse the subagent transcripts of a session: `<transcript without .jsonl>/subagents/agent-*.jsonl`,
  * each optionally described by a sibling `agent-*.meta.json`. Largest output first. With a cache, only
- * those that changed are read.
+ * those that changed are read, and with `growing`, only what is new in them.
  */
 export async function parseClaudeSubagents(
   transcriptFile: string,
   forEachLine: ForEachLine,
   cache?: SubagentCache,
+  growing?: GrowingFiles,
 ): Promise<SubagentUsage[]> {
-  return (await readClaudeSubagents(transcriptFile, forEachLine, cache)).map(({ usage }) => usage)
+  return (await readClaudeSubagents(transcriptFile, forEachLine, cache, growing)).map(({ usage }) => usage)
 }
 
 /** The same, with the tokens of each by day and by model. */
@@ -552,6 +560,7 @@ export async function readClaudeSubagents(
   transcriptFile: string,
   forEachLine: ForEachLine,
   cache: SubagentCache = new Map(),
+  growing?: GrowingFiles,
 ): Promise<SubagentRead[]> {
   const dir = path.join(transcriptFile.replace(/\.jsonl$/, ''), 'subagents')
   let names: string[]
@@ -566,16 +575,16 @@ export async function readClaudeSubagents(
     if (!now) return null
     const known = cache.get(file)
     if (known && known.size === now.size && known.mtimeMs === now.mtimeMs) return known
-    const read = await parseSubagent(dir, name, forEachLine)
+    const read = await parseSubagent(dir, name, forEachLine, growing)
     if (read) cache.set(file, { ...now, ...read })
     return read ?? known ?? null
   })
   return found.filter((read) => read !== null).sort((a, b) => b.usage.outputTokens - a.usage.outputTokens)
 }
 
-async function parseSubagent(dir: string, name: string, forEachLine: ForEachLine): Promise<SubagentRead | null> {
+async function parseSubagent(dir: string, name: string, forEachLine: ForEachLine, growing = new GrowingFiles(forEachLine)): Promise<SubagentRead | null> {
   const agentId = name.slice('agent-'.length, -'.jsonl'.length)
-  const parsed = await parseClaudeTranscript(path.join(dir, name), agentId, forEachLine, { includeSidechain: true })
+  const parsed = await growing.read(path.join(dir, name), () => transcriptReader(agentId, { includeSidechain: true }))
   if (!parsed) return null
   let meta: Record<string, unknown> = {}
   try {

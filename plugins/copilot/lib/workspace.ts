@@ -1,5 +1,6 @@
 import yaml from 'js-yaml'
 import type { SessionRecord } from '../../../core/contract'
+import { isoTime } from '../../../core/session-files'
 
 export interface Workspace {
   title?: string
@@ -10,11 +11,6 @@ export interface Workspace {
   updatedAt?: string
   /** The apps it was used from, by Copilot's own names for them: the one that started it, then the last. */
   clients: string[]
-}
-
-const isoTime = (value?: string) => {
-  const time = value ? Date.parse(value) : NaN
-  return Number.isNaN(time) ? undefined : new Date(time).toISOString()
 }
 
 /** What a session's workspace.yaml says about it. */
