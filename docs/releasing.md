@@ -19,7 +19,7 @@ There is no calendar. A release is cut when `develop` has something worth having
 `MAJOR.MINOR.PATCH`. The first is `0.1.1`.
 
 - **Minor**, `0.2.0`: anything new.
-- **Patch**, `0.2.1`: fixes only. 0.1.1 and 0.1.2 are exceptions: they have new features. 0.1.0 was never released, and adam keeps 0.2.0 for the version that feels finished.
+- **Patch**, `0.2.1`: fixes only. 0.1.1, 0.1.2 and 0.1.3 are exceptions: they have new features. 0.1.0 was never released, and adam keeps 0.2.0 for the version that feels finished.
 - **`1.0.0`**: when other people's plugins can rely on the plugin contract (ticket 11). The contract has its own version number, which doesn't follow the app's.
 - **Candidates**: `0.2.0-rc.1`, then `-rc.2`.
 
