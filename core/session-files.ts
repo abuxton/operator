@@ -1,20 +1,38 @@
 // Ported from gridwatch (MIT, © 2026 Faesel Saeed).
 import fs from 'node:fs'
 import os from 'node:os'
-import path from 'node:path'
-import readline from 'node:readline'
-import type { PlatformResult } from '../../../core/contract'
+import type { PlatformResult } from './contract'
 
-export type ForEachLine = (file: string, onLine: (line: string) => void) => Promise<boolean>
+// For plugins whose agent keeps its sessions in files.
 
 /**
- * Streams a file line by line, and says whether it got to the end. A session's events can be over
- * 80 MB, so never read them whole: only one line is in memory at a time.
+ * Gives each line from the byte `from` on, and says whether it got to the end of the file. `end` is the place in the file
+ * just after the line. The last line has none if nothing ends it, because it may still be being written.
  */
-export const forEachLine: ForEachLine = async (file, onLine) => {
-  const stream = fs.createReadStream(file, { encoding: 'utf-8', highWaterMark: 1 << 16 })
+export type ForEachLine = (file: string, onLine: (line: string, end?: number) => void, from?: number) => Promise<boolean>
+
+const NEW_LINE = 10
+
+/** Streams a file. A session's events can be over 250 MB, so never read them whole: only one line is in memory at a time. */
+export const forEachLine: ForEachLine = async (file, onLine, from = 0) => {
+  const stream = fs.createReadStream(file, { start: from, highWaterMark: 1 << 16 })
+  const textOf = (bytes: Buffer) => bytes.toString('utf8', 0, bytes.at(-1) === 13 ? bytes.length - 1 : bytes.length)
+  /** The line that the last piece of the file broke off in. */
+  let begun: Buffer[] = []
+  let at = from
   try {
-    for await (const line of readline.createInterface({ input: stream, crlfDelay: Infinity })) onLine(line)
+    for await (const piece of stream as AsyncIterable<Buffer>) {
+      let start = 0
+      for (let end = piece.indexOf(NEW_LINE); end >= 0; end = piece.indexOf(NEW_LINE, start)) {
+        const rest = piece.subarray(start, end)
+        onLine(textOf(begun.length ? Buffer.concat([...begun, rest]) : rest), at + end + 1)
+        begun = []
+        start = end + 1
+      }
+      if (start < piece.length) begun.push(piece.subarray(start))
+      at += piece.length
+    }
+    if (begun.length) onLine(textOf(Buffer.concat(begun)))
     return true
   } catch {
     return false
@@ -50,18 +68,13 @@ export function isPidAlive(pid: number): boolean {
   }
 }
 
-/** Whether some app has the session open now. While one does, Copilot keeps `inuse.<pid>.lock` in the session's folder. */
-export async function isOpen(sessionDir: string): Promise<boolean> {
-  const names = await fs.promises.readdir(sessionDir).catch(() => [])
-  // A crash leaves the file behind. Once the computer restarts, its number can belong to any process.
-  const started = Date.now() - os.uptime() * 1000 - 60_000
-  for (const name of names) {
-    const pid = /^inuse\.(\d+)\.lock$/.exec(name)?.[1]
-    if (!pid || !isPidAlive(Number(pid))) continue
-    const lock = await fs.promises.stat(path.join(sessionDir, name)).catch(() => null)
-    if (lock && lock.mtimeMs >= started) return true
-  }
-  return false
+/** A file from before this moment was left by a crash or a power cut: the computer has started since, and its process number can belong to any program. */
+export const computerStarted = (): number => Date.now() - os.uptime() * 1000 - 60_000
+
+/** A time as the contract wants it, or undefined when it isn't one. */
+export function isoTime(value: unknown): string | undefined {
+  const time = typeof value === 'string' ? Date.parse(value) : NaN
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString()
 }
 
 export interface Read<T> {

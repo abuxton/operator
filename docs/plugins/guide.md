@@ -150,7 +150,7 @@ Give back every session, each as a [SessionRecord](reference.md#sessionrecord). 
 
 - **Read only.** Never write to the agent's folder, lock a file in it or start the agent. What you have to remember goes in `ctx.dataDir`.
 - **Read only what changed.** A scan runs every 10 seconds, and there can be thousands of sessions. Keep what you made of each file, with its size and time, as the template does.
-- **Expect big files.** Go through them line by line, if the form allows it. After 60 seconds Operator stops the plugin and starts it again.
+- **Expect big files.** Go through them line by line, if the form allows it. `core/session-files.ts` has `forEachLine` for that, `FileCache` to read a file again only when it changed, and more that most agents with session files need. A running session's file is written to all the time, and can be hundreds of megabytes: `GrowingFiles` in `core/growing-files.ts` reads only what is new in it. After 60 seconds Operator stops the plugin and starts it again.
 - **Expect half a file.** The agent may be writing it at this moment. Skip a broken last line. If the whole file is one piece of JSON, keep what you made of it before until it can be read again.
 - **Expect newer versions.** Check what you read, with `zod` for example. Ignore fields and lines you don't know.
 - **Give the same answer twice.** If nothing changed, nothing in the record may either. Don't put the current time in one.
