@@ -201,6 +201,29 @@ adam asked for this on 2027-01-01: a random order makes the marks more subtle. I
 
 **Done when:** tests pass.
 
+## Job 5.10: Full-page rain
+
+**Needs:** 5.4, 5.8 and 17.3. **Files:** `src/rain/`, `src/screens/Rain/`, the help panel, `core/keys.ts`, and tests
+
+adam, 2027-01-02: "the rain page should keep raining until focused then change to the rain or monitor layout as it does now. and you should be able to use escape button to come back up that dig down so monitor to rain to full page rain."
+
+**Build**
+- RAIN opens as full-page rain: no titles and no bar below it. A click, Enter or an arrow key shows Downpour, and from there everything is as before. Pointing alone changes nothing **[call]**.
+- Escape goes up one level at a time: Monitors, Downpour, full page. On a wall, once more closes it.
+- A session that waits for the person still shows, as a large white rabbit. A visit of 17.3 can be pressed too.
+- FULL RAIN joins the controls in the help.
+- "For a while" settles into Monitors from the full page too.
+- With reduced motion and in accessible mode there is no full page, and everything stays as it is.
+- It costs no more per frame than Downpour. Measure both in the rain lab, because adam asked about performance.
+
+**Tests**
+- Down with a click, with Enter and with an arrow, and up with Escape, one level at a time, in the window and on a wall.
+- Pointing at the full page leaves it as it is.
+- A waiting session can be seen and opened from the full page.
+- In accessible mode, RAIN opens as before.
+
+**Done when:** tests pass.
+
 ## Task 5.6: Leave it running (person)
 
 Use it for a working day with your other screens connected. Unplug and reconnect one. Is it clear at a glance who is busy? Do the streams of one session read as one thing? Is the rain right falling forever, or do you want it to settle? Does splitting sessions across screens work when you're looking for one?
