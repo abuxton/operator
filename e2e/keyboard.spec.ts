@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, resize, test } from './app'
+import { expect, intoDownpour, resize, test } from './app'
 
 const demo = { env: { OPERATOR_DEMO: '1' } }
 const rain = (page: Page) => page.getByRole('toolbar', { name: 'Sessions', exact: true })
@@ -10,8 +10,9 @@ const focused = (page: Page) => page.evaluate(() => ({
 }))
 const sessions = (page: Page) => rain(page).locator('button[data-stream="main"]').evaluateAll((all) => all.map((button) => button.getAttribute('data-key')))
 async function raining(page: Page) {
-  await expect.poll(() => sessions(page).then(({ length }) => length)).toBeGreaterThan(5)
   await page.locator('[data-rain="settled"]').waitFor()
+  await intoDownpour(page)
+  await expect.poll(() => sessions(page).then(({ length }) => length)).toBeGreaterThan(5)
 }
 
 test('? and h open the help on every screen, and the same key or Escape closes it', async ({ launch }) => {
@@ -165,6 +166,7 @@ test('a wall has the help and the steering, but no other screens', async ({ laun
   await raining(page)
   await page.keyboard.press('h')
   const [wall] = await Promise.all([app.waitForEvent('window'), page.getByRole('button', { name: 'ALL SCREENS' }).click()])
+  await intoDownpour(wall)
   await expect.poll(() => sessions(wall).then(({ length }) => length)).toBeGreaterThan(2)
   await wall.keyboard.press('ArrowRight')
   expect((await focused(wall)).key).not.toBeNull()
@@ -215,6 +217,8 @@ test('the controls of the rain are in the help, and have arrow keys of their own
 
   await page.keyboard.press('ArrowDown')
   const at = (name: string) => controls.getByRole('button', { name })
+  await expect(at('FULL RAIN')).toBeFocused()
+  await page.keyboard.press('ArrowRight')
   await expect(at('DOWNPOUR')).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await expect(at('MONITORS')).toBeFocused()

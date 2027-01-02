@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './app'
+import { expect, intoDownpour, test } from './app'
 
 // CI has one screen, so this adds a pretend one beside it. A wall on it is a small window.
 const demo = { env: { OPERATOR_DEMO: '1', OPERATOR_EXTRA_SCREEN: '1' } }
@@ -8,11 +8,13 @@ const keys = (page: Page) => page.locator('[data-layout] button[data-stream="mai
 
 test('a wall takes a share of the sessions, opens them in the main window, and gives them back', async ({ launch }) => {
   const { app, page } = await launch(demo)
+  await intoDownpour(page)
   await expect.poll(() => keys(page).then(({ length }) => length)).toBeGreaterThan(10)
   const alone = await keys(page)
 
   await page.keyboard.press('h')
   const [wall] = await Promise.all([app.waitForEvent('window'), page.getByRole('button', { name: 'ALL SCREENS' }).click()])
+  await intoDownpour(wall)
   await expect.poll(() => keys(wall).then(({ length }) => length)).toBeGreaterThan(3)
   await expect(page.getByText(/\d+ ON THIS SCREEN/)).toBeVisible()
   await expect.poll(async () => [...await keys(page), ...await keys(wall)].sort()).toEqual([...alone].sort())
@@ -40,6 +42,8 @@ test('a wall takes a share of the sessions, opens them in the main window, and g
 
   await wall.keyboard.press('Escape')
   await expect(wall.locator('[data-layout]')).toHaveAttribute('data-layout', 'downpour')
+  await wall.keyboard.press('Escape')
+  await expect(wall.locator('[data-full="falling"]')).toBeVisible()
   await Promise.all([wall.waitForEvent('close'), wall.keyboard.press('Escape').catch(() => undefined)])
   await expect.poll(async () => (await keys(page)).sort()).toEqual([...alone].sort())
 })
@@ -54,5 +58,5 @@ test('walls are back at the next launch, in the rain', async ({ launch }) => {
   const { app } = await launch({ ...demo, boot: true })
   await expect.poll(() => app.windows().length).toBe(2)
   const wall = app.windows().find((window) => window.url().includes('wall='))!
-  await expect(wall.locator('[data-layout]')).toHaveAttribute('data-layout', 'downpour')
+  await expect(wall.locator('[data-full="falling"]')).toBeVisible()
 })

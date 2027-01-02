@@ -20,6 +20,9 @@ import { useRainCanvas } from './useRainCanvas'
 /** A stream that is being decoded. */
 export interface PickedStream { key: string; stream: string }
 
+/** Where the keyboard goes once the sessions are there. */
+export type Start = 'first' | 'waiting'
+
 const RESIZE_MS = 250
 const DECODE_MS = 450
 /** How much later the last session sets off than the first, when the whole layout changes. */
@@ -33,6 +36,7 @@ interface Props {
   layout: RainLayout
   /** Where the one fall of accessible mode is. */
   oneFall?: OneFall
+  start?: Start
   picked: PickedStream | null
   onPick(pick: PickedStream | null): void
   onOpen(link: SessionLink): void
@@ -45,7 +49,7 @@ interface Props {
 }
 
 /** The sessions as rain, with a real button over every stream. It fills the element around it. */
-export function RainWall({ groups, agents, layout: mode, oneFall = 'still', picked, onPick, onOpen, onExpand, onHidden, onCost }: Props) {
+export function RainWall({ groups, agents, layout: mode, oneFall = 'still', start, picked, onPick, onOpen, onExpand, onHidden, onCost }: Props) {
   const look = useLook()
   const { accessible, atlas, rainSpeed, rainDensity, mixed } = look
   const fallsOnce = oneFall === 'falling' || oneFall === 'landing'
@@ -123,7 +127,7 @@ export function RainWall({ groups, agents, layout: mode, oneFall = 'still', pick
     <div ref={stage} className={styles.wall} data-layout={mode} data-gliding={gliding}>
       {filled && <RainFill groups={groups} {...filled} moving={moving} area={area} agents={agents} hot={hot} onCost={(ms) => { fillCost.current = ms }} />}
       <canvas ref={canvas} aria-hidden="true" />
-      <Sessions mode={mode} layout={target} groups={groups} agents={agents} picked={picked} onPick={onPick} onPress={mode === 'downpour' ? onExpand : onOpen} />
+      <Sessions mode={mode} layout={target} groups={groups} agents={agents} start={start} picked={picked} onPick={onPick} onPress={mode === 'downpour' ? onExpand : onOpen} />
     </div>
   )
 }
@@ -136,7 +140,7 @@ const NOTE_MS = 3000
 const mainOf = (streams: WorkloadStream[]) => streams.find(({ kind }) => kind === 'main') ?? streams[0]
 
 /** The buttons over the rain. Left and right go from session to session, from anywhere in the window. Up and down go through one's streams as they stand on the screen, and in Monitors to the session above or below. */
-function Sessions({ mode, layout, groups, agents, picked, onPick, onPress }: SessionsProps) {
+function Sessions({ mode, layout, groups, agents, start, picked, onPick, onPress }: SessionsProps) {
   const root = useRef<HTMLDivElement>(null)
   const [tabStop, setTabStop] = useState<PickedStream | null>(null)
   /** The session that was decoded, and by what kind of pointer, when a press began. */
@@ -177,6 +181,19 @@ function Sessions({ mode, layout, groups, agents, picked, onPick, onPress }: Ses
     const spot = ({ place: { x, y, width, height } }: (typeof shown)[number]) => ({ box: { left: x, top: y, right: x + width, bottom: y + height }, pane: null })
     return shown[nextSpot(spot(shown[at]), shown.map(spot), by > 0 ? 'down' : 'up')]
   }
+  const toRabbit = () => {
+    const waiting = (isThere() ? [...shown.slice(at + 1), ...shown.slice(0, at + 1)] : shown).find(({ group }) => group.waiting)
+    setNote(waiting ? null : { text: groups.some((group) => group.waiting) ? 'The session that waits doesn’t fit here. It is in SESSIONS.' : 'No session here is waiting for you.' })
+    if (waiting) focusOn({ key: waiting.group.key, stream: mainOf(waiting.streams).id })
+  }
+  const starting = useRef(start)
+  useEffect(() => {
+    if (!starting.current || !shown.length) return
+    if (starting.current === 'waiting') toRabbit()
+    else if (stop) focusOn(stop)
+    starting.current = undefined
+  })
+
   useKeys({
     sessions: ({ by = 0 }, event) => {
       if (!from) return
@@ -206,11 +223,7 @@ function Sessions({ mode, layout, groups, agents, picked, onPick, onPress }: Ses
       const next = streamIds[(streamIds.indexOf(from.stream) + by + streamIds.length) % streamIds.length] ?? mainOf(streams).id
       focusOn({ key: group.key, stream: next })
     },
-    rabbit: () => {
-      const waiting = (isThere() ? [...shown.slice(at + 1), ...shown.slice(0, at + 1)] : shown).find(({ group }) => group.waiting)
-      setNote(waiting ? null : { text: groups.some((group) => group.waiting) ? 'The session that waits doesn’t fit here. It is in SESSIONS.' : 'No session here is waiting for you.' })
-      if (waiting) focusOn({ key: waiting.group.key, stream: mainOf(waiting.streams).id })
-    },
+    rabbit: toRabbit,
   })
 
   const click = (event: MouseEvent, group: StreamGroup, stream: WorkloadStream) => {

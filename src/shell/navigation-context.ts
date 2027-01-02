@@ -1,6 +1,6 @@
 import { createContext } from 'react'
 import type { SessionLink, SkillLink } from '../../core/api'
-import type { RainLayout } from '../../core/rain-layout'
+import type { RainView } from '../../core/rain-layout'
 import type { ScreenId } from './screens'
 
 /** A part of SETTINGS by its element id, or an agent's page in PLUGINS. */
@@ -19,5 +19,5 @@ export const HelpContext = createContext<{ open: boolean; controls: HTMLElement 
 export const RefreshContext = createContext<object | null>(null)
 /** Plays the start-up again, which ends on the home screen. */
 export const ReplayContext = createContext<() => void>(() => {})
-/** The home screen's layout as last chosen, until Operator closes. Null is the one it opens in. */
-export const RainLayoutContext = createContext<[RainLayout | null, (layout: RainLayout) => void]>([null, () => {}])
+/** The level of the home screen's rain as last chosen, until Operator closes. Null is the one it opens in. */
+export const RainLayoutContext = createContext<[RainView | null, (layout: RainView) => void]>([null, () => {}])
