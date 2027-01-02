@@ -16,6 +16,7 @@ import { useNow } from '../../shell/useNow'
 import { useAgentLooks, haveAnswered, usePlugins, type Plugins } from '../../shell/usePlugins'
 import { useSessions } from '../../shell/useSessions'
 import { isOn, useWalls } from '../../shell/useWalls'
+import { useLook } from '../../theme/look'
 import { PluginReasons } from '../PluginReasons'
 import { Controls } from './Controls'
 import { Decoded } from './Decoded'
@@ -70,6 +71,7 @@ export default function Rain() {
   }))) : WAITING), [groups, agents, open])
   useStreamTargets(targets, { ready, strip: false })
 
+  const { moving } = useLook()
   const [chosen, choose] = useContext(RainLayoutContext)
   const group = picked && groups.find(({ key }) => key === picked.key)
   const oneFall = useOneFall(ready && groups.length > 0, round)
@@ -81,7 +83,8 @@ export default function Rain() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setPicked(null)
-      if (layout === 'monitors') choose('downpour')
+      // Where nothing moves, Monitors is where RAIN opens, so there is no step back.
+      if (layout === 'monitors' && moving) choose('downpour')
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)

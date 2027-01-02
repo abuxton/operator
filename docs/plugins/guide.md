@@ -135,7 +135,7 @@ Operator asks this at the start and after every scan, so it has to be quick. Loo
 |---|---|
 | Its data is there | `{ available: true }` |
 | Nothing of it is there | `available: false`, problem `not-installed` |
-| It is installed, and has recorded nothing | `available: false`, problem `no-data` |
+| Its folder is there, with nothing recorded in it | `available: false`, problem `no-data` |
 | The person has to set something first | `available: false`, problem `needs-setup`, and a `reason` that says what |
 | Something else, such as no permission to read | `available: false` and a `reason`, without a problem |
 | It can't be reached now, but earlier sessions are still worth showing | `available: true` **and** a `reason` |

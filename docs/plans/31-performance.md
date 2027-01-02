@@ -65,7 +65,9 @@ Measured on 2027-01-02 on adam's Mac, before job 31.1, with 11 sessions. The fig
 | Locked with the screens off, window left open | 23.5% |
 | Locked with the screens off, then hidden | 22.9% |
 
-Still to measure: the same after job 31.1, the locked Mac after job 31.5, and memory after a day.
+On the packaged 0.1.3 candidate, the same day, the window was there 0.38 to 0.43 seconds after the start, in six repeated starts. A cold start wasn't measured. With all ten agents the graphics process used 7 to 8% of a core with 176 real sessions, and 13 to 14% with 200 on the screen.
+
+Still to measure: the locked Mac after job 31.5 with a window already open, and memory after a day.
 
 ## Job 31.5: Rest while the computer is locked
 
