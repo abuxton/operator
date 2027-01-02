@@ -110,26 +110,26 @@ export default function SessionsScreen() {
           <p className={screen.spoken} aria-live="polite">{changed && `${matching.length} of ${all.length} sessions match.`}</p>
           <div className={styles.layout} data-open={Boolean(open)}>
             {open && <SessionDetail key={`${open.key} ${anchor}`} session={open} gone={!listed} agent={agents.get(open.agent)} now={now} anchor={anchor} onClose={close} />}
-            <div ref={list} className={styles.list} tabIndex={-1} data-list data-pane data-start>
-              {matching.length === 0 ? (
-                <section id="none" className={styles.empty}>
-                  <h2>Nothing matches</h2>
-                  <button className={styles.button} onClick={() => change(NO_FILTER)}>CLEAR FILTERS</button>
-                </section>
-              ) : (
-                <ul aria-label="Sessions">
-                  {visible.map((session) => (
-                    <SessionRow key={session.key} id={rowId(session.key)} session={session} agent={agents.get(session.agent)} now={now}
-                      open={open?.key === session.key} onOpen={() => (open?.key === session.key ? close() : show(session))} />
-                  ))}
-                </ul>
-              )}
+            <div ref={list} className={styles.list} tabIndex={-1} data-list data-pane>
               {pages > 1 && (
                 <nav className={styles.pages} aria-label="Pages">
                   {pageButton('NEWER', current - 1)}
                   <span>{current * PER_PAGE + 1} to {current * PER_PAGE + visible.length} of {matching.length}</span>
                   {pageButton('OLDER', current + 1)}
                 </nav>
+              )}
+              {matching.length === 0 ? (
+                <section id="none" className={styles.empty}>
+                  <h2>Nothing matches</h2>
+                  <button className={styles.button} onClick={() => change(NO_FILTER)}>CLEAR FILTERS</button>
+                </section>
+              ) : (
+                <ul aria-label="Sessions" data-start>
+                  {visible.map((session) => (
+                    <SessionRow key={session.key} id={rowId(session.key)} session={session} agent={agents.get(session.agent)} now={now}
+                      open={open?.key === session.key} onOpen={() => (open?.key === session.key ? close() : show(session))} />
+                  ))}
+                </ul>
               )}
             </div>
           </div>

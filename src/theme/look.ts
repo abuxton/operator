@@ -10,6 +10,8 @@ export interface LookAccess {
   atlas: Atlas
   /** Whether anything may move: falling rain is on and the system doesn't ask for less motion. */
   moving: boolean
+  /** In accessible mode, where nothing else moves, RAIN falls once when it opens, with this much rain around the sessions. Null if it may not. */
+  oneFall: { rainFill: number } | null
   /** 1 is normal. */
   rainSpeed: number
   rainDensity: number

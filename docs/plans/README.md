@@ -43,6 +43,7 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 14 | [See and review skills](14-skills.md) | 06 | first after v1 |
 | 15 | [Install, update and remove skills](15-install-skills.md) | 14 | first after v1 |
 | 27 | [Codex CLI plugin](27-codex.md) | 04, 14, 20 | after 0.1.2 |
+| 28 | [Grok CLI plugin](28-grok.md) | 27 | after 0.1.2 |
 | 11 | [Plugins from outside the app](11-external-plugins.md) | 06 | next |
 | 12 | [Cloud sessions](12-cloud.md) | 06 | next |
 | 16 | [Load sounds](16-load-sounds.md) | 05 | next |
@@ -63,7 +64,7 @@ The first release is 0.1.1 (2027-01-01). It has everything planned for the first
 |---|---|
 | First | 10.10, which puts Operator in Homebrew once 0.1.1 is published |
 | When someone has time at a Mac | 25.5, VoiceOver. 26.3, the menus and the icon. 24.4, the keys |
-| Then, in this order (adam, 2027-01-01) | Skills: 14, then 15. The review and refactor for performance (issue #84). 17, the other easter eggs, and 16, load sounds. 8.5, archive and delete |
+| Then, in this order (adam, 2027-01-01) | Skills: 14, then 15. The review and refactor for performance ([31](31-performance.md), issue #84). 17, the other easter eggs, and 16, load sounds. 8.5, archive and delete |
 | Later, in any order | 10.5 to 10.8, 18.1, 19.1 and 19.2. 11, 12 and 13. The project map (issue #45) |
 
 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.

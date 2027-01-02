@@ -94,7 +94,8 @@ export function useArrows({ main, screen }: { main: RefObject<HTMLElement>; scre
         return Boolean(start)
       }
       const controlsIn = (part: Element) => [...part.querySelectorAll<HTMLElement>(CONTROLS)].filter(isReachable)
-      if (!inSidebar && (active === content || !content.contains(active))) return enter()
+      // The scroller has the focus after the arrows were let go of.
+      if (!inSidebar && (active === content || active.matches('[data-scroll]') || !content.contains(active))) return enter()
 
       // A part that scrolls by itself does so to its end.
       if (active.tabIndex >= 0 && scrolls(active) && roomIn(active, way) > 1) return false

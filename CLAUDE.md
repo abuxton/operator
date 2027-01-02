@@ -75,6 +75,7 @@ What the app remembers by itself goes in `State` in `core/settings.ts`, not here
 1. Add it to `SCREENS` in `src/shell/screens.ts`, and start it with `<ScreenHeader>`.
 2. Call `useStreamTargets(targets)` in it, with `sectionTargets({ elementId: 'Label' })` for a simple screen. The loading rain falls until this says the screen is ready, so without it the rain never ends. A screen that waits for data passes `{ ready: false }` until it has some.
 3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true.
+4. What someone needs to know about a list, and what they can do with it, goes above it and not under it, in the code too, so that the keyboard has the same order. Only what shows the rest of a list comes at its end, and MARK REVIEWED after what was read. `e2e/above-lists.spec.ts` checks some of it.
 
 To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in a browser. It has every rain mode and layout with its frame cost, and every ASCII piece.
 
@@ -82,7 +83,7 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 [docs/accessibility.md](docs/accessibility.md) says what was checked against WCAG 2.2 AA, and what wasn't. Keep it true: if a change alters an answer there, change the page too. Never write that Operator is compliant.
 
-Accessible mode is the setting `accessible`, read with `useLook().accessible` or, in CSS, `:root[data-accessible='on']`. `shownIn` in `core/settings.ts` says which settings it overrules. It never changes them. Something that the usual look can't meet gets its answer there.
+Accessible mode is the setting `accessible`, read with `useLook().accessible` or, in CSS, `:root[data-accessible='on']`. `shownIn` in `core/settings.ts` says which settings it overrules. It never changes them. The one thing that moves by itself is the fall of rain when RAIN opens: `src/rain/useOneFall.ts` ends it within the 5 seconds that WCAG allows. Something that the usual look can't meet gets its answer there.
 
 - An agent's colour comes from `useAgentLooks`: `color` for shapes, and `textColor` for words, which can be read on every surface.
 - What shows when something is pointed at also shows when it has the focus, goes with Escape (`:root[data-tips='off']`), and is somewhere without pointing in accessible mode.

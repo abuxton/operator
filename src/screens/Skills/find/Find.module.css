@@ -22,4 +22,5 @@
 .find li > a { padding: 8px 12px; }
 .find b, .find small { overflow-wrap: anywhere; }
 .find small { grid-column: 1 / -1; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); }
-.other { margin-top: 20px; }
+.other { margin-bottom: 20px; }
+.other p { margin: 0 0 10px; }

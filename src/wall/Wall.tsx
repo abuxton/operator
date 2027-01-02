@@ -5,6 +5,7 @@ import { toGroups } from '../../core/workload'
 import { HelpPanel } from '../help/HelpPanel'
 import { RainWall, type PickedStream } from '../rain/RainWall'
 import { useLetGo } from '../rain/useLetGo'
+import { useOneFall } from '../rain/useOneFall'
 import { useRainLayout } from '../rain/useRainLayout'
 import { SettingsContext, useSettings } from '../shell/settings-context'
 import { useKeys } from '../shell/useKeys'
@@ -46,7 +47,8 @@ function WallRain({ id, version }: { id: string; version: string }) {
   const groups = useMemo(() => (walls ? toGroups(sessions ?? [], now, { windowHours: settings.rainHours }).filter(({ key }) => isOn(walls, id, key)) : []),
     [sessions, now, settings.rainHours, walls, id])
   const [chosen, choose] = useState<RainLayout | null>(null)
-  const layout = useRainLayout(chosen, choose, !groups.length || groups.some(({ key }) => key === picked?.key))
+  const oneFall = useOneFall(groups.length > 0)
+  const layout = useRainLayout(chosen, choose, !groups.length || groups.some(({ key }) => key === picked?.key), oneFall)
 
   useEffect(() => {
     requestAnimationFrame(() => requestAnimationFrame(() => void window.operator.walls.ready(id)))
@@ -72,7 +74,7 @@ function WallRain({ id, version }: { id: string; version: string }) {
   return (
     <div className={styles.wall}>
       <main ref={main} aria-label="Sessions on this screen">
-        <RainWall groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onExpand={() => choose('monitors')}
+        <RainWall groups={groups} agents={agents} layout={layout} oneFall={oneFall} picked={picked} onPick={setPicked} onExpand={() => choose('monitors')}
           onOpen={(link) => void window.operator.walls.openSession(link)} />
       </main>
       {helping && <HelpPanel place="wall" label="THIS SCREEN" version={version} onClose={() => setHelping(false)} />}

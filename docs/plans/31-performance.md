@@ -1,0 +1,52 @@
+# 31: Faster and simpler
+
+**Needs:** 15. **Spec:** sections 3, 4 and 5.7. **Issue:** #84.
+
+## Outcome
+
+Operator can stay open all day, on several screens, without being noticed by the computer. Its code stays easy to change as more agents are added. How it looks and works doesn't change.
+
+## Approach
+
+Reviewed on 2027-01-02 against `develop` at `3561a51`. The ticket still held up. These figures come from a cloud container with four cores and no graphics card, with 600 invented Claude Code sessions (560 MB, the largest 60 MB, three of them running) and one window of 1440 by 900. On a Mac the graphics card draws the rain, so its share there is smaller and has to be measured there.
+
+| What | Cost | Worth changing? |
+|---|---|---|
+| The falling rain, 12 sessions | About 75% of a core for the window and 14% for its graphics process, all the time | Yes, job 31.1 |
+| The same screen, still | 2% and 1% | No |
+| A scan when nothing changed | 0.06 s every 10 s | No |
+| A scan when the 60 MB session grew | 0.35 s every 10 s, because the whole file is read again | Job 31.3, if real sessions are large |
+| Checking, merging and comparing 600 sessions in the main process | About 0.05 s every 10 s | No |
+| The first scan | 3 s, behind the start-up | No |
+
+Only about a tenth of the rain's time was Operator's own code. The rest was the copying of characters, about 2,100 for each frame.
+
+Almost nothing in the code is unused. What is repeated is in the plugins: each that reads session files has its own copy of the same helpers.
+
+## Out of scope
+
+Anything that changes how the rain looks, and the plugin contract.
+
+## Job 31.1: Copy only what there is of a character
+
+**Files:** `src/rain/ink.ts` and test, `src/rain/draw.ts`
+
+Each character is kept with room around it for its glow, and all of that room was copied each time. `src/rain/ink.ts` finds the part that isn't empty. Only that is copied, 35% of the area at the normal glow.
+
+**Done when:** every character looks the same as before, at several sizes and glows, and the window's share is lower. In the container it went from about 75% to about 60%. No channel of any pixel differed by more than 12 of 255, and only on the edges of some characters.
+
+## Job 31.2: One set of file helpers for the plugins
+
+`core/session-files.ts` takes what the Claude and Copilot plugins each have a copy of: reading line by line, doing a few at a time, remembering what a file said until it changes, whether a program still runs, and whether the agent's folder is there. The contract stays as it is.
+
+**Done when:** both plugins use it, their tests pass unchanged, and the guide points a new plugin to it.
+
+## Job 31.3: Read only what is new
+
+A session that is being written is read from where the last scan stopped. It is read whole again if it got shorter or its earlier part changed.
+
+Only if a Mac's own sessions are large enough for it to matter.
+
+## Task 31.4: Measure on a Mac
+
+Processor use of every Operator process with the rain falling, on one screen and on all, and with the window hidden. Memory after a day. The number and sizes of the session files.

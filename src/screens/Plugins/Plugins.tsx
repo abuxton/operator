@@ -111,12 +111,6 @@ export default function Plugins() {
           </section>
         )}
 
-        {agents.map((agent) => (
-          <Agent icons={settings.agentIcons} key={agent.id} agent={agent} color={colorOfAgent(settings, agent.id, accessible)} act={act} onOpen={open} platforms={platformsOf(agent.id)} />
-        ))}
-
-        {list && <SupportList others={others} plugins={plugins} act={act} />}
-
         {list && list.refused.length > 0 && (
           <section id="refused">
             <h2>Refused</h2>
@@ -126,6 +120,12 @@ export default function Plugins() {
             </ul>
           </section>
         )}
+
+        {agents.map((agent) => (
+          <Agent icons={settings.agentIcons} key={agent.id} agent={agent} color={colorOfAgent(settings, agent.id, accessible)} act={act} onOpen={open} platforms={platformsOf(agent.id)} />
+        ))}
+
+        {list && <SupportList others={others} plugins={plugins} act={act} />}
       </div>
     </div>
   )
