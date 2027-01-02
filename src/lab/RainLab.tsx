@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { RAIN_VIEWS, type RainView as View } from '../../core/rain-layout'
+import type { OperatorApi } from '../../core/api'
 import { colorOfAgent, DEFAULT_SETTINGS, type Settings } from '../../core/settings'
 import type { StreamGroup } from '../../core/workload'
 import { Ascii, ScreenHeader, Solid } from '../ascii/Ascii'
@@ -19,6 +20,9 @@ import screen from '../screens/Screen.module.css'
 import settingsStyles from '../screens/Settings/Settings.module.css'
 import { LookProvider } from '../theme/LookProvider'
 import { useAccessible, useLook } from '../theme/look'
+
+// A plain browser has no main process. Nothing visits the sample sessions.
+window.operator ??= { rabbit: { visit: async () => null }, on: () => () => {} } as unknown as OperatorApi
 
 const AGENTS: Agent[] = ['A', 'B', 'C'].map((sigil) => ({ id: sigil, name: `Sample agent ${sigil}`, sigil }))
 const MODES: (RainMode | View)[] = ['load', 'strip', ...RAIN_VIEWS]
