@@ -74,6 +74,18 @@ A certificate or a legal statement. Other languages. Windows and Linux assistive
 
 **Done when:** the tests fail if a name, a focus mark or a contrast is taken away.
 
+## Job 25.6: One fall of rain
+
+**Needs:** 25.3. **Files:** `src/rain/useOneFall.ts`, `core/rain-settle.ts` and test, `src/rain/`, `src/screens/Rain/Rain.tsx`, `src/wall/Wall.tsx`, `e2e/accessibility.spec.ts`
+
+adam tried the mode and asked on 2027-01-02 for one cycle of rain before it freezes, "or the whole affect is lost" **[adam]**. The rest is **[call]**.
+
+- Each time RAIN opens or is refreshed in accessible mode, and when a wall opens, Downpour falls for 3.2 seconds. Then the sessions glide to Monitors, and everything stands still.
+- WCAG 2.2.2 lets something move by itself for up to 5 seconds without a way to stop it. The fall, the glide and the frames that appear after it take 4.8 seconds, by the clock and not by frames.
+- With the system's Reduce motion on, or Falling rain switched off, nothing falls. The other screens stay still from the start.
+
+**Done when:** tests pass, among them one that keeps the sum under 5 seconds. Built on 2027-01-02, in #139.
+
 ## Task 25.5: Try it with VoiceOver (person)
 
 On a Mac, with VoiceOver on and without looking: find a session that waits, open it, read it, change a setting, and open the help. Does the rain get in the way? Is the rabbit announced once, and not again and again? Then switch on Increase contrast in the Mac's settings: does the mode come on, and go off again with it?

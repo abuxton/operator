@@ -93,3 +93,5 @@ adam asked for this on 2027-01-01: the bar above the rain shows only with the he
 ## Task 24.4: Try it (person)
 
 Use the rain for a while without the mouse. Are the arrows right in both layouts? Does VoiceOver still work with single keys on?
+
+adam on 2027-01-02: the arrows "feel right in the rain". They asked for arrows that go through every screen too, until Escape or a click. VoiceOver is tried in 25.5.
