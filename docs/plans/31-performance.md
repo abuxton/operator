@@ -81,6 +81,16 @@ A computer that sleeps needs nothing, because nothing runs then. Screens that go
 
 **Files:** `src/rain/draw.ts` and test
 
-Each agent's colour makes the picture that holds every character taller. With nine colours it is 34 MB, and the rain on GitHub's Mac fell from 57 frames a second to 5. OpenCode, the eighth agent there with the demo, brought the ninth colour. With eight colours, or with the same characters in smaller pictures, it stayed at 52 to 58, also with sixteen colours (measured on 2027-01-02). Whether another Mac has the same limit isn't known. Each picture now holds four colours.
+Each agent's colour makes the picture that holds every character taller. With nine colours it is 34 MB, and the rain on GitHub's Mac fell from 57 frames a second to 5. OpenCode, the eighth agent there with the demo, brought the ninth colour. With eight colours, or with the same characters in smaller pictures, it stayed at 52 to 58, also with sixteen colours (measured on 2027-01-02). Each picture now holds four colours.
+
+adam's Mac has the same limit. There the rain kept its 30 frames a second, and the cost showed only in the graphics process, so measure that one and not the frame rate. Shares of one core, with the demo's 24 sessions in a window of 1200 by 750:
+
+| Colours | In one picture | Four in each |
+|---|---|---|
+| 8 | 6 to 7% | |
+| 9 | 100 to 119% | 6.5 to 6.7% |
+| 10 | 100 to 119% | 7% |
+
+An agent that is gone keeps its place in the order, so that it has the same colour when it comes back. Its characters are drawn too, which costs about 4 MB of memory and no speed.
 
 **Done when:** no picture is larger than `MOST_PIXELS`, and with every plugin the rain is as fast on GitHub's Mac as before.
