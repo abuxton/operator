@@ -65,6 +65,41 @@ describe.each(Object.entries(LAYOUTS))('%s', (_, arrange) => {
   })
 })
 
+describe('sessions that wait for the person', () => {
+  /** One waits, and did something longest ago of all. */
+  const among = (count: number, status: StreamGroup['status']) =>
+    Array.from({ length: count }, (_, i) => ({ ...group(i, i ? 'running' : status, 5), waiting: i === 0 }))
+
+  it.each(['running', 'idle'] as const)('stay in sight when the others don’t all fit, while %s', (status) => {
+    for (const [name, arrange] of Object.entries(LAYOUTS)) {
+      const layout = arrange(among(400, status), area(1000, 600), 1)
+      expect(layout.hiddenSessions, name).toBeGreaterThan(0)
+      expect(at(layout, 's0')?.form, name).toBe('streams')
+    }
+  })
+
+  it('keep their streams in Monitors, where other quiet sessions turn into titles', () => {
+    for (const count of [8, 12, 20, 40]) {
+      const list = Array.from({ length: count }, (_, i) => ({ ...group(i, i % 3 ? 'idle' : 'running', 5), waiting: i === 1 }))
+      expect(at(layoutMonitors(list, area(1000, 600), 1), 's1')?.form, String(count)).toBe('streams')
+    }
+  })
+
+  it('turn into titles only when more of them wait than there is room for', () => {
+    const list = Array.from({ length: 70 }, (_, i) => ({ ...group(i, 'running', 5), waiting: true }))
+    const layout = layoutMonitors(list, area(1000, 600), 1)
+    expect(layout.hiddenSessions).toBe(0)
+    const keys = (form: string) => layout.groups.filter((each) => each.form === form).map(({ key }) => Number(key.slice(1)))
+    expect(new Set([...keys('streams'), ...keys('title')]).size).toBe(70)
+    expect(keys('streams').length).toBeGreaterThan(20)
+    expect(Math.min(...keys('streams'))).toBeGreaterThan(Math.max(...keys('title')))
+    // And still no session twice, and none outside, when not even titles have room for them all.
+    const many = layoutMonitors(Array.from({ length: 300 }, (_, i) => ({ ...group(i, 'running', 5), waiting: true })), area(1000, 600), 1)
+    expect(new Set(many.groups.map(({ key }) => key)).size + many.hiddenSessions).toBe(300)
+    expect(many.groups.every(({ y, height }) => y + height <= 600)).toBe(true)
+  })
+})
+
 describe('Downpour', () => {
   it('stacks into bands when it is narrow', () => {
     const bands = (width: number) => new Set(layoutDownpour(some(9), area(width, 700), 1).groups.map(({ y }) => y)).size
