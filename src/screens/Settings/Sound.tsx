@@ -1,6 +1,7 @@
 import { useContext } from 'react'
 import { GLIDE_MS } from '../../../core/rain-settle'
 import { VOLUME, type Settings, type SettingsPatch } from '../../../core/settings'
+import { ExternalLink } from '../../shell/ExternalLink'
 import { INSPIRED_BY } from '../../sound/credits'
 import { SoundContext } from '../../sound/useSound'
 import { useLook } from '../../theme/look'
@@ -39,14 +40,10 @@ export function Sound({ settings: { sound, volume }, locked, onChange }: {
           <button disabled={silent} onClick={() => play('settle', { sessions: 9, durationMs: GLIDE_MS })}>MONITORS</button>
         </div>
       </div>
-      <div className={styles.field}>
-        <span className={styles.explain}>Operator makes these sounds itself. Ideas for them came from sounds on Envato Elements, with thanks to their makers:</span>
-        <div className={styles.choices}>
-          {INSPIRED_BY.map(({ title, maker, url }) => (
-            <button key={url} onClick={() => void window.operator.app.openExternal(url).catch(console.error)}>{title}, by {maker}</button>
-          ))}
-        </div>
-      </div>
+      <p className={`${styles.hint} ${styles.thanks}`}>Operator makes these sounds itself. Ideas for them came from sounds on Envato Elements, with thanks to their makers. These links open in the browser:</p>
+      <ul className={styles.credits}>
+        {INSPIRED_BY.map(({ title, maker, url }) => <li key={url}><ExternalLink href={url}>{title}, by {maker}</ExternalLink></li>)}
+      </ul>
     </section>
   )
 }
