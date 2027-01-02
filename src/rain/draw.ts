@@ -9,15 +9,24 @@ const CELL = { width: 20, height: 24, pad: 8, scale: 2 }
 const TILE = { width: (CELL.width + 2 * CELL.pad) * CELL.scale, height: (CELL.height + 2 * CELL.pad) * CELL.scale }
 const PER_LINE = Math.floor(4000 / TILE.width)
 const LINES = Math.ceil(DRAWABLE.length / PER_LINE)
+/** A larger picture than this can't stay on every graphics card. It is then sent there again for each frame, which takes ten times as long. */
+export const LARGEST = 4096
+const trial = (key: string, usual: number) => Number(localStorage.getItem(key) ?? usual)
+const PER_SHEET = trial('perSheet', 17)
 const INDEX = new Map(DRAWABLE.map((glyph, index) => [glyph, index]))
 
 /** The colour name of a drop's head. */
 export const HEAD = 'head'
 
+/** The size of each picture that so many colours need. */
+export const sheetsFor = (colors: number): { width: number; height: number }[] =>
+  Array.from({ length: Math.ceil(colors / PER_SHEET) }, (_, sheet) => ({ width: PER_LINE * TILE.width, height: LINES * TILE.height * Math.min(PER_SHEET, colors - sheet * PER_SHEET) }))
+
 /** Every character, drawn once in every colour, glow included. Copying these is far cheaper than drawing text. */
 export interface Atlas {
-  canvas: HTMLCanvasElement
-  /** Which block of lines holds each colour. */
+  /** As many as the colours need: each agent brings one. */
+  sheets: HTMLCanvasElement[]
+  /** Which block of lines holds each colour, counted through all sheets. */
   blocks: Map<string, number>
   color: string
   head: string
@@ -42,10 +51,11 @@ export interface RainColors {
 
 export function createAtlas({ background, color, head, accents, glow, glyphs }: RainColors): Atlas {
   const colors = [...new Set([color, ...accents])]
-  const canvas = document.createElement('canvas')
-  canvas.width = PER_LINE * TILE.width
-  canvas.height = LINES * TILE.height * (colors.length + 1)
-  const ctx = canvas.getContext('2d')!
+  const want = trial('colors', 0)
+  for (let n = 0; want && colors.length + 1 < want; n++) colors.push(`rgb(${n} 200 ${n})`)
+  console.log('ATLAS colors', colors.length + 1)
+  const sheets = sheetsFor(colors.length + 1).map((size) => Object.assign(document.createElement('canvas'), size))
+  const contexts = sheets.map((sheet) => sheet.getContext('2d')!)
   const draw = (to: CanvasRenderingContext2D, fill: string, shadow: string, block: number) => {
     to.textAlign = 'center'
     to.textBaseline = 'middle'
@@ -67,16 +77,16 @@ export function createAtlas({ background, color, head, accents, glow, glyphs }: 
       to.restore()
     })
   }
-  ;[head, ...colors].forEach((fill, block) => draw(ctx, fill, block === 0 ? color : fill, block))
+  ;[head, ...colors].forEach((fill, block) => draw(contexts[Math.floor(block / PER_SHEET)], fill, block === 0 ? color : fill, block % PER_SHEET))
 
   // Measured on a canvas of its own, because reading from one can take it off the graphics card. Every colour has the same shapes.
   const probe = document.createElement('canvas')
-  Object.assign(probe, { width: canvas.width, height: LINES * TILE.height })
+  Object.assign(probe, { width: PER_LINE * TILE.width, height: LINES * TILE.height })
   const probeCtx = probe.getContext('2d', { willReadFrequently: true })!
   draw(probeCtx, color, color, 0)
   const ink = inkOf(probeCtx.getImageData(0, 0, probe.width, probe.height), TILE, DRAWABLE.length, PER_LINE)
 
-  return { canvas, blocks: new Map([[HEAD, 0], ...colors.map((each, i) => [each, i + 1] as const)]), color, head, glow, ink, background, glyphs }
+  return { sheets, blocks: new Map([[HEAD, 0], ...colors.map((each, i) => [each, i + 1] as const)]), color, head, glow, ink, background, glyphs }
 }
 
 export interface Grid { cellWidth: number; cellHeight: number }
@@ -104,8 +114,8 @@ export function painter(ctx: CanvasRenderingContext2D, atlas: Atlas): Painter {
     const at = index * 4
     const [left, top, width, height] = [atlas.ink[at], atlas.ink[at + 1], atlas.ink[at + 2], atlas.ink[at + 3]]
     ctx.drawImage(
-      atlas.canvas,
-      (index % PER_LINE) * TILE.width + left, (block * LINES + Math.floor(index / PER_LINE)) * TILE.height + top, width, height,
+      atlas.sheets[Math.floor(block / PER_SHEET)],
+      (index % PER_LINE) * TILE.width + left, ((block % PER_SHEET) * LINES + Math.floor(index / PER_LINE)) * TILE.height + top, width, height,
       x + (left / CELL.scale - CELL.pad) * scaleX, y + (top / CELL.scale - CELL.pad) * scaleY, (width / CELL.scale) * scaleX, (height / CELL.scale) * scaleY,
     )
   }
