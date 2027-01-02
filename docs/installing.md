@@ -48,7 +48,7 @@ A cask is the small file that tells Homebrew how to install an app. It is code, 
 
 Once Homebrew has it:
 
-- **A new version:** `brew upgrade --cask abuxton/operator/operator`. It closes Operator first. It may come a little later than on GitHub.
+- **A new version:** `brew upgrade --cask abuxton/operator/operator`. It closes Operator first, and opens it again if it was open. It may come a little later than on GitHub. Homebrew may warn that Operator's "signer changed". That is expected, because Operator isn't signed with an Apple account. macOS may [ask again](#after-a-new-version), or not.
 - **Removing it:** `brew uninstall --cask abuxton/operator/operator` keeps your settings, tags and notes. With `--zap` it also moves the two folders [below](#removing-it) to the Bin.
 
 ## Why macOS stops it the first time
@@ -71,7 +71,9 @@ Your browser marks what it downloads, and macOS checks marked apps before they f
 
 Never turn Gatekeeper, the protection itself, off for Operator. It isn't needed.
 
-A new version is a new download, so macOS asks again.
+### After a new version
+
+A new version is a new download, so macOS may ask again. If it does, allow it in the same way as the first time. After the first `brew upgrade` that we tried, from 0.1.2 to 0.1.3 on one Mac, it didn't ask. Yours may.
 
 ## Checking where a download was built
 
