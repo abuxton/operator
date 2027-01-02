@@ -133,6 +133,9 @@ test('SETTINGS has the volume, and plays each sound', async ({ launch }) => {
     await section.getByRole('button', { name }).click()
     expect(await sounds(page), name).toBe(before + 1)
   }
+  const credits = section.getByRole('listitem').getByRole('link')
+  await expect(credits).toHaveText([/HollywoodEdge/, /lokohighman/, /Intro-Boom/, /FxProSound/, /Top-Up-Sounds/])
+  for (const link of await credits.all()) expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(24)
   await section.getByRole('checkbox', { name: 'Sound' }).uncheck()
   await expect(button(page)).toHaveAttribute('aria-pressed', 'false')
   await expect(section.getByRole('button', { name: 'START-UP' })).toBeDisabled()

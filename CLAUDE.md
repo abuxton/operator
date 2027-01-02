@@ -116,7 +116,7 @@ The rabbit also pays rare visits to a session that nobody waits on: `core/rabbit
 
 ## Sounds
 
-`src/sound/recipes.ts` makes each sound from oscillators and noise: no files, no samples, nothing from a film. It imports nothing, because `e2e/sound.spec.ts` renders it by itself. `src/sound/player.ts` plays one at a time and suspends the audio afterwards, so that it costs nothing between sounds. A sound goes only with movement that someone sees and that opens something: not with a refresh, an agent's news, a wall, a hidden window, a locked computer or accessible mode. Play one with `play` from `SoundContext`, which does nothing outside the main window.
+`src/sound/recipes.ts` makes each sound from oscillators and noise: no files, no samples, nothing from a film. `src/sound/credits.ts` names the sounds that gave ideas, and the README does too. The recipes import nothing, because `e2e/sound.spec.ts` renders them by themselves. `src/sound/player.ts` plays one at a time and suspends the audio afterwards, so that it costs nothing between sounds. A sound goes only with movement that someone sees and that opens something: not with a refresh, an agent's news, a wall, a hidden window, a locked computer or accessible mode. Play one with `play` from `SoundContext`, which does nothing outside the main window.
 
 ## TOKENS and ACTIVITY
 

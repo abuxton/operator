@@ -93,6 +93,8 @@ npm run dev
 
 Operator is a rebuild of [gridwatch](https://github.com/abuxton/gridwatch), with a look from the turn of the millennium and a plugin for each agent.
 
+Operator makes its sounds itself, with no samples. Ideas for them came from sounds on Envato Elements: [Epic Matrix Impact](https://elements.envato.com/epic-matrix-impact-X79PHJ6) by HollywoodEdge, [Matrix Voltage Crackle](https://elements.envato.com/matrix-voltage-crackle-T4P7DNA) by lokohighman, [Matrix Distortion](https://elements.envato.com/matrix-distortion-2257DY4) by Intro-Boom, [Dizzy Matrix Machine](https://elements.envato.com/dizzy-matrix-machine-UV2GAA7) by FxProSound and [Glitch Electric Matrix](https://elements.envato.com/glitch-electric-matrix-8N4TFFQ) by Top-Up-Sounds.
+
 ## Licence
 
 [MIT](LICENSE). Parts are ported from gridwatch: see [third-party notices](THIRD_PARTY_NOTICES.md).
