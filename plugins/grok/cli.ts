@@ -1,9 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, ThreadRecord } from '../../core/contract'
+import { GrowingFiles } from '../../core/growing-files'
 import type { Process } from '../../core/process-watch'
-import { detectFolder, FileCache, forEachLine, mapWithConcurrency, type ForEachLine } from './lib/files'
-import { readEvents, readOpen, readSignals, readSubagent, readSummary, readUpdates, readUsage, type Activity, type Conversation, type Open, type Subagent, type Summary } from './lib/session'
+import { detectFolder, FileCache, isPidAlive, mapWithConcurrency } from '../../core/session-files'
+import { readEvents, readOpen, readSignals, readSubagent, readSummary, readUpdates, readUsage, type Activity, type Conversation, type Open, type Subagent } from './lib/session'
 
 const AT_ONCE = 8
 const IDLE_FOR = 10 * 60_000
@@ -29,7 +30,6 @@ interface Options {
   platform?: NodeJS.Platform
   /** Told on every scan how many sessions couldn't be read. */
   unreadable?(count: number): void
-  readLines?: ForEachLine
 }
 /** What the list needs of a conversation. The prompts stay on disk. */
 interface Outline { lastPrompt?: string; promptCount: number; models: string[]; files: number; filesAt?: string; first?: number; peak: number }
@@ -44,12 +44,10 @@ const outlineOf = ({ prompts, files, filesAt, samples }: Conversation): Outline 
 }
 
 /** Grok sessions, from the files it writes for them. Only reads. */
-export function createCli({ dir, home, log, processes, platform = process.platform, unreadable: tellUnreadable, readLines = forEachLine }: Options) {
+export function createCli({ dir, home, log, processes, platform = process.platform, unreadable: tellUnreadable }: Options) {
   const sessions = path.join(dir, 'sessions')
-  const caches = {
-    summary: new FileCache<{ summary?: Summary }>(), events: new FileCache<Activity>(), updates: new FileCache<Outline>(),
-    usage: new FileCache<ReturnType<typeof readUsage>>(), signals: new FileCache<ReturnType<typeof readSignals>>(), subagents: new FileCache<{ subagent?: Subagent }>(),
-  }
+  const cache = new FileCache()
+  const growing = new GrowingFiles()
   let unreadable = new Set<string>()
 
   const namesIn = (folder: string) => fs.promises.readdir(folder).catch(() => [])
@@ -69,8 +67,8 @@ export function createCli({ dir, home, log, processes, platform = process.platfo
   const subagentsOf = async (folder: string): Promise<Subagent[]> => {
     const names = await namesIn(path.join(folder, 'subagents'))
     const read = await mapWithConcurrency(names, AT_ONCE, (name) =>
-      caches.subagents.read(path.join(folder, 'subagents', name, 'meta.json'), whole((content) => ({ subagent: readSubagent(content) }))))
-    return read.flatMap((found) => found?.value?.subagent ?? []).sort((a, b) => a.startedAt.localeCompare(b.startedAt))
+      cache.read(path.join(folder, 'subagents', name, 'meta.json'), whole((content) => ({ subagent: readSubagent(content) }))))
+    return read.flatMap((found) => found.value?.subagent ?? []).sort((a, b) => a.startedAt.localeCompare(b.startedAt))
   }
 
   /** When each open session was opened. */
@@ -84,25 +82,26 @@ export function createCli({ dir, home, log, processes, platform = process.platfo
 
   async function readSession(folder: string) {
     const file = (name: string) => path.join(folder, name)
-    const about = await caches.summary.read(file('summary.json'), whole((content) => ({ summary: readSummary(content) })))
-    if (!about) return undefined
+    const about = await cache.read(file('summary.json'), whole((content) => ({ summary: readSummary(content) })))
+    // It is gone.
+    if (about.mtimeMs === undefined) return undefined
     const summary = about.value?.summary
     if (!summary || summary.id !== path.basename(folder)) return { folder, failed: true }
     if (summary.hidden) return undefined
     const { forkedAt } = summary
     const [events, updates, usage, signals, subagents] = await Promise.all([
-      caches.events.read(file('events.jsonl'), (each) => readEvents(each, readLines)),
-      caches.updates.read(file('updates.jsonl'), async (each) => {
-        const found = await readUpdates(each, readLines, forkedAt)
+      cache.read(file('events.jsonl'), (each) => growing.read(each, readEvents)),
+      cache.read(file('updates.jsonl'), async (each) => {
+        const found = await growing.read(each, () => readUpdates(forkedAt))
         return found && outlineOf(found)
       }),
-      caches.usage.read(file('usage.json'), whole((content) => readUsage(content, forkedAt))),
-      caches.signals.read(file('signals.json'), whole(readSignals)),
+      cache.read(file('usage.json'), whole((content) => readUsage(content, forkedAt))),
+      cache.read(file('signals.json'), whole(readSignals)),
       subagentsOf(folder),
     ])
     return {
-      folder, failed: [events, updates, usage, signals].some((each) => each?.failed), summary, subagents,
-      events: events?.value, asked: updates?.value, used: usage?.value, signals: signals?.value,
+      folder, failed: [events, updates, usage, signals].some((each) => each.failed), summary, subagents,
+      events: events.value, asked: updates.value, used: usage.value, signals: signals.value,
     }
   }
 
@@ -116,11 +115,12 @@ export function createCli({ dir, home, log, processes, platform = process.platfo
   }
 
   return {
-    detect: () => detectFolder(dir, [sessions]),
+    detect: () => detectFolder(dir, sessions),
 
     async scan() {
       const [found, open] = await Promise.all([foldersOf().then((folders) => mapWithConcurrency(folders, AT_ONCE, readSession)), openSessions()])
-      for (const cache of Object.values(caches)) cache.sweep()
+      cache.sweep()
+      growing.sweep()
       const failed = new Set(found.flatMap((each) => (each?.failed ? each.folder : [])))
       for (const folder of failed) if (!unreadable.has(folder)) log('warn', `Could not read ${folder}`)
       unreadable = failed
@@ -169,7 +169,7 @@ export function createCli({ dir, home, log, processes, platform = process.platfo
       const read = <T>(where: string, name: string, of: (content: string) => T) => fs.promises.readFile(path.join(where, name), 'utf8').then(of, () => undefined)
       const summary = await read(folder, 'summary.json', readSummary)
       const [conversation, signals, subagents] = await Promise.all([
-        readUpdates(path.join(folder, 'updates.jsonl'), readLines, summary?.forkedAt), read(folder, 'signals.json', readSignals), subagentsOf(folder),
+        growing.read(path.join(folder, 'updates.jsonl'), () => readUpdates(summary?.forkedAt)), read(folder, 'signals.json', readSignals), subagentsOf(folder),
       ])
       if (!summary || !conversation) throw new Error('This session could not be read.')
       const window = signals?.window ?? summary.window
@@ -195,16 +195,6 @@ export function createCli({ dir, home, log, processes, platform = process.platfo
       return [...(cwd ? [cwd] : []), folder]
     },
   } satisfies PlatformRuntime
-}
-
-/** True if a process with this number exists. EPERM means that it does, and isn't ours. */
-function isPidAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM'
-  }
 }
 
 function threadsOf(events: Activity | undefined, asked: Outline | undefined, subagents: Subagent[], open: boolean): ThreadRecord[] {

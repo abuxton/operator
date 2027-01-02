@@ -104,6 +104,22 @@ describe('codex/cli', () => {
     expect((await cli().detail(ID))!.filesModified).toEqual(['cart.ts'])
   })
 
+  it('says the same of a session that grows as of one that it reads from the beginning', async () => {
+    const lines = [
+      begun(), ...turn(1), asked(2, 'Fix the cart'), call(3, 'exec_command'), answer(4, 'c3'), counted(5, [1000, 200, 50], [1000, 200, 50]), call(6, 'request_user_input', 'q'), answer(7, 'q'),
+      event(8, 'patch_apply_end', { success: true, changes: { 'cart.ts': {} } }), event(9, 'task_complete'), ...turn(10), { timestamp: at(11), type: 'compacted', payload: { message: 'Shop work.' } },
+      counted(12, [1500, 300, 70], [500, 100, 20]), event(13, 'task_complete'), ...turn(14), asked(15, 'Now test it'),
+    ]
+    const followed = cli()
+    for (let many = 1; many <= lines.length; many++) {
+      write(dir, lines.slice(0, many))
+      const anew = cli()
+      expect(await followed.scan()).toEqual(await anew.scan())
+      expect(await followed.detail(ID)).toEqual(await anew.detail(ID))
+    }
+    expect((await followed.detail(ID))!.compactions).toMatchObject([{ forced: true }])
+  })
+
   it('takes the newest name from the index', async () => {
     write(dir, simple())
     const name = (thread_name: string) => `${JSON.stringify({ id: ID, thread_name, updated_at: at(9) })}\n`
