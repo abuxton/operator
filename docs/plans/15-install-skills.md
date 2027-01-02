@@ -50,7 +50,7 @@ Installing on Windows isn't checked. Jobs 15.1 to 15.3 come as one pull request.
 **Build**
 - `findProgram(name: string, set?: string): Promise<{ path: string; version: string } | { problem: 'missing' | 'too-old'; found?: string }>`. It looks at the setting, then `PATH`, then the usual folders: `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.volta/bin` and the newest under `~/.nvm/versions/node`. An app opened from the Dock doesn't get a terminal's `PATH`. It never starts a login shell, because that runs the person's own files.
 - The setting `npxPath`, empty by default, with a control in SETTINGS. Node 22.20 or later is needed.
-- `runTool({ program, args, cwd, env, timeoutMs, signal })`: no shell, arguments as a list, output capped at 5 MB, 3-minute limit, stoppable. The program's own folder goes first in the child's `PATH`, since `npx` starts `node` by name. `GIT_TERMINAL_PROMPT=0`, so that Git never waits for a password.
+- `runTool({ program, args, cwd, env, timeoutMs, signal })`: no shell, arguments as a list, output capped at 5 MB, a time limit, stoppable. Fetching a collection gets 2 minutes, asking the tool for its agents 1 minute, and anything else 3. A helper that outlives its parent can't hold it up. A download that stalls ends after 30 seconds, and npm uses what it has before it asks its registry. The program's own folder goes first in the child's `PATH`, since `npx` starts `node` by name. `GIT_TERMINAL_PROMPT=0`, so that Git never waits for a password.
 - `SKILLS_VERSION = '1.13.1'` in `core/skills-cli.ts`. Always `npx -y skills@1.13.1`, never the latest, and with `--prefix` on an empty folder of Operator's own, while the working folder stays the project's. Raising it is a pull request that repeats the checks above.
 - `skillsCommand(action): { args: string[]; shown: string }` builds each command and the exact text the person sees. `add`, `check`, `update` and `remove` all get `--json --no-telemetry`.
 - Zod schemas for each command's JSON. Anything else on stdout is an error with the last lines of stderr, without terminal codes.
@@ -217,9 +217,10 @@ An easter egg that adam asked for, and wants here (2027-01-01). It came from tic
 - It starts only in the skills search, on Return or SEARCH. Nobody's typing is watched anywhere else, so it can't get in the way of the single keys.
 - `matchesKitPhrase(words: string): boolean` on what the person typed after "Operator, I need…", before `searchWords` changes it. Lower-case it, treat punctuation as spaces, and split into words. It matches with at least two `guns`, since the line already has the rest.
 - A match sends nothing to skills.sh.
-- The kit drop, about 6 seconds: the rain lets go of its characters, which land as ASCII equipment and pile up from the bottom edge until the window is full. Then the pile breaks up into rain, and the search is back with its words still in it.
+- The kit drop, about 8.6 seconds: kit rushes at you out of the middle with a stream of characters, falls and piles up until the window is full. Then the pile breaks up into rain, and the search is back with its words still in it. adam asked for the rush on 2027-01-02 **[adam]**.
+- A link to a YouTube search for the scene shows during the drop, and below the search field until something else is typed **[adam]**. It opens in the browser, and only when pressed. Nothing of the film is in the app.
 - The equipment is our own joke about what agents carry: foam-dart blasters, water pistols, spanners, cable reels, rubber ducks, floppy disks. At least 8 pieces, each at most 24 by 8. No real weapons.
-- Escape, a click or any key ends it at once. With Reduce Motion and in accessible mode, one still picture of the full pile shows for 3 seconds. Screen readers hear "Kit delivered."
+- Escape, any key, or a click anywhere but on the link ends it at once. With Reduce Motion and in accessible mode, one still picture of the full pile shows for 6 seconds, with the link. Screen readers hear "Kit delivered."
 - Agents carry on being read throughout. If the window is hidden, the drop ends.
 - One setting, "Surprises", on by default, with its control in SETTINGS. Off, the phrase is an ordinary search.
 - It isn't in the help or the README.
@@ -228,7 +229,8 @@ An easter egg that adam asked for, and wants here (2027-01-01). It came from tic
 - `matchesKitPhrase` is true for `guns, lots of guns`, `i need, guns lost of guns` and `Guns. Lots of GUNS!`, and false for `guns`, `gunshot guns` and an empty string.
 - With a local server: the phrase sends no request. With Surprises off it sends one.
 - Afterwards the same words, scroll position and focus are back, also after Escape.
-- With Reduce Motion nothing falls.
+- With Reduce Motion nothing rushes or falls.
+- The link opens the search once for each press, and nothing by itself.
 - It stays under the frame budget.
 
 **Done when:** tests pass, and nothing in it looks taken from the film.
