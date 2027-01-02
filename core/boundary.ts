@@ -13,7 +13,8 @@ export function findAgentNames(files: SourceFile[], agentIds: string[]): AgentNa
   const names = agentIds.map((name) => ({ name, parts: words(name) }))
   return files.flatMap(({ path, text }) =>
     text.split('\n').flatMap((content, index) => {
-      const line = words(content)
+      // A constant such as the circle's number isn't an agent's name.
+      const line = words(content.replace(/\bMath\.[A-Z]\w*/g, ''))
       return names
         .filter(({ parts }) => hasRun(line, parts))
         .map(({ name }) => ({ path, line: index + 1, name }))

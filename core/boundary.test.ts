@@ -23,6 +23,11 @@ describe('findAgentNames', () => {
     expect(find('pipe(api)', 'pi')).toEqual([])
   })
 
+  it('knows the number from the agent', () => {
+    expect(find('ctx.arc(0, 0, 2, 0, 2 * Math.PI)', 'pi')).toEqual([])
+    expect(find("Math.PI + (id === 'pi')", 'pi')).toEqual(['1:pi'])
+  })
+
   it('matches ids made of several words', () => {
     expect(find('const openCode2 = 1', 'open-code2')).toEqual(['1:open-code2'])
     expect(find('open the code', 'open-code2')).toEqual([])
