@@ -1,9 +1,10 @@
 // Ported from gridwatch (MIT, © 2026 Faesel Saeed).
 import fs from 'node:fs'
 import os from 'node:os'
-import path from 'node:path'
 import readline from 'node:readline'
-import type { PlatformResult } from '../../../core/contract'
+import type { PlatformResult } from './contract'
+
+// For plugins whose agent keeps its sessions in files.
 
 export type ForEachLine = (file: string, onLine: (line: string) => void) => Promise<boolean>
 
@@ -50,18 +51,13 @@ export function isPidAlive(pid: number): boolean {
   }
 }
 
-/** Whether some app has the session open now. While one does, Copilot keeps `inuse.<pid>.lock` in the session's folder. */
-export async function isOpen(sessionDir: string): Promise<boolean> {
-  const names = await fs.promises.readdir(sessionDir).catch(() => [])
-  // A crash leaves the file behind. Once the computer restarts, its number can belong to any process.
-  const started = Date.now() - os.uptime() * 1000 - 60_000
-  for (const name of names) {
-    const pid = /^inuse\.(\d+)\.lock$/.exec(name)?.[1]
-    if (!pid || !isPidAlive(Number(pid))) continue
-    const lock = await fs.promises.stat(path.join(sessionDir, name)).catch(() => null)
-    if (lock && lock.mtimeMs >= started) return true
-  }
-  return false
+/** A file from before this moment was left by a crash or a power cut: the computer has started since, and its process number can belong to any program. */
+export const computerStarted = (): number => Date.now() - os.uptime() * 1000 - 60_000
+
+/** A time as the contract wants it, or undefined when it isn't one. */
+export function isoTime(value: unknown): string | undefined {
+  const time = typeof value === 'string' ? Date.parse(value) : NaN
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString()
 }
 
 export interface Read<T> {

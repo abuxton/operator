@@ -1,10 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, ThreadRecord } from '../../core/contract'
+import { detectFolder, forEachLine, isPidAlive, mapWithConcurrency, type ForEachLine } from '../../core/session-files'
 import { isProjectPrompt } from './lib/desktop/projects'
-import { detectFolder, fileFingerprint, forEachLine, isPidAlive, liveClaudeSessions, mapWithConcurrency, type Fingerprint } from './lib/files'
+import { fileFingerprint, liveClaudeSessions, type Fingerprint } from './lib/files'
 import { placeOf, resumeCommand, startedFrom } from './lib/resume'
-import { dailyOf, listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, readClaudeSubagents, usageOf, type ForEachLine, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
+import { dailyOf, listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, readClaudeSubagents, usageOf, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
 
 const AT_ONCE = 8
 const IDLE_FOR = 10 * 60_000

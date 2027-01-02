@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { readText } from './files'
+import { readText } from '../../../core/session-files'
 import type { SavedTokens } from './tokens'
 
 const count = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined)

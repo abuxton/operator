@@ -14,8 +14,10 @@
 
 import path from 'node:path'
 import fs from 'node:fs'
-import { fileFingerprint, mapWithConcurrency, type Fingerprint } from './files'
 import type { SessionDetail, SessionRecord, SessionUsage } from '../../../core/contract'
+import { isoTime, mapWithConcurrency, type ForEachLine } from '../../../core/session-files'
+import { localDay } from '../../../core/stats'
+import { fileFingerprint, type Fingerprint } from './files'
 
 type TokenDataPoint = SessionDetail['tokenHistory'][number]
 type CompactionEvent = SessionDetail['compactions'][number]
@@ -23,8 +25,6 @@ type SubagentUsage = NonNullable<SessionDetail['subagents']>[number]
 type ModelUsage = SessionUsage['byModel'][number]
 
 interface Uses { count: number; lastAt?: string }
-
-export type ForEachLine = (file: string, onLine: (line: string) => void) => Promise<boolean>
 
 type Doing = NonNullable<SessionRecord['doing']>
 
@@ -201,16 +201,6 @@ const doingWith = (tool: string): Doing =>
 const INTERESTING = ['"type":"cost-state"', '"type":"user"', '"type":"assistant"', '"type":"system"', '"type":"ai-title"', '"type":"custom-title"', '"type":"last-prompt"', '"type":"summary"']
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined)
-
-const isoTime = (v: unknown): string | undefined => {
-  const time = typeof v === 'string' ? Date.parse(v) : NaN
-  return Number.isNaN(time) ? undefined : new Date(time).toISOString()
-}
-
-function localDay(iso: string): string {
-  const date = new Date(iso)
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
-}
 
 // The text of a skill reaches the model as a "user" line that starts like this, whoever asked for the skill.
 const SKILL_TEXT = 'Base directory for this skill:'

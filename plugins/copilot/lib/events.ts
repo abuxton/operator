@@ -4,7 +4,8 @@
 // described by schemas/session-events.schema.json inside the @github/copilot-<platform> package
 // (read at 1.0.129), and by the types in @github/copilot-sdk (read at 1.0.34), but older sessions differ, so every field is checked before use.
 import type { SessionDetail, SessionRecord, SessionUsage } from '../../../core/contract'
-import { forEachLine, type ForEachLine } from './files'
+import { forEachLine, isoTime, type ForEachLine } from '../../../core/session-files'
+import { localDay } from '../../../core/stats'
 
 type ModelUsage = SessionUsage['byModel'][number]
 type Prompt = SessionDetail['userMessages'][number]
@@ -80,15 +81,7 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() ? value : undefined)
 const positive = (value: unknown): number | undefined =>
   (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : undefined)
-const isoTime = (value: unknown): string | undefined => {
-  const time = typeof value === 'string' ? Date.parse(value) : NaN
-  return Number.isNaN(time) ? undefined : new Date(time).toISOString()
-}
 
-function localDay(iso: string): string {
-  const date = new Date(iso)
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
-}
 
 /** The overview of a compaction's summary, or its start, in one short paragraph. */
 function extractOverview(summary?: string): string | undefined {

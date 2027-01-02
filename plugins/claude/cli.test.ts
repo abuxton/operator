@@ -7,7 +7,7 @@ import { parseManifest, parseRecords, type PluginManifest } from '../../core/con
 import { describeAgentContract, describePlatformContract } from '../../core/contract/testkit'
 import claude from '.'
 import { createCli } from './cli'
-import { forEachLine } from './lib/files'
+import { forEachLine } from '../../core/session-files'
 import { resumeCommand } from './lib/resume'
 
 const FIXTURES = fileURLToPath(new URL('__fixtures__', import.meta.url))

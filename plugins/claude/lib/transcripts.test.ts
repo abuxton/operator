@@ -4,8 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { fileURLToPath } from 'node:url'
-import { forEachLine as readLines } from './files'
-import { claudeContextWindow, listClaudeTranscripts, normaliseUserText, parseClaudeSubagents, parseClaudeTranscript, windowForModels, type ForEachLine, type ParsedClaudeSession } from './transcripts'
+import { forEachLine as readLines, type ForEachLine } from '../../../core/session-files'
+import { claudeContextWindow, listClaudeTranscripts, normaliseUserText, parseClaudeSubagents, parseClaudeTranscript, windowForModels, type ParsedClaudeSession } from './transcripts'
 
 const fixture = (name: string) => fileURLToPath(new URL(`../__fixtures__/${name}`, import.meta.url))
 
