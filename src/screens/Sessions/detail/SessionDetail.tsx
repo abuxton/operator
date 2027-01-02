@@ -77,6 +77,8 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
       </div>
       <Title shown={meta.title || displayTitle} mine={meta.title} original={session.title} fixed={gone} onRename={(title) => change({ title })} />
       {error && <p role="alert" className={styles.problem}>{error}</p>}
+      {loaded?.error && <p role="alert" className={styles.problem}>ERROR: {loaded.error}</p>}
+      {(gone || (session.can.detail && loaded && !loaded.error && !detail)) && <p role="status" className={styles.problem}>This session is no longer on disk.</p>}
       <dl>{facts.map(([name, value]) => value && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       {cwd && session.can.reveal && folderGone === false && <button className={styles.button} onClick={() => folder.show()}>SHOW IN FOLDER</button>}
       {folder.problem && <p role="alert" className={styles.problem}>{folder.problem}</p>}
@@ -98,8 +100,6 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
       )}
 
       {session.can.detail && !loaded && <p className={styles.dim}>Reading the session…</p>}
-      {loaded?.error && <p role="alert" className={styles.problem}>ERROR: {loaded.error}</p>}
-      {(gone || (session.can.detail && loaded && !loaded.error && !detail)) && <p role="status" className={styles.problem}>This session is no longer on disk.</p>}
       {detail && <FromDetail detail={detail} session={session} />}
     </aside>
   )

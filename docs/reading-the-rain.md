@@ -20,7 +20,9 @@ Each agent has a letter and a colour of its own. You can change the colours, or 
 |---|---|---|
 | **A** | <img src="pictures/marks/agent-apple.svg" width="28" alt=""> | Apple's model |
 | **C** | <img src="pictures/marks/agent-claude.svg" width="28" alt=""> | Claude |
+| **X** | <img src="pictures/marks/agent-codex.svg" width="28" alt=""> | Codex |
 | **G** | <img src="pictures/marks/agent-copilot.svg" width="28" alt=""> | GitHub Copilot |
+| **K** | <img src="pictures/marks/agent-grok.svg" width="28" alt=""> | Grok |
 | **O** | <img src="pictures/marks/agent-ollama.svg" width="28" alt=""> | Ollama |
 
 ### Where it runs

@@ -226,6 +226,8 @@ function PlaceList({ places, skills, current, onChoose, onAdd }: {
   const rest = counted.length - shown.length
   return (
     <nav id="skill-places" className={styles.places} aria-label="Places">
+      <p>Projects come from your sessions.</p>
+      <button className={sessionStyles.button} onClick={onAdd}>ADD A FOLDER</button>
       <ul>
         {shown.map(({ id, name, dir, sessions, added, skills: n }) => (
           <li key={id}>
@@ -237,8 +239,6 @@ function PlaceList({ places, skills, current, onChoose, onAdd }: {
         ))}
       </ul>
       {rest > 0 && <button className={styles.more} onClick={() => setAll(true)}>{rest} MORE WITHOUT {rest === 1 ? 'ITS' : 'THEIR'} OWN</button>}
-      <p>Projects come from your sessions.</p>
-      <button className={sessionStyles.button} onClick={onAdd}>ADD A FOLDER</button>
     </nav>
   )
 }
@@ -262,8 +262,8 @@ function AgentSkills({ agent, look, place, plugins, any, everywhere, packages, c
         <b style={{ color: look?.color }} aria-hidden="true"><AgentMark {...look} /></b> {name}
         {agent.state === 'listed' && clients.map(({ id, name: client }) => <span key={id} className={styles.client}>{client}</span>)}
       </h3>
-      {any && <ul>{children}</ul>}
       {(line || also) && <p data-failed={agent.state === 'failed' || undefined}>{[line, also].filter(Boolean).join(' ')}</p>}
+      {any && <ul>{children}</ul>}
       {packages}
     </section>
   )

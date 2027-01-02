@@ -23,7 +23,7 @@ Some points of WCAG are about a set of pages and don't apply to one app: 2.4.1, 
 
 ## What accessible mode does
 
-It keeps the rain still and opens in Monitors, skips the start-up, and takes away the glow, the scanlines and the rain in the background. Text is aimed at 7:1 against what is behind it, and is never under 4.5:1. Borders are at least 3:1, and agents' own colours are moved to a shade that can be read. The marks above a session are at full strength, and the agent's comes first. A day in the calendar is at least 24 by 24 pixels. The day chart opens with its table, the hour chart has its figures under it, links show their address, and the mark around what has the focus is thicker.
+When RAIN opens, or is refreshed, the rain falls once, for about three seconds. The sessions then glide to Monitors and everything stands still. On each of the other screens the rain is still from the start. With Falling rain switched off under SETTINGS, Effects, it doesn't fall at all. The mode also skips the start-up, and takes away the glow, the scanlines and, after that one fall, the rain in the background. Text is aimed at 7:1 against what is behind it, and is never under 4.5:1. Borders are at least 3:1, and agents' own colours are moved to a shade that can be read. The marks above a session are at full strength, and the agent's comes first. A day in the calendar is at least 24 by 24 pixels. The day chart opens with its table, the hour chart has its figures under it, links show their address, and the mark around what has the focus is thicker.
 
 None of your settings change. They are back when it is off.
 
@@ -39,7 +39,7 @@ None of your settings change. They are back when it is off.
 
 ## The hard parts
 
-**Motion that doesn't end (2.2.2).** The rain can be stopped with Falling rain under SETTINGS, Effects, with accessible mode, or with the computer's Reduce motion.
+**Motion (2.2.2).** What moves by itself beside other content may do so for 5 seconds without a way to stop it. In accessible mode the one fall, the glide and the frames that appear after it take 4.8 seconds together. They are timed by the clock, so a slow computer doesn't make them longer. In the usual look the rain doesn't end. It can be stopped with Falling rain under SETTINGS, Effects, with accessible mode, or with the computer's Reduce motion. With Reduce motion there is no fall either, in accessible mode or out of it.
 
 **Flashes (2.3.1).** Four seconds of Downpour were measured with the default settings, and again with speed, density, glow and background at their highest. In any second, the part of the window that flashed more than three times was at most 768 square pixels, in scattered places. The limit is 21,824 in one place. This was measured on Linux without a graphics chip.
 

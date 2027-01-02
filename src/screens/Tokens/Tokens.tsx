@@ -88,6 +88,7 @@ export default function Tokens() {
             <AgentFilters filter={filter} plugins={plugins} onChange={setFilter} />
           </div>
 
+          <p className={counts.note}>Only what the agents write down is counted.</p>
           <dl className={counts.tiles}>
             {tiles.map(([name, value, notes]) => (
               <div key={name}>
@@ -109,17 +110,17 @@ export default function Tokens() {
           ) : (
             <section id="days">
               <h2>{day ? 'By agent' : 'By day'}</h2>
+              {tokens.undated[measure] > 0 && (
+                <p className={counts.note}>
+                  {formatTokens(tokens.undated[measure])} more isn't {day ? 'here' : 'in the chart'}, because it has no day. The agents count it, but their session files don't show when it was used.
+                </p>
+              )}
               {day ? (
                 // One day is no chart.
                 <Bars showCost={false} idOf={agentId} colorOf={({ id }) => agents.get(id)?.color} shares={agentIds.map((id) => ({
                   id, name: agents.get(id)?.name ?? id, tokens: day.perAgent[id], rough: day.estimated.includes(id), costUSD: null, sessions: 0,
                 }))} />
               ) : <DayChart days={days} agentIds={agentIds} agents={agents} />}
-              {tokens.undated[measure] > 0 && (
-                <p className={counts.note}>
-                  {formatTokens(tokens.undated[measure])} more isn't {day ? 'here' : 'in the chart'}, because it has no day. The agents count it, but their session files don't show when it was used.
-                </p>
-              )}
             </section>
           )}
 
@@ -139,7 +140,6 @@ export default function Tokens() {
               </section>
             )}
           </div>
-          <p className={counts.note}>Only what the agents write down is counted.</p>
         </>
       )}
     </div>
