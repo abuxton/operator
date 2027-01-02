@@ -23,6 +23,7 @@ If `session_v2` is there, only it counts, because version 2 takes the old sessio
 
 - **Reading without writing.** SQLite makes two files next to a database that nobody has open, even to read it, and leaves them there. So while there is no `-wal` file, the database is opened as one that can't change, which makes none. If OpenCode starts meanwhile, it is read again.
 - **Only what changed is read.** A scan reads the list of sessions, and the messages only of those with a new time or still at work. What tools gave back stays in the database.
+- **Output** is what OpenCode counts as output and as reasoning, together, because it keeps them apart and the other agents' output includes their reasoning.
 - **Running.** OpenCode 2 has a server in the background that stays after the terminal is closed, so a server alone proves nothing. A session is running if its turn is open and an OpenCode was there before the turn began, or if an OpenCode in a terminal is matched to it, by the session it names or by its folder, as for Codex.
 - **Waiting.** The `question` tool brings the rabbit. A request for permission is only in the server's memory: on disk the command looks as if it runs. The server would say so, but only for the password it keeps in a file, and Operator doesn't use passwords that weren't given to it. So it is a limit, and the page says so.
 - **Forks** begin with a copy of the other session's messages, with their old times. What is older than the fork isn't counted.
@@ -50,4 +51,10 @@ The desktop app and the website. How full the context is: the size of each model
 
 ## Task 29.2: Try it on a Mac (a person)
 
-Ask OpenCode something in a terminal on a Mac with a real account. It should fall in the rain while it is open, with its tokens, and the command under CONTINUE should carry it on. adam's Mac has a data folder of OpenCode.
+Done in part on 2027-01-02, on adam's Mac with OpenCode 1.19.6 and a local model, once with `run` and once on its screen:
+
+- Folder, model, version, name and tokens match its database. The name comes after about 20 seconds, when OpenCode has made one, and the tokens once an answer is done.
+- It is RUNNING and working while it answers, RUNNING and ready after that, and IDLE within 6 seconds of being closed.
+- The command under CONTINUE, with `XDG_DATA_HOME` in front, carried it on from its own folder and from another one.
+
+Still to try there: OpenCode 2, the command without `XDG_DATA_HOME`, a question, a request for permission, subagents, a fork and an account with a provider.
