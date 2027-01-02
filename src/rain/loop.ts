@@ -31,6 +31,9 @@ export function restFrames(rest: boolean): void {
   else start()
 }
 
+/** Whether everything holds still now, because the computer is locked. */
+export const isResting = (): boolean => resting
+
 /** Runs `frame` up to 30 times a second. Everything that moves shares this one loop, which stops when nothing does. */
 export function onFrame(frame: Frame): () => void {
   frames.add(frame)

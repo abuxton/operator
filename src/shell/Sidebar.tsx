@@ -21,7 +21,7 @@ function VersionTag({ update: { version, build, latest, ran }, onOpen }: { updat
   )
 }
 
-export function Sidebar({ current, update, onSelect, onVersion, helping, onHelp, singleKeys }: {
+export function Sidebar({ current, update, onSelect, onVersion, helping, onHelp, singleKeys, sound, onSound }: {
   current: ScreenId
   /** Null until it is known. */
   update: UpdateStatus | null
@@ -31,6 +31,9 @@ export function Sidebar({ current, update, onSelect, onVersion, helping, onHelp,
   onHelp(): void
   /** Shows the key beside each screen. */
   singleKeys: boolean
+  /** Null in accessible mode, which has none. */
+  sound: boolean | null
+  onSound(): void
 }) {
   return (
     <nav className={styles.sidebar} aria-label="Screens" data-sidebar>
@@ -54,6 +57,13 @@ export function Sidebar({ current, update, onSelect, onVersion, helping, onHelp,
         <span className={styles.label}>HELP</span>
         {singleKeys && <kbd aria-hidden="true">h</kbd>}
       </button>
+      {sound !== null && (
+        <button className={styles.item} aria-pressed={sound} onClick={onSound}>
+          <i aria-hidden="true">♪</i>
+          <span className={styles.label}>SOUND</span>
+          <kbd aria-hidden="true">{sound ? 'ON' : 'OFF'}</kbd>
+        </button>
+      )}
       {update && <VersionTag update={update} onOpen={onVersion} />}
     </nav>
   )

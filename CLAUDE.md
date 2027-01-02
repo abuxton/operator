@@ -114,6 +114,10 @@ Every session has five streams, each with a mark on top: its agent, where it run
 
 The rabbit also pays rare visits to a session that nobody waits on: `core/rabbit.ts` picks it, `electron/rabbit-visits.ts` decides when, for all windows together, and `src/eggs/Visit.tsx` draws it. A visit is never white and always says why it came, because white means blocked. `OPERATOR_RABBIT_SOON=1` brings it at once while the app isn't packaged. Keep it out of the help and the README.
 
+## Sounds
+
+`src/sound/recipes.ts` makes each sound from oscillators and noise: no files, no samples, nothing from a film. It imports nothing, because `e2e/sound.spec.ts` renders it by itself. `src/sound/player.ts` plays one at a time and suspends the audio afterwards, so that it costs nothing between sounds. A sound goes only with movement that someone sees and that opens something: not with a refresh, an agent's news, a wall, a hidden window, a locked computer or accessible mode. Play one with `play` from `SoundContext`, which does nothing outside the main window.
+
 ## TOKENS and ACTIVITY
 
 `core/stats.ts` does every sum, over sessions on disk and remembered ones together; the screens only draw (`src/screens/useCounted.ts` brings them both). Tokens per day come from `daily`, so they fit any range. Cost and models are for whole sessions, and the screen says so. An agent's own total can be more than its days add up to. Its session files don't show when the rest was used, so those tokens have no day: they count only in a range that holds the whole session, and the screen says how many there are. Input and output are never added up, and a figure that not every session has says how many it covers.

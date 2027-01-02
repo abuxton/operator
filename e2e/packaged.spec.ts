@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from './app'
+import { listen, startAgain } from './listen'
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
 const release = path.resolve('release', version)
@@ -54,6 +55,14 @@ test('has every plugin with its document, but the demo', async ({ launch }) => {
   expect(files).not.toContain('demo')
   for (const id of ids) expect(await page.evaluate((given) => window.operator.plugins.document(given), id), id).toContain('## What you see')
   expect((await page.evaluate(() => window.operator.plugins.list())).refused).toEqual([])
+})
+
+test('the start-up sounds without a click', async ({ launch }) => {
+  const { page } = await launch({ executablePath, config })
+  await listen(page)
+  const running = page.waitForEvent('console', (message) => message.text().startsWith('audio runs'))
+  await startAgain(page)
+  expect((await running).text()).toBe('audio runs, clicked: false')
 })
 
 test('has the licences, and About opens them', async ({ launch }) => {

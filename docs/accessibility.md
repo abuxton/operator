@@ -23,7 +23,7 @@ Some points of WCAG are about a set of pages and don't apply to one app: 2.4.1, 
 
 ## What accessible mode does
 
-When RAIN opens, or is refreshed, the rain falls once, for about three seconds. The sessions then glide to Monitors and everything stands still. On each of the other screens the rain is still from the start. With Falling rain switched off under SETTINGS, Effects, it doesn't fall at all. The mode also skips the start-up, and takes away the glow, the scanlines and, after that one fall, the rain in the background. Text is aimed at 7:1 against what is behind it, and is never under 4.5:1. Borders are at least 3:1, and agents' own colours are moved to a shade that can be read. The marks above a session are at full strength, and the agent's comes first. A day in the calendar is at least 24 by 24 pixels. The day chart opens with its table, the hour chart has its figures under it, links show their address, and the mark around what has the focus is thicker.
+When RAIN opens, or is refreshed, the rain falls once, for about three seconds. The sessions then glide to Monitors and everything stands still. On each of the other screens the rain is still from the start. With Falling rain switched off under SETTINGS, Effects, it doesn't fall at all. The mode also skips the start-up, is silent, and takes away the glow, the scanlines and, after that one fall, the rain in the background. Text is aimed at 7:1 against what is behind it, and is never under 4.5:1. Borders are at least 3:1, and agents' own colours are moved to a shade that can be read. The marks above a session are at full strength, and the agent's comes first. A day in the calendar is at least 24 by 24 pixels. The day chart opens with its table, the hour chart has its figures under it, links show their address, and the mark around what has the focus is thicker.
 
 None of your settings change. They are back when it is off.
 
@@ -74,7 +74,7 @@ None of your settings change. They are back when it is off.
 | 1.3.1 Structure, 1.3.2 Order, 1.3.3 Senses | Yes | Yes | Scan, and read in the code |
 | 1.3.4 Orientation, 1.3.5 Input purpose | n/a | n/a | A desktop window, which asks nothing about the person |
 | 1.4.1 Use of colour | Yes | Yes | Looked at |
-| 1.4.2 Audio control | n/a | n/a | There is no sound |
+| 1.4.2 Audio control | Yes | Yes | No sound lasts 3 seconds, and SOUND in the sidebar stops them all. Accessible mode is silent |
 | 1.4.3 Contrast | No | Yes | Scan, and calculated for 206 pairs of colours |
 | 1.4.4 Resize text | Yes | Yes | At 200% |
 | 1.4.5 Images of text | Yes | Yes | Looked at. The block letters are decoration with a real heading |
