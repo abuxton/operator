@@ -60,7 +60,7 @@ test('finds a skill, reviews its collection and installs it, with the keyboard a
   expect(list.asked).toEqual([])
   await page.keyboard.press('Enter')
   await expect(find(page).getByRole('status')).toHaveText('3 skills for “review a migration”')
-  expect([...list.asked].sort()).toEqual(['/api/search?q=migration', '/api/search?q=review', '/api/search?q=review+a+migration'])
+  expect([...list.asked].sort()).toEqual(['/api/search?q=migration', '/api/search?q=migration&owner=review', '/api/search?q=review', '/api/search?q=review&owner=migration', '/api/search?q=review+a+migration'])
   await expect(page.getByText('Operator, I need…')).toBeVisible()
   await expect(field(page)).toHaveValue('a skill to review a migration')
 
@@ -92,7 +92,7 @@ test('finds a skill, reviews its collection and installs it, with the keyboard a
   await press(/^INSTALL/)
   await expect(page.getByRole('heading', { name: 'What happened' })).toBeVisible()
   expect(await readFile(at('shop/.claude/skills/beacon/SKILL.md'), 'utf8')).toContain('Does beacon.')
-  expect(list.asked).toHaveLength(3)
+  expect(list.asked).toHaveLength(5)
 })
 
 test('says what went wrong, and a repository can still be named', async ({ launch, list }) => {
@@ -118,10 +118,26 @@ test('says what went wrong, and a repository can still be named', async ({ launc
   await expect(page.getByRole('heading', { name: 'Install skills' })).toBeVisible()
 })
 
+test('finds the skill of someone by their name, and offers their repository when the list has none', async ({ launch, list }) => {
+  const { page } = await launch({ env: { OPERATOR_SKILLS_SEARCH_URL: list.url } })
+  await goToSkills(page)
+  const ask = async (words: string) => { await field(page).fill(words); await field(page).press('Enter') }
+  const open = find(page).getByRole('button', { name: /^OPEN / })
+  await ask('harbour beacon skill')
+  await expect(find(page).getByRole('listitem').first()).toContainText('harbour/kit')
+  await expect(open).toHaveCount(0)
+  await ask('Teach me lanternfish skills')
+  await expect(find(page).getByRole('status')).toContainText('for “lanternfish skills”')
+  await open.click()
+  await expect(page.getByRole('heading', { name: 'Install skills' })).toBeVisible()
+  await expect(page.getByText('lanternfish/skills').or(page.locator('input[value="lanternfish/skills"]')).first()).toBeVisible()
+})
+
 for (const calm of ['Reduce Motion', 'accessible mode']) {
   test(`nothing falls with ${calm}`, async ({ launch, list }) => {
-    let answer = () => {}
-    list.answer((response) => { answer = () => response.end(JSON.stringify({ skills: FOUND })) })
+    const waiting: ServerResponse[] = []
+    const answer = () => { for (const response of waiting) response.end(JSON.stringify({ skills: FOUND })) }
+    list.answer((response) => { waiting.push(response) })
     const { page } = await launch({ config: calm === 'accessible mode' ? { accessible: 'on' } : {}, env: { OPERATOR_SKILLS_SEARCH_URL: list.url } })
     if (calm === 'Reduce Motion') await page.emulateMedia({ reducedMotion: 'reduce' })
     await goToSkills(page)
@@ -131,23 +147,24 @@ for (const calm of ['Reduce Motion', 'accessible mode']) {
     await expect(find(page).locator('canvas')).toHaveCount(0)
     // A second press doesn't ask again.
     await field(page).press('Enter')
-    await expect.poll(() => list.asked.length).toBe(1)
+    await expect.poll(() => list.asked.length).toBe(2)
     answer()
     await expect(find(page).getByRole('status')).toHaveText('3 skills for “charts”')
-    expect(list.asked).toHaveLength(1)
+    expect(list.asked).toHaveLength(2)
     expect(await scan(page)).toEqual([])
   })
 }
 
 test('rain falls while it searches, and the results come out of it', async ({ launch, list }) => {
-  let answer = () => {}
-  list.answer((response) => { answer = () => response.end(JSON.stringify({ skills: FOUND })) })
+  const waiting: ServerResponse[] = []
+  const answer = () => { for (const response of waiting) response.end(JSON.stringify({ skills: FOUND })) }
+  list.answer((response) => { waiting.push(response) })
   const { page } = await launch({ env: { OPERATOR_SKILLS_SEARCH_URL: list.url } })
   await goToSkills(page)
   await field(page).fill('charts')
   await field(page).press('Enter')
   await expect(find(page).locator('canvas')).toBeVisible()
-  await expect.poll(() => list.asked.length).toBe(1)
+  await expect.poll(() => list.asked.length).toBe(2)
   answer()
   await expect(find(page).locator('canvas')).toHaveCount(0)
   await find(page).getByRole('button', { name: /^sql-review/ }).click({ trial: true })

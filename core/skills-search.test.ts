@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isNamed, mergeFound, questionsFor, readFound, searchWords, type FoundSkill } from './skills-search'
+import { fromOwner, isNamed, maybeOwner, mergeFound, ownersFor, questionsFor, readFound, searchWords, type FoundSkill } from './skills-search'
 
 describe('searchWords', () => {
   it.each([
@@ -11,6 +11,14 @@ describe('searchWords', () => {
     ['a linter', 'a linter'],
     ['to do lists', 'to do lists'],
     ['skill-creator', 'skill-creator'],
+    ['i need to be able to teach', 'teach'],
+    ['I need a skill to be able to teach', 'teach'],
+    ['to be able to teach', 'teach'],
+    ['Teach me harbour skills', 'harbour skills'],
+    ['teach me how to juggle', 'juggle'],
+    ['teach me', 'teach me'],
+    ['teach', 'teach'],
+    ['needlework', 'needlework'],
     ['something', ''],
     ['a skill', ''],
     ['a skill to', ''],
@@ -30,6 +38,33 @@ describe('questionsFor', () => {
     ['guns, lots of c++ and node.js', ['guns, lots of c++ and node.js', 'guns', 'lots', 'c++', 'node.js']],
   ])('%s', (words, asked) => expect(questionsFor(words)).toEqual(asked))
   it('asks at most five', () => expect(questionsFor('alpha beta gamma delta epsilon zeta')).toHaveLength(5))
+})
+
+const from = (source: string, id: string): FoundSkill => ({ id, name: id, source, installs: 1, page: '' })
+
+describe('ownersFor', () => {
+  it.each([
+    ['harbour shield skill', [{ owner: 'harbour', words: 'shield' }, { owner: 'shield', words: 'harbour' }]],
+    ['harbour skills', [{ owner: 'harbour', words: 'harbour' }]],
+    ["the shields skill from @harbour's repo", [{ owner: 'shields', words: 'harbour' }, { owner: 'harbour', words: 'shields' }]],
+    ['c++ node.js', []],
+    ['add shields and badges to a readme file', []],
+  ])('%s', (words, owners) => expect(ownersFor(words)).toEqual(owners))
+})
+
+describe('fromOwner', () => {
+  const found = [from('Harbour/kit', 'shields-badges'), from('harbour/kit', 'docs'), from('tidewater/kit', 'shield')]
+  it("keeps the person's own that are named after another word", () => expect(fromOwner(found, { owner: 'harbour', words: 'shield' }).map(({ id }) => id)).toEqual(['shields-badges']))
+  it('keeps all of theirs when only they were named', () => expect(fromOwner(found, { owner: 'harbour', words: 'harbour' })).toHaveLength(2))
+})
+
+describe('maybeOwner', () => {
+  it('takes the word that found nothing', () => expect(maybeOwner('harbour shield skill', [from('tidewater/kit', 'shields')])).toBe('harbour'))
+  it('asks nothing when every word found something, or for a whole sentence', () => {
+    expect(maybeOwner('harbour shield skill', [from('harbour/kit', 'shields')])).toBeUndefined()
+    expect(maybeOwner('teach', [from('tidewater/kit', 'teach')])).toBeUndefined()
+    expect(maybeOwner('alpha beta gamma delta', [])).toBeUndefined()
+  })
 })
 
 describe('isNamed', () => {
