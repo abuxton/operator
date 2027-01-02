@@ -27,7 +27,7 @@ export const test = base.extend<{ launch: (options?: LaunchOptions) => Promise<L
     const userData = await mkdtemp(path.join(tmpdir(), 'operator-e2e-'))
     // Never this computer's own sessions, or its own config file.
     const noSessions = path.join(userData, 'no-sessions')
-    const noAgents = { CLAUDE_CONFIG_DIR: noSessions, OPERATOR_CLAUDE_DESKTOP_DIR: noSessions, OPERATOR_CLAUDE_MANAGED_DIR: noSessions, COPILOT_HOME: noSessions, COPILOT_SKILLS_DIRS: '', CODEX_HOME: noSessions, GROK_HOME: noSessions, OPERATOR_AGENTS_DIR: noSessions, OPERATOR_OLLAMA_DIR: noSessions, OPERATOR_APPLE_FM_DIR: noSessions, OPERATOR_CONFIG_DIR: '' }
+    const noAgents = { CLAUDE_CONFIG_DIR: noSessions, OPERATOR_CLAUDE_DESKTOP_DIR: noSessions, OPERATOR_CLAUDE_MANAGED_DIR: noSessions, COPILOT_HOME: noSessions, COPILOT_SKILLS_DIRS: '', CODEX_HOME: noSessions, GROK_HOME: noSessions, OPERATOR_OPENCODE_DIR: noSessions, OPERATOR_AGENTS_DIR: noSessions, OPERATOR_OLLAMA_DIR: noSessions, OPERATOR_APPLE_FM_DIR: noSessions, OPERATOR_CONFIG_DIR: '' }
     // Nor GitHub or skills.sh: nothing answers here.
     const noReleases = { OPERATOR_RELEASE_URL: 'http://127.0.0.1:9/', OPERATOR_SKILLS_SEARCH_URL: 'http://127.0.0.1:9/' }
     const apps: ElectronApplication[] = []

@@ -1,8 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, SessionUsage, ThreadRecord } from '../../core/contract'
+import { matchOpen } from '../../core/open-programs'
 import { detectFolder, FileCache, forEachLine, mapWithConcurrency, type ForEachLine } from './lib/files'
-import { findOpen, matchOpen, type System } from './lib/open'
+import { findOpen, type System } from './lib/open'
 import { parseRollout, type Rollout, type Uses } from './lib/rollout'
 
 const AT_ONCE = 8
