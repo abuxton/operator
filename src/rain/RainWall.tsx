@@ -12,6 +12,7 @@ import { useLook } from '../theme/look'
 import { drawLive } from './draw-live'
 import { arrangeLive, createLive, settleLive, stepLive } from './live'
 import { mixColumns } from './order'
+import { RABBIT } from './icons'
 import { RainFill } from './RainFill'
 import styles from './RainWall.module.css'
 import { isPointing } from './useLetGo'
@@ -266,7 +267,7 @@ function Sessions({ mode, layout, groups, agents, start, picked, onPick, onPress
                 onBlur={(event) => { if (event.currentTarget.isConnected) focused.current = null }}
                 onClick={(event) => click(event, group, stream)}>
                 {stream.kind === 'main' && (
-                  <span aria-hidden="true"><b><AgentMark {...agents.get(group.agent)} /></b> {stream.label}{group.stale && ' (STALE)'}</span>
+                  <span aria-hidden="true">{place.form === 'title' && group.waiting && <i className={styles.waits}>{RABBIT}</i>}<b><AgentMark {...agents.get(group.agent)} /></b> {stream.label}{group.stale && ' (STALE)'}</span>
                 )}
               </button>
             ))}

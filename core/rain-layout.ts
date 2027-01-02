@@ -120,11 +120,11 @@ export function layoutDownpour(groups: StreamGroup[], { width, height }: Area, d
   return { groups: placed, hiddenSessions: groups.length - shown.length }
 }
 
-/** The running sessions and then the most recent, still in their own order. */
+/** The sessions that wait for the person, then the running ones and then the most recent, still in their own order. */
 function keepBest(groups: StreamGroup[], count: number): StreamGroup[] {
   if (count >= groups.length) return groups
   const best = [...groups].sort((a, b) =>
-    Number(b.status === 'running') - Number(a.status === 'running') || b.activeAt - a.activeAt)
+    Number(b.waiting) - Number(a.waiting) || Number(b.status === 'running') - Number(a.status === 'running') || b.activeAt - a.activeAt)
   const kept = new Set(best.slice(0, count))
   return groups.filter((group) => kept.has(group))
 }
@@ -193,7 +193,7 @@ export function layoutMonitors(groups: StreamGroup[], { width, height }: Area, d
 
   const attempt = (kept: StreamGroup[], isTitle: (group: StreamGroup) => boolean) => {
     const titles = kept.filter(isTitle)
-    const running = kept.filter((group) => group.status === 'running')
+    const running = kept.filter((group) => group.status === 'running' && !isTitle(group))
     const quiet = kept.filter((group) => group.status !== 'running' && !isTitle(group))
     const bars = Math.max(1, Math.min(titles.length, Math.floor(box.width / TITLE_BAR.width)))
     const barsHeight = Math.ceil(titles.length / bars) * TITLE_BAR.height
@@ -210,22 +210,37 @@ export function layoutMonitors(groups: StreamGroup[], { width, height }: Area, d
     ]
   }
 
-  const quietTitles = (group: StreamGroup) => group.status !== 'running'
+  // A title has no room for the rabbit, so a session that waits keeps its streams.
+  const quietTitles = ({ status, waiting }: StreamGroup) => status !== 'running' && !waiting
   const whole = attempt(groups, () => false)
-    ?? attempt(groups, ({ status }) => status === 'ended')
+    ?? attempt(groups, ({ status, waiting }) => status === 'ended' && !waiting)
     ?? attempt(groups, quietTitles)
   if (whole) return { groups: whole, hiddenSessions: 0 }
 
   // Too many even so. Find how many fit.
-  let [low, high] = [0, groups.length - 1]
-  let best: Placed[] = []
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2)
-    const placed = attempt(keepBest(groups, middle), quietTitles)
-    if (placed) [low, best] = [middle, placed]
-    else high = middle - 1
+  const most = (isTitle: (group: StreamGroup) => boolean) => {
+    let [low, high] = [0, groups.length]
+    let best: Placed[] = []
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2)
+      const placed = attempt(keepBest(groups, middle), isTitle)
+      if (placed) [low, best] = [middle, placed]
+      else high = middle - 1
+    }
+    return best
   }
-  return { groups: best, hiddenSessions: groups.length - best.length }
+  const best = most(quietTitles)
+  const waiting = groups.filter((group) => group.waiting)
+  if (best.length >= waiting.length) return { groups: best, hiddenSessions: groups.length - best.length }
+
+  // More wait than there is room for, so the ones that did something longest ago become titles, which say that they wait.
+  for (let screens = best.length; screens >= 0; screens--) {
+    const onScreen = new Set(keepBest(waiting, screens))
+    const placed = attempt(waiting, (group) => !onScreen.has(group))
+    if (placed) return { groups: placed, hiddenSessions: groups.length - placed.length }
+  }
+  const titles = most(() => true)
+  return { groups: titles, hiddenSessions: groups.length - titles.length }
 }
 
 const inset = ({ x, y, width, height }: Box): Box => ({ x: x + GAP / 2, y: y + GAP / 2, width: width - GAP, height: height - GAP })

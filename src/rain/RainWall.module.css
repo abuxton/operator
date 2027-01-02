@@ -27,11 +27,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The white rabbit, where a session has no streams for it to hop through. */
+.main i.waits { display: inline-block; margin-inline-end: 6px; transform: scaleY(-1); color: var(--op-rain-head); font-style: normal; font-weight: 700; }
 .main b { color: var(--agent, var(--op-accent-text)); }
 .session[data-frame='true'] .main span { border-top: 1px solid color-mix(in srgb, currentColor 45%, transparent); text-align: start; }
 .session[data-form='title'] .main span { border-top: 0; }
 .session[data-picked='true'] .main span { background: var(--op-accent); color: var(--op-on-accent); }
-.session[data-picked='true'] .main b { color: inherit; }
+.session[data-picked='true'] .main b, .session[data-picked='true'] .main i.waits { color: inherit; }
 .stream { position: absolute; top: 0; }
 .stream[data-picked='true'] { background: color-mix(in srgb, currentColor 14%, transparent); }
 .main:focus-visible, .stream:focus-visible { outline-offset: -2px; }
