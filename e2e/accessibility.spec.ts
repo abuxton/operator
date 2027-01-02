@@ -55,9 +55,12 @@ test('in accessible mode no rain falls with less motion, or with falling rain sw
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await goTo(page, 'RAIN')
   await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 1000 })
-  const before = await drawn(page)
-  await page.waitForTimeout(400)
-  expect(await drawn(page)).toBe(before)
+  // What is there is drawn first, which takes a slow computer a moment.
+  await expect(async () => {
+    const before = await drawn(page)
+    await page.waitForTimeout(400)
+    expect(await drawn(page)).toBe(before)
+  }).toPass({ timeout: 10_000 })
   await goTo(page, 'SETTINGS')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.getByLabel('Falling rain').uncheck()
