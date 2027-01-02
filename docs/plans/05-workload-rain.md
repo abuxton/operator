@@ -201,28 +201,20 @@ adam asked for this on 2027-01-01: a random order makes the marks more subtle. I
 
 **Done when:** tests pass.
 
-## Job 5.10: Full-page rain
+## Job 5.10: Full-page rain (built, PR 173)
 
-**Needs:** 5.4, 5.8 and 17.3. **Files:** `src/rain/`, `src/screens/Rain/`, the help panel, `core/keys.ts`, and tests
+**Needs:** 5.4, 5.8 and 17.3. **Files:** `src/rain/{FullRain,RainView}.tsx`, `src/rain/full.ts` and test, `src/rain/useRainLayout.ts`, `src/screens/Rain/`, `core/keys.ts`, `e2e/full-rain.spec.ts`
 
 adam, 2027-01-02: "the rain page should keep raining until focused then change to the rain or monitor layout as it does now. and you should be able to use escape button to come back up that dig down so monitor to rain to full page rain."
 
-**Build**
-- RAIN opens as full-page rain: no titles and no bar below it. A click, Enter or an arrow key shows Downpour, and from there everything is as before. Pointing alone changes nothing **[call]**.
+**As built**
+- RAIN opens as full-page rain: each agent's colour and characters, no titles and no panel below. A click, Enter or an arrow key shows Downpour, and from there everything is as before. Pointing alone only shows the words SHOW THE SESSIONS for a few seconds **[call]**.
 - Escape goes up one level at a time: Monitors, Downpour, full page. On a wall, once more closes it.
-- A session that waits for the person still shows, as a large white rabbit. A visit of 17.3 can be pressed too.
-- FULL RAIN joins the controls in the help.
+- A session that waits for the person shows as a large white rabbit, the words say how many wait, and `r` goes there. A visit of 17.3 sits in the lower half and can be pressed.
+- FULL RAIN joins the controls in the help. The View menu has only Downpour and Monitors.
 - "For a while" settles into Monitors from the full page too.
-- With reduced motion and in accessible mode there is no full page, and everything stays as it is.
-- It costs no more per frame than Downpour. Measure both in the rain lab, because adam asked about performance.
-
-**Tests**
-- Down with a click, with Enter and with an arrow, and up with Escape, one level at a time, in the window and on a wall.
-- Pointing at the full page leaves it as it is.
-- A waiting session can be seen and opened from the full page.
-- In accessible mode, RAIN opens as before.
-
-**Done when:** tests pass.
+- With reduced motion, in accessible mode and with falling rain off there is no full page, and everything stays as it was.
+- Cost: a column is drawn again only when its drop reaches another row. The median frame is 1.0 ms, against 1.6 ms for Downpour, on Linux without a graphics chip. It isn't measured on a Mac.
 
 ## Task 5.6: Leave it running (person)
 
