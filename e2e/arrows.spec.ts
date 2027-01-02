@@ -65,10 +65,25 @@ test('a mouse click lets go of the arrows, and Tab takes them up again', async (
   // Opened by mouse, the screen still starts with itself and not with the sidebar.
   await page.keyboard.press('ArrowDown')
   await expect(page.locator('main button:focus')).toHaveCount(1)
+  await page.evaluate(() => {
+    const log: string[] = (window as never as { log: string[] }).log = []
+    for (const type of ['pointerdown', 'click', 'keydown', 'keyup', 'scroll', 'focusin', 'blur', 'focus', 'resize']) window.addEventListener(type, (e) => { setTimeout(() => log.push(`${Math.round(performance.now())} ${type} ${e.target instanceof Element ? e.target.tagName + '.' + e.target.className : 'window'} ${e.defaultPrevented} ${document.querySelector('main [data-scroll]')?.scrollTop}`)) }, true)
+  })
   await page.getByRole('heading', { level: 1 }).click()
   const before = await scrolled(page)
   await page.keyboard.press('ArrowDown')
-  await expect.poll(() => scrolled(page)).toBeGreaterThan(before)
+  const say = (what: string) => page.evaluate((what) => {
+    const s = document.querySelector('main [data-scroll]')!, e = document.activeElement!
+    return `STUCK ${what} ${JSON.stringify([s.scrollTop, s.scrollHeight, s.clientHeight, e.tagName, e.id, e.textContent?.slice(0, 20), document.hasFocus(), document.visibilityState, document.querySelector('[data-rain]')?.outerHTML.slice(0, 120), (window as never as { log: string[] }).log])}`
+  }, what)
+  const moved = await expect.poll(() => scrolled(page), { timeout: 6000 }).toBeGreaterThan(before).then(() => true, () => false)
+  if (!moved) {
+    console.log(await say('first'))
+    await page.keyboard.press('ArrowDown')
+    await page.waitForTimeout(1500)
+    console.log(await say('second press'))
+  }
+  expect(moved).toBe(true)
   await expect(page.locator('main button:focus')).toHaveCount(0)
   await page.keyboard.press('Tab')
   const at = await focus(page).elementHandle()
