@@ -65,13 +65,19 @@ Measured on 2027-01-02 on adam's Mac, before job 31.1, with 11 sessions. The fig
 | Locked with the screens off, window left open | 23.5% |
 | Locked with the screens off, then hidden | 22.9% |
 
-Still to measure: the same after job 31.1, the locked Mac after job 31.5, and memory after a day.
+After job 31.1, on the same Mac with 11 sessions, other merged changes included: 12.6% with one window, 18.3% with a wall as well, 1.2% when fully covered, 0.5% hidden. So the rain needs no more work.
+
+With 0.1.3: the packaged app's window is there 0.4 s after the start. All processes together held 544 MB after 1.5 minutes. The graphics process used 7 to 8% with 176 real sessions, and 13 to 14% with 200 on screen.
+
+Still to measure: a window that is open when the Mac locks, the cost of a frame in the rain lab, and memory after a day.
 
 ## Job 31.5: Rest while the computer is locked
 
-**Files:** `electron/away.ts` and test, `src/rain/rest.ts`, `src/rain/loop.ts` and test, `e2e/away.spec.ts`
+**Files:** `electron/away.ts`, `electron/screen-lock.ts` and tests, `src/rain/rest.ts`, `src/rain/loop.ts` and test, `e2e/away.spec.ts`
 
 Behind the lock the page still counts as visible, so the rain went on falling with the screens off. The main process hears from the system when the screen is locked and unlocked, and tells each window. The one loop that moves everything then stops, and goes on from where it was. Sessions are read every 30 seconds for the menu bar icon, as when no window shows, and once more at the unlocking. Someone who uses a window ends the rest too, in case the unlocking was missed.
+
+The system only says what changes, so an Operator that was started behind the lock went on drawing, as after an update on adam's Mac: 18 to 20% of a core. Electron's `getSystemIdleState` doesn't help, because on a Mac it only repeats the notices that came since the start. `electron/screen-lock.ts` therefore asks `ioreg` once at the start, and again when a window gets the focus while Operator thinks the Mac is locked.
 
 A computer that sleeps needs nothing, because nothing runs then. Screens that go off without the lock aren't noticed: the system doesn't say so.
 
