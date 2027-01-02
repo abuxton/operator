@@ -53,8 +53,11 @@ export function createCli({ dir, home, log, processes, platform = process.platfo
   let unreadable = new Set<string>()
 
   const namesIn = (folder: string) => fs.promises.readdir(folder).catch(() => [])
-  /** Reads a small file whole. */
-  const whole = <T>(of: (content: string) => T) => (file: string) => fs.promises.readFile(file, 'utf8').then(of, () => null)
+  /** Reads a small file whole. One that Grok is still writing is half there, and then what was made of it before stays. */
+  const whole = <T>(of: (content: string) => T) => (file: string) => fs.promises.readFile(file, 'utf8').then((content) => {
+    JSON.parse(content)
+    return of(content)
+  }).catch(() => null)
 
   /** The sessions' folders. Grok puts them in one for each project. */
   async function foldersOf(only?: string): Promise<string[]> {

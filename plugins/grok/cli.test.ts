@@ -257,6 +257,14 @@ describe('grok/cli', () => {
     expect(await only()).toMatchObject({ promptCount: 1, usage: undefined, updatedAt: at(9) })
   })
 
+  it('keeps what it knew while Grok is still writing a file', async () => {
+    const platform = cli()
+    const folder = write(dir, { usage: usage({ ended: 9, input: 1000, output: 50 }) })
+    const before = await platform.scan()
+    for (const name of ['summary.json', 'usage.json']) fs.writeFileSync(path.join(folder, name), fs.readFileSync(path.join(folder, name), 'utf8').slice(0, 40))
+    expect(await platform.scan()).toMatchObject([{ title: before[0].title, usage: before[0].usage }])
+  })
+
   it('counts what it can\'t read, and passes over half a line', async () => {
     const counts: number[] = []
     const platform = cli({ unreadable: (count: number) => counts.push(count) })
