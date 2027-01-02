@@ -8,7 +8,7 @@ const kits = JSON.parse(fs.readFileSync(path.join(process.env.FAKE_NPX, 'kits.js
 fs.appendFileSync(path.join(process.env.FAKE_NPX, 'ran.txt'), `${args.join(' ').replaceAll('\n', ' ')}\n`)
 const after = (flag) => args.flatMap((arg, n) => (arg === flag ? [args[n + 1]] : []))
 const say = (answer) => console.log(JSON.stringify(answer))
-const DIRS = { 'claude-code': '.claude/skills', 'github-copilot': '.agents/skills', codex: '.agents/skills', universal: '.agents/skills' }
+const DIRS = { 'claude-code': '.claude/skills', 'github-copilot': '.agents/skills', codex: '.agents/skills', grok: '.agents/skills', universal: '.agents/skills' }
 
 if (args.includes('-e')) {
   say(Object.entries(DIRS).map(([id, dir]) => ({ id, projectSkillsDir: dir, globalSkillsDir: path.join(process.env.FAKE_NPX, 'home', dir), universal: dir.startsWith('.agents') })))

@@ -395,6 +395,7 @@ People should know which agents they can and can't use, and get help when they t
 | Apple's `fm chat` | Limited, v1 | macOS 27 only. It saves chats in `~/.fm/sessions`. They have no tokens, and no times for single messages |
 | Other apps that use Apple's model | Can't | No record of it was found that Operator could read |
 | Codex CLI | Limited, after 0.1.2 | It doesn't record when it asks for permission, so the rabbit shows only for its questions |
+| Grok CLI | Limited, after 0.1.2 | In an editor it counts as running only while it works. Skills from its plugins don't show |
 | Gemini CLI, Cursor, OpenCode | Not yet | Nobody has checked what they record |
 
 The list for agents without a plugin is a data file in `plugins/`. The rest comes from the manifests. The PLUGINS screen and `docs/supported-agents.md` show the same list.
