@@ -23,31 +23,41 @@ async function ready(page: Page) {
   return sounds(page)
 }
 
-test('each sound can be heard, ends in time, and is never too loud', async ({ launch }) => {
+test('each sound is heavy, ends in time, and is never too loud', async ({ launch }) => {
   const { page } = await launch()
   // The recipes alone, as the app has them, in a context that renders faster than it plays.
   const code = ts.transpileModule(readFileSync('src/sound/recipes.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } }).outputText
   const measured = await page.evaluate(async (source) => {
     const made = {} as typeof import('../src/sound/recipes')
     new Function('exports', source)(made)
-    const render = async (name: 'boot' | 'load' | 'settle', options?: object) => {
+    const render = async (name: 'boot' | 'load' | 'settle', options?: object, below?: number) => {
       const ctx = new OfflineAudioContext(1, 48_000 * 4, 48_000)
       const limited = made.limiter(ctx)
-      limited.connect(ctx.destination)
+      const filter = ctx.createBiquadFilter()
+      if (below) filter.frequency.value = below
+      limited.connect(below ? filter : ctx.destination)
+      filter.connect(ctx.destination)
       made.RECIPES[name](ctx, limited, 0, options as never)
       const samples = (await ctx.startRendering()).getChannelData(0)
       const loudest = (from: number, to = 4) => samples.slice(from * 48_000, to * 48_000).reduce((most, value) => Math.max(most, Math.abs(value)), 0)
       const lasts = (made.LASTS[name] as (options: unknown) => number)(options)
-      return { name, peak: loudest(0), after: loudest(lasts), print: samples.reduce((sum, value, i) => sum + value * (i % 997), 0) }
+      const energy = samples.reduce((sum, value) => sum + value * value, 0)
+      return { name, energy, peak: loudest(0), after: loudest(lasts), print: samples.reduce((sum, value, i) => sum + value * (i % 997), 0) }
+    }
+    /** With the part of its energy that is bass. */
+    const weigh = async (...[name, options]: Parameters<typeof render>) => {
+      const [whole, bass] = await Promise.all([render(name, options), render(name, options, 150)])
+      return { ...whole, bass: bass.energy / whole.energy }
     }
     return Promise.all([
-      render('boot'), render('load', { screen: 1 }), render('load', { screen: 1 }), render('load', { screen: 2 }),
-      render('settle', { sessions: 60, durationMs: 1300 }), render('settle', { sessions: 1, durationMs: 1300 }),
+      weigh('boot'), weigh('load', { screen: 1 }), weigh('load', { screen: 1 }), weigh('load', { screen: 2 }), weigh('load', { screen: 6 }),
+      weigh('settle', { sessions: 60, durationMs: 1300 }), weigh('settle', { sessions: 1, durationMs: 1300 }),
     ])
   }, code)
-  for (const { name, peak, after } of measured) {
+  for (const { name, peak, after, bass } of measured) {
+    expect(bass, `${name}, the part that is bass`).toBeGreaterThan(0.5)
     expect(peak, name).toBeGreaterThan(0.05)
-    expect(peak, name).toBeLessThanOrEqual(0.25)
+    expect(peak, name).toBeLessThanOrEqual(0.5)
     expect(after, `${name}, once it is over`).toBeLessThan(0.001)
   }
   const [, sessions, again, tokens] = measured
@@ -64,7 +74,7 @@ test('the start-up sounds without a click, then the audio rests', async ({ launc
   await startAgain(page)
   expect((await running).text()).toBe('audio runs, clicked: false')
   await settled(page)
-  // The first screen falls under the start-up's hum.
+  // The first screen falls under the start-up's rumble.
   expect(await sounds(page)).toBe(1)
   await expect.poll(() => audio(page)).toEqual(['suspended'])
 })

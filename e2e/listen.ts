@@ -8,6 +8,7 @@ export async function listen(target: Pick<Page, 'addInitScript'>): Promise<void>
   await target.addInitScript(() => {
     const heard: Heard = window.heard = { contexts: [], sounds: [] }
     const limiters = new Set<AudioNode>()
+    const limited = new Set<AudioContext>()
     window.AudioContext = class extends AudioContext {
       constructor() {
         super()
@@ -16,7 +17,9 @@ export async function listen(target: Pick<Page, 'addInitScript'>): Promise<void>
       }
       createWaveShaper() {
         const limiter = super.createWaveShaper()
-        limiters.add(limiter)
+        // The first one it makes. Others are distortion inside a sound.
+        if (!limited.has(this)) limiters.add(limiter)
+        limited.add(this)
         return limiter
       }
     }

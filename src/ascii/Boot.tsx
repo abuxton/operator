@@ -40,7 +40,7 @@ export function Boot({ lines, agents, onDone }: { lines: string[]; agents: strin
       clearInterval(typing)
       clearTimeout(end)
       window.removeEventListener('keydown', onKeyDown)
-      // Its hum rings on after the start-up, unless that was cut short.
+      // Its rumble rings on after the start-up, unless that was cut short.
       if (!ended) stop()
     }
   }, [play, stop])
