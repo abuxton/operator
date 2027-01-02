@@ -6,8 +6,9 @@ import { skillsFrom } from '../../core/skill-folders'
 import { reviewSkill, type ReviewedFile } from '../../core/skill-review'
 import type { SkillDetail } from '../../core/skills'
 import { isSkillName, type SkillSource } from '../../core/skills-cli'
-import { leftOut, ratingsOf, sourceLinks, type Staged, type StagedSkill } from '../../core/staging'
+import { leftOut, ratingsOf, sourceLinks, STAGE_LIMIT_MS, type Staged, type StagedSkill } from '../../core/staging'
 import type { SkillStore } from '../skill-store'
+import { ToolError } from '../tools/run'
 import type { SkillsCli } from './cli'
 import { lockFile, readLock } from './locks'
 
@@ -45,7 +46,7 @@ export function createStager({ cli, folder, store, env = process.env }: Options)
   async function fetch(id: string, source: SkillSource, signal: AbortSignal): Promise<Staged> {
     const dir = dirOf(id)
     await mkdir(dir, { recursive: true })
-    const { results, said } = await cli.run({ do: 'stage', source: source.source }, { cwd: dir, signal })
+    const { results, said } = await cli.run({ do: 'stage', source: source.source }, { cwd: dir, signal, timeoutMs: STAGE_LIMIT_MS })
     const { listSkills, readSkillFile } = skillsFrom(async () => [{ dir: path.join(dir, '.agents/skills'), scope: 'project', projectDir: dir }])
     const [defs, lock] = await Promise.all([listSkills([]), readLock(lockFile(dir, '', {}))])
     const keep: Kept = { staged: { id, source, skills: [], leftOut: leftOut(said, source) }, defs: new Map(), read: (def, name) => readSkillFile(def.refId, name) }
@@ -85,6 +86,9 @@ export function createStager({ cli, folder, store, env = process.env }: Options)
         return await fetch(id, source, stop.signal)
       } catch (error) {
         await rm(dirOf(id), { recursive: true, force: true })
+        if (error instanceof ToolError && error.kind === 'time') {
+          throw new Error(`${source.source} didn’t arrive within ${STAGE_LIMIT_MS / 60_000} minutes, so Operator stopped. Nothing was installed. The connection may be slow, or Git was waiting for an answer in another window.`, { cause: error })
+        }
         throw error
       } finally {
         running.delete(id)

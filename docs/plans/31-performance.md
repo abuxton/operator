@@ -49,6 +49,30 @@ A session that is being written is read from where the last scan stopped. It is 
 
 Only if a Mac's own sessions are large enough for it to matter.
 
+On adam's Mac there are 330 Claude Code files of 1.4 GB together, 12 of them over 20 MB and the largest 265 MB, so this job was done.
+
 ## Task 31.4: Measure on a Mac
 
 Processor use of every Operator process with the rain falling, on one screen and on all, and with the window hidden. Memory after a day. The number and sizes of the session files.
+
+Measured on 2027-01-02 on adam's Mac, before job 31.1, with 11 sessions. The figures are shares of one core for all processes together.
+
+| What | Cost |
+|---|---|
+| Unlocked, one window of 1200 by 750 at 120 Hz | 16.6% |
+| Unlocked, with a wall of 2560 by 1440 as well | 26.1% |
+| Unlocked, window hidden | 0.7% |
+| Locked with the screens off, window left open | 23.5% |
+| Locked with the screens off, then hidden | 22.9% |
+
+Still to measure: the same after job 31.1, the locked Mac after job 31.5, and memory after a day.
+
+## Job 31.5: Rest while the computer is locked
+
+**Files:** `electron/away.ts` and test, `src/rain/rest.ts`, `src/rain/loop.ts` and test, `e2e/away.spec.ts`
+
+Behind the lock the page still counts as visible, so the rain went on falling with the screens off. The main process hears from the system when the screen is locked and unlocked, and tells each window. The one loop that moves everything then stops, and goes on from where it was. Sessions are read every 30 seconds for the menu bar icon, as when no window shows, and once more at the unlocking. Someone who uses a window ends the rest too, in case the unlocking was missed.
+
+A computer that sleeps needs nothing, because nothing runs then. Screens that go off without the lock aren't noticed: the system doesn't say so.
+
+**Done when:** nothing is drawn while the computer is locked, and the rain falls again after.

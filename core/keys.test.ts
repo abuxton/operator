@@ -66,8 +66,8 @@ describe('the list', () => {
 
   it('shows each screen its own keys, and walls only those that work there', () => {
     expect(keysFor('rain').here).toEqual(['sessions', 'columns', 'open', 'rabbit', 'layout', 'toControls', 'controls'])
-    expect(keysFor('tokens').here).toEqual([])
-    expect(keysFor('activity').here).toEqual(['days', 'weeks'])
+    expect(keysFor('tokens').here).toEqual(['move', 'use', 'letGo'])
+    expect(keysFor('activity').here).toEqual(['move', 'use', 'letGo', 'days', 'weeks'])
     expect(keysFor('tokens').everywhere).toEqual(['help', 'back', 'screens', 'screensAlways', 'toSettings', 'refresh', 'window'])
     expect(keysFor('wall')).toEqual({ everywhere: ['help', 'back'], here: ['sessions', 'columns', 'open', 'rabbit', 'layout'] })
   })

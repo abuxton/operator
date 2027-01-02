@@ -40,8 +40,8 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 10 | [Installers and updates](10-release.md) | 04 | v1 |
 | 25 | [Meet accessibility standards](25-accessibility.md) | 24 | 0.1.1 |
 | 26 | [Mac menus and a menu bar icon](26-mac-menus.md) | 24 | 0.1.1 |
-| 14 | [See and review skills](14-skills.md) | 06 | first after v1 |
-| 15 | [Install, update and remove skills](15-install-skills.md) | 14 | first after v1 |
+| 14 | [See and review skills](14-skills.md) | 06 | 0.1.2 |
+| 15 | [Install, update and remove skills](15-install-skills.md) | 14 | 0.1.2 |
 | 27 | [Codex CLI plugin](27-codex.md) | 04, 14, 20 | after 0.1.2 |
 | 28 | [Grok CLI plugin](28-grok.md) | 27 | after 0.1.2 |
 | 29 | [OpenCode plugin](29-opencode.md) | 28 | after 0.1.2 |
@@ -58,15 +58,14 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 
 02 and 03 can run side by side. So can 05, 06, 07 and 20.
 
-The first release is 0.1.1 (2027-01-01). It has everything planned for the first version, and also 25 and 26.
+The first release is 0.1.1 (2027-01-01). It has everything planned for the first version, and also 25 and 26. 0.1.2 (2027-01-02) adds 14 and 15, and is the first that Homebrew installs (10.10).
 
 **What comes next:**
 
 | When | What |
 |---|---|
-| First | 10.10, which puts Operator in Homebrew once 0.1.1 is published |
-| When someone has time at a Mac | 25.5, VoiceOver. 26.3, the menus and the icon. 24.4, the keys |
-| Then, in this order (adam, 2027-01-01) | Skills: 14, then 15. The review and refactor for performance ([31](31-performance.md), issue #84). 17, the other easter eggs, and 16, load sounds. 8.5, archive and delete |
+| When someone has time at a Mac | 25.5, VoiceOver. 26.3, the menus and the icon |
+| In this order (adam, 2027-01-01) | Skills, 14 and 15, are done. Next, the review and refactor for performance ([31](31-performance.md), issue #84). 17, the other easter eggs, and 16, load sounds. 8.5, archive and delete |
 | Later, in any order | 10.5 to 10.8, 18.1, 19.1 and 19.2. 11, 12 and 13. The project map (issue #45) |
 
 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
