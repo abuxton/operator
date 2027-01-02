@@ -70,7 +70,10 @@ export function App({ initialSettings, platform, version }: {
   const [link, setLink] = useState<ScreenLink | null>(null)
   const [section, setSection] = useState<{ id: string } | null>(null)
   const [refreshAsked, setRefreshAsked] = useState<object | null>(null)
+  /** The start-up ran to its end, so the first screen falls under its hum. */
+  const [humming, setHumming] = useState(false)
   const goTo = useCallback((screen: ScreenId, to?: ScreenLink | SectionLink) => {
+    setHumming(false)
     setLink(to && !('section' in to) ? { ...to } : null)
     setSection(to && 'section' in to ? { id: to.section } : null)
     setRefreshAsked(null)
@@ -204,7 +207,7 @@ export function App({ initialSettings, platform, version }: {
                         <SectionContext.Provider value={section}>
                           <RefreshContext.Provider value={refreshAsked}>
                             {!booting && (
-                              <RainLayer key={current} screen={SCREENS.findIndex(({ id }) => id === current)}>
+                              <RainLayer key={current} screen={SCREENS.findIndex(({ id }) => id === current)} silent={humming}>
                                 <ScreenBoundary label={label}>
                                   <Suspense fallback={null}><Screen /></Suspense>
                                 </ScreenBoundary>
@@ -230,7 +233,7 @@ export function App({ initialSettings, platform, version }: {
             )}
           </div>
           <Announcer label={label} />
-          {booting && !still && <StartUp settings={settings} version={version} onDone={endBoot} />}
+          {booting && !still && <StartUp settings={settings} version={version} onDone={(byItself) => { setHumming(byItself); endBoot() }} />}
         </SoundContext.Provider>
       </LookProvider>
     </SettingsContext.Provider>

@@ -1,21 +1,24 @@
 import { readFileSync } from 'node:fs'
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import ts from 'typescript'
 import { expect, test } from './app'
 import { audio, listen, sounds, startAgain } from './listen'
 
 const demo = { env: { OPERATOR_DEMO: '1' } }
-const starting = (page: Page) => page.getByRole('status', { name: 'Operator is starting' })
 const settled = (page: Page) => page.locator('[data-rain="settled"]').waitFor()
 const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click()
 const button = (page: Page) => page.getByRole('navigation').getByRole('button', { name: 'SOUND', exact: true })
 
-/** The home screen after a start-up that was skipped, with every sound from here on counted. */
+/** The home screen after a start-up that was skipped, and how many sounds there were. */
 async function ready(page: Page) {
   await listen(page)
+  // Pressed by the page as soon as the start-up sounds, because on a slow computer that is over before a test gets to it.
+  await page.addInitScript(() => {
+    const press = () => (window.heard.sounds.length ? window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) : requestAnimationFrame(press))
+    requestAnimationFrame(press)
+  })
   await startAgain(page)
-  await starting(page).waitFor()
-  await page.keyboard.press('Escape')
+  await expect.poll(() => sounds(page)).toBeGreaterThan(0)
   await settled(page)
   return sounds(page)
 }
@@ -141,10 +144,13 @@ test('nothing sounds without movement, in accessible mode or behind the lock', a
   await expect(button(page)).toBeVisible()
   expect(await sounds(page)).toBe(before)
 
-  const lock = (app: ElectronApplication) => app.evaluate(({ powerMonitor }) => { powerMonitor.emit('lock-screen') })
-  await lock(app)
+  // A window that gets the focus counts as unlocked, and other tests' windows pass the focus on as they close.
+  await app.evaluate(({ app, powerMonitor }) => {
+    app.removeAllListeners('browser-window-focus')
+    powerMonitor.emit('lock-screen')
+  })
+  await page.addInitScript(() => window.addEventListener('focus', (event) => event.stopImmediatePropagation(), { capture: true }))
   await startAgain(page)
-  await starting(page).waitFor()
   await page.locator('[data-rain]').waitFor()
   expect(await audio(page)).toEqual([])
 })

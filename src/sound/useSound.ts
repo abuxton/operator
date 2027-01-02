@@ -4,7 +4,7 @@ import { isResting } from '../rain/loop'
 import { createPlayer, gainOf, type Player } from './player'
 
 /** Plays Operator's sounds. Only the main window provides it, so that walls are silent. */
-export const SoundContext = createContext<Omit<Player, 'setVolume'>>({ play: () => {}, stop: () => {}, playing: null })
+export const SoundContext = createContext<Pick<Player, 'play' | 'stop'>>({ play: () => {}, stop: () => {} })
 
 /** The player for this window. It follows the settings, and is silent while nobody can see the window. */
 export function useSound(settings: Settings, accessible: boolean): Player {
