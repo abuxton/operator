@@ -48,6 +48,8 @@
 }
 .item[data-first='bottom'] { margin-top: auto; }
 .item i { width: 20px; font: 400 20px/1 var(--op-font-glyph); text-align: center; }
+/* Struck through, because a narrow sidebar has no room for OFF. */
+.item[aria-pressed='false'] i { background: linear-gradient(to top right, transparent 46%, currentColor 46% 54%, transparent 54%); }
 .item:hover { background: var(--op-panel-hover); color: var(--op-text); }
 .item[aria-current] { background: var(--op-accent); color: var(--op-on-accent); }
 .item[aria-current] .label { font-weight: 700; }

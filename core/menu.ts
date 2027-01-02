@@ -10,7 +10,7 @@ export const SCREEN_IDS = Object.keys(SCREEN_NAMES) as ScreenId[]
 /** The sections of SETTINGS by element id, in their order on the screen. */
 export const SETTINGS_SECTIONS = {
   accessibility: 'Accessibility',
-  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', home: 'Home screen', display: 'Display',
+  colours: 'Colours', 'your-own': 'Your own colours', agents: 'Agents', effects: 'Effects', sound: 'Sound', home: 'Home screen', display: 'Display',
   'menu-bar': 'Menu bar', keyboard: 'Keyboard', 'folder-tags': 'Tags by folder', 'kept-notes': 'Your notes and tags',
   'kept-numbers': 'Daily numbers', programs: 'Programs', 'config-file': 'Config file', about: 'About',
 } as const

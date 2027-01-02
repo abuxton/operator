@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { DEFAULT_CONFIG, FONT_SIZE, type Config, type ConfigPatch } from './config'
 import { agentColor, PRESETS, readableAgentColor, type PresetName } from './palette'
 
-export { ACCESSIBLE, COLUMN_ORDERS, DENSITIES, EFFECTS, FONT_SIZE, RAIN_GLYPHS, SCALE, type RainGlyphs } from './config'
+export { ACCESSIBLE, COLUMN_ORDERS, DENSITIES, EFFECTS, FONT_SIZE, RAIN_GLYPHS, SCALE, VOLUME, type RainGlyphs } from './config'
 
 /** Which screens have a wall or the main window, by display id. The rest is for finding one again when its id has changed. */
 const savedScreen = z.object({ id: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() })
@@ -49,5 +49,5 @@ export function colorOfAgent(settings: Pick<Settings, 'accent' | 'background' | 
 }
 
 /** What accessible mode shows in place of some settings. They are not changed, so they are back when it is off. */
-export const shownIn = <S extends Pick<Settings, 'rain' | 'glow' | 'scanlines' | 'rainFill' | 'columnOrder'>>(settings: S, accessible: boolean): S =>
-  (accessible ? { ...settings, rain: false, glow: 0, scanlines: false, rainFill: 0, columnOrder: 'agent-first' } : settings)
+export const shownIn = <S extends Pick<Settings, 'rain' | 'glow' | 'scanlines' | 'rainFill' | 'columnOrder' | 'sound'>>(settings: S, accessible: boolean): S =>
+  (accessible ? { ...settings, rain: false, glow: 0, scanlines: false, rainFill: 0, columnOrder: 'agent-first', sound: false } : settings)
