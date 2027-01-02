@@ -11,7 +11,7 @@ permissions:
 jobs:
   measure:
     runs-on: macos-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,7 +22,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build
-      - run: npx playwright test --trace off --retries 0 --repeat-each 60 e2e/menus.spec.ts:58
+      - run: npx playwright test --trace off --retries 0 --repeat-each 3 e2e/zz-closing.spec.ts
       - if: always()
         run: |
           sleep 20
