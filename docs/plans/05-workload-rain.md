@@ -201,6 +201,21 @@ adam asked for this on 2027-01-01: a random order makes the marks more subtle. I
 
 **Done when:** tests pass.
 
+## Job 5.10: Full-page rain (built, PR 173)
+
+**Needs:** 5.4, 5.8 and 17.3. **Files:** `src/rain/{FullRain,RainView}.tsx`, `src/rain/full.ts` and test, `src/rain/useRainLayout.ts`, `src/screens/Rain/`, `core/keys.ts`, `e2e/full-rain.spec.ts`
+
+adam, 2027-01-02: "the rain page should keep raining until focused then change to the rain or monitor layout as it does now. and you should be able to use escape button to come back up that dig down so monitor to rain to full page rain."
+
+**As built**
+- RAIN opens as full-page rain: each agent's colour and characters, no titles and no panel below. A click, Enter or an arrow key shows Downpour, and from there everything is as before. Pointing alone only shows the words SHOW THE SESSIONS for a few seconds **[call]**.
+- Escape goes up one level at a time: Monitors, Downpour, full page. On a wall, once more closes it.
+- A session that waits for the person has its white rabbit here too, as small as in Downpour **[adam]**, hopping down through the session's own columns. It was a large one at first, and adam prefers the small one. The words say how many wait, and `r` goes there. A visit of 17.3 sits in the lower half and can be pressed.
+- FULL RAIN joins the controls in the help. The View menu has only Downpour and Monitors.
+- "For a while" settles into Monitors from the full page too.
+- With reduced motion, in accessible mode and with falling rain off there is no full page, and everything stays as it was.
+- Cost: a column is drawn again only when its drop reaches another row. The median frame is 1.0 ms, against 1.6 ms for Downpour, on Linux without a graphics chip. It isn't measured on a Mac.
+
 ## Task 5.6: Leave it running (person)
 
 Use it for a working day with your other screens connected. Unplug and reconnect one. Is it clear at a glance who is busy? Do the streams of one session read as one thing? Is the rain right falling forever, or do you want it to settle? Does splitting sessions across screens work when you're looking for one?

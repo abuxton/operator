@@ -526,17 +526,18 @@ Pointing at or focusing any stream decodes that session **[adam]**: each stream 
 - **Downpour:** all sessions side by side, floor to ceiling.
 - **Monitors:** a wall of framed screens, one per session, with its title below. Running sessions get larger screens.
 
-**The rain is continuous [adam].** The app opens in Downpour, and it falls until the person does something:
+**The rain is continuous [adam].** The app opens in full-page rain, with no titles and nothing below it, and it falls until the person does something:
 
-- Pointing at a session spells it out in place, while its rain keeps falling.
+- A click, Enter or an arrow key shows Downpour. Pointing alone doesn't **[call]**. A session that waits for the person shows all the same: its white rabbit hops down through its own columns, as small as in Downpour **[adam]**. It gets its columns however many sessions there are.
+- In Downpour, pointing at a session spells it out in place, while its rain keeps falling.
 - A click in Downpour opens Monitors, with that session lit. A click in Monitors opens the session.
-- Escape, or DOWNPOUR, goes back to the rain.
+- Escape goes up one level at a time: Monitors, Downpour, full-page rain **[adam]**. DOWNPOUR and FULL RAIN, in the help, go straight there.
 
-**Forever, or for a while [adam].** A setting, THE RAIN FALLS, says whether Downpour settles into Monitors by itself. *Forever* is the default **[call]**. *For a while* settles after 6 seconds, 30 seconds, 1 minute or 5 minutes, starting at 6 seconds. The count starts over while someone reads a session, and stops while the window is hidden. This replaces the first idea, where the app always settled after one cycle.
+**Forever, or for a while [adam].** A setting, THE RAIN FALLS, says whether the rain settles into Monitors by itself. *Forever* is the default **[call]**. *For a while* settles after 6 seconds, 30 seconds, 1 minute or 5 minutes, starting at 6 seconds. The count starts over while someone reads a session, and stops while the window is hidden. This replaces the first idea, where the app always settled after one cycle.
 
 When the layout changes, each group glides to its place over 1.3 seconds, slightly staggered, and its frame and title fade in once it lands. The streams never stop falling.
 
-Each screen has its own layout until Operator closes, and every launch opens in the rain **[call]**. With reduced motion, it opens in Monitors. In accessible mode the rain falls once, for about three seconds, and then settles into Monitors and stands still **[adam]**.
+Each screen has its own layout until Operator closes, and every launch opens in the rain **[call]**. With reduced motion there is no full page, and it opens in Monitors. In accessible mode the rain falls once, for about three seconds, and then settles into Monitors and stands still **[adam]**.
 
 **Screen size [adam]:** both layouts are worked out from the space there is, and again whenever it changes. No sizes are fixed for particular devices. The widths below are the window's, after UI scale.
 
@@ -560,10 +561,10 @@ A monitor is at least 96×78 px. When they don't all fit, ended sessions become 
 - The main window keeps its share while it shows another screen, such as SESSIONS, so looking around doesn't reshuffle the walls. SESSIONS always lists every session.
 - The panel below the rain counts everything and says how many are here: `9 RUNNING · 4 ON THIS SCREEN`.
 - Each wall has its own layout, and settles by the same setting.
-- In a wall's Monitors, clicking a stream opens it in the main window. Escape goes back to the rain, and from there closes that wall, and its sessions move to the others.
+- In a wall's Monitors, clicking a stream opens it in the main window. Escape goes up as in the main window, and from the full page closes that wall, and its sessions move to the others.
 - Unplugging a screen moves its sessions to the others, the main window included. Plugging it back in brings its wall back.
 
-RAIN has no bar of its own: the rain fills the window. Its controls, DOWNPOUR, MONITORS, ALL SCREENS and REFRESH, are at the top of the help and show only while it is open **[adam]**. The panel below the rain shows sessions running, tokens today and how many sessions didn't fit, while no session is being read **[call]**. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
+RAIN has no bar of its own: the rain fills the window. Its controls, FULL RAIN, DOWNPOUR, MONITORS, ALL SCREENS and REFRESH, are at the top of the help and show only while it is open **[adam]**. The panel below the rain shows sessions running, tokens today and how many sessions didn't fit, while no session is being read **[call]**. It doesn't show cost today: agents record cost per session, not per day, so the figure would be a guess. If some agents don't report daily tokens, the line says which ones it covers.
 
 **Shorthand [adam, later]:** a stream's characters will spell a compact code for what it is, readable to someone who knows it. The engine takes each stream's characters from one function, `glyphsFor(target)`. Ticket 13 adds the row to it.
 
