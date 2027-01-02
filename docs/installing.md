@@ -2,6 +2,14 @@
 
 Operator is for Macs with an Apple chip (M1 or later). Download the `.dmg` file from [the latest release](https://github.com/abuxton/operator/releases/latest), open it, and drag Operator to Applications.
 
+macOS stops it the first time. Press **Open Anyway** in System Settings, Privacy & Security, or allow it in a terminal before you open it (optional):
+
+```
+xattr -dr com.apple.quarantine /Applications/Operator.app
+```
+
+This takes off the mark that makes macOS check Operator, and so skips the check. [Read when not to use it](#why-macos-stops-it-the-first-time) first.
+
 ## With Homebrew
 
 ```
@@ -9,7 +17,13 @@ brew tap abuxton/operator https://github.com/abuxton/operator
 brew install --cask abuxton/operator/operator
 ```
 
-The first line tells [Homebrew](https://brew.sh) where Operator is, and is needed once. The second installs the same file as above, after comparing its checksum. macOS still stops it the first time, as below.
+The first line tells [Homebrew](https://brew.sh) where Operator is, and is needed once. The second installs the same file as above, after comparing its checksum.
+
+macOS stops this copy the first time too. Press **Open Anyway**, or allow it with a third line (optional). It does the same as above, and [the same cautions](#why-macos-stops-it-the-first-time) count:
+
+```
+xattr -dr com.apple.quarantine /Applications/Operator.app
+```
 
 **Homebrew asks whether to trust it.** It asks this once for anything that isn't Homebrew's own:
 
