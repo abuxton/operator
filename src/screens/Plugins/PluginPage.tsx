@@ -95,6 +95,7 @@ export function PluginPage({ agent, icons, platforms, color, act, onBack }: Prop
       </Section>
 
       <Section id="plugin-access">
+        <p className={styles.facts}>This is what the plugin declares. Operator doesn't enforce it.</p>
         {packages.map((plugin) => {
           const { access } = plugin
           const declared = ACCESS.flatMap(([key, word]) => access[key].map((each) => `${word}: ${each}`))
@@ -113,7 +114,6 @@ export function PluginPage({ agent, icons, platforms, color, act, onBack }: Prop
             </div>
           )
         })}
-        <p className={styles.facts}>This is what the plugin declares. Operator doesn't enforce it.</p>
       </Section>
 
       <Section id="plugin-about">

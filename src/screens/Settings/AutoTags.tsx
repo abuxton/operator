@@ -48,7 +48,21 @@ export function AutoTags({ rules, locked, save }: { rules: AutoTagRule[]; locked
     <section id="folder-tags">
       <h2>Tags by folder</h2>
       <p className={styles.hint}>Every session that ran in one of these folders, or under it, gets its tags. They come and go with the rule, and your own tags stay as they are.</p>
+      {problem && <p role="alert" className={styles.problem}>{problem}</p>}
       <fieldset className={styles.lock} disabled={locked}>
+        {folder === null
+          ? <button ref={start} className={styles.action} onClick={() => void choose()}>ADD A FOLDER</button>
+          : (
+            <form className={styles.field} onSubmit={add}>
+              <code className={styles.path}>{folder}</code>
+              <div className={styles.choices}>
+                <input autoFocus aria-label={`Tags for ${folder}`} placeholder="tag, another tag" value={typed}
+                  onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') done() }} />
+                <button type="submit">ADD</button>
+                <button type="button" onClick={done}>CANCEL</button>
+              </div>
+            </form>
+          )}
         {rules.length > 0 && (
           <ul className={styles.rules} aria-label="Tags by folder">
             {rules.map((rule, index) => (
@@ -64,21 +78,7 @@ export function AutoTags({ rules, locked, save }: { rules: AutoTagRule[]; locked
             ))}
           </ul>
         )}
-        {folder === null
-          ? <button ref={start} className={styles.action} onClick={() => void choose()}>ADD A FOLDER</button>
-          : (
-            <form className={styles.field} onSubmit={add}>
-              <code className={styles.path}>{folder}</code>
-              <div className={styles.choices}>
-                <input autoFocus aria-label={`Tags for ${folder}`} placeholder="tag, another tag" value={typed}
-                  onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') done() }} />
-                <button type="submit">ADD</button>
-                <button type="button" onClick={done}>CANCEL</button>
-              </div>
-            </form>
-          )}
       </fieldset>
-      {problem && <p role="alert" className={styles.problem}>{problem}</p>}
     </section>
   )
 }

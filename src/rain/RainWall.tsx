@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import type { SessionLink } from '../../core/api'
 import { blend, EMPTY_LAYOUT, layoutDownpour, layoutMonitors, sameLayout, TITLE_HEIGHT, type Area, type Layout, type Placed, type RainLayout } from '../../core/rain-layout'
+import { GLIDE_MS } from '../../core/rain-settle'
 import { sessionLink, type StreamGroup, type WorkloadStream } from '../../core/workload'
 import { AgentMark } from '../shell/AgentMark'
 import { useKeys } from '../shell/useKeys'
@@ -12,14 +13,13 @@ import { mixColumns } from './order'
 import { RainFill } from './RainFill'
 import styles from './RainWall.module.css'
 import { isPointing } from './useLetGo'
+import type { OneFall } from './useOneFall'
 import { useRainCanvas } from './useRainCanvas'
 
 /** A stream that is being decoded. */
 export interface PickedStream { key: string; stream: string }
 
 const RESIZE_MS = 250
-/** How long every session takes to glide to its place in the other layout. */
-const SETTLE_MS = 1300
 const DECODE_MS = 450
 /** How much later the last session sets off than the first, when the whole layout changes. */
 const STAGGER = 0.5
@@ -30,6 +30,8 @@ interface Props {
   groups: StreamGroup[]
   agents: Map<string, AgentLook>
   layout: RainLayout
+  /** Where the one fall of accessible mode is. */
+  oneFall?: OneFall
   picked: PickedStream | null
   onPick(pick: PickedStream | null): void
   onOpen(link: SessionLink): void
@@ -42,8 +44,12 @@ interface Props {
 }
 
 /** The sessions as rain, with a real button over every stream. It fills the element around it. */
-export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen, onExpand, onHidden, onCost }: Props) {
-  const { accessible, atlas, moving, rainSpeed, rainDensity, mixed } = useLook()
+export function RainWall({ groups, agents, layout: mode, oneFall = 'still', picked, onPick, onOpen, onExpand, onHidden, onCost }: Props) {
+  const look = useLook()
+  const { accessible, atlas, rainSpeed, rainDensity, mixed } = look
+  const fallsOnce = oneFall === 'falling' || oneFall === 'landing'
+  const moving = look.moving || fallsOnce
+  const fill = look.oneFall && fallsOnce && mode === 'downpour' ? look.oneFall.rainFill : look.rainFill
   const [area, setArea] = useState<Area>({ width: 0, height: 0 })
   const stage = useRef<HTMLDivElement>(null)
 
@@ -74,21 +80,21 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
     arrangeLive(live.current, groups, target)
     if (sameLayout(now.to, target)) return
     const first = !now.to.groups.length
-    const lasts = first || !moving ? 0 : now.mode === mode ? RESIZE_MS : SETTLE_MS
+    const lasts = first || !moving ? 0 : now.mode === mode ? RESIZE_MS : GLIDE_MS
     // A slide that interrupts the glide to another layout takes over what was left of it.
-    const left = now.lasts === SETTLE_MS ? now.lasts - now.elapsed : 0
+    const left = now.lasts === GLIDE_MS ? now.lasts - now.elapsed : 0
     move.current = { from: now.shown, to: target, shown: lasts ? now.shown : target, mode, elapsed: 0, lasts: Math.max(lasts, lasts && left) }
-    setGliding(lasts === SETTLE_MS || (left > 0 && lasts > 0))
+    setGliding(lasts === GLIDE_MS || (left > 0 && lasts > 0))
   }, [target, groups, mode, moving])
   useLayoutEffect(() => { decoded.current = 0 }, [hot])
   useEffect(() => onHidden?.(target.hiddenSessions), [target, onHidden])
 
   // While the sessions glide to another layout, the filler fades where it was. It comes back once they have landed.
-  const [filled, setFilled] = useState<Layout | null>(null)
+  const [filled, setFilled] = useState<{ layout: Layout; amount: number } | null>(null)
   useEffect(() => {
     const { lasts, elapsed } = move.current
-    if (lasts <= RESIZE_MS || elapsed >= lasts) setFilled(target)
-  }, [target, gliding])
+    if (lasts <= RESIZE_MS || elapsed >= lasts) setFilled({ layout: target, amount: fill })
+  }, [target, gliding, fill])
   const fillCost = useRef(0)
 
   const waiting = useMemo(() => groups.filter((group) => group.waiting).map(({ key }) => key), [groups])
@@ -114,14 +120,14 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
 
   return (
     <div ref={stage} className={styles.wall} data-layout={mode} data-gliding={gliding}>
-      {filled && <RainFill groups={groups} layout={filled} area={area} agents={agents} hot={hot} onCost={(ms) => { fillCost.current = ms }} />}
+      {filled && <RainFill groups={groups} {...filled} moving={moving} area={area} agents={agents} hot={hot} onCost={(ms) => { fillCost.current = ms }} />}
       <canvas ref={canvas} aria-hidden="true" />
       <Sessions layout={target} groups={groups} agents={agents} picked={picked} onPick={onPick} onPress={mode === 'downpour' ? onExpand : onOpen} />
     </div>
   )
 }
 
-type SessionsProps = Omit<Props, 'layout' | 'onOpen' | 'onExpand' | 'onHidden' | 'onCost'> & { layout: Layout; onPress(link: SessionLink): void }
+type SessionsProps = Omit<Props, 'layout' | 'oneFall' | 'onOpen' | 'onExpand' | 'onHidden' | 'onCost'> & { layout: Layout; onPress(link: SessionLink): void }
 
 const NOTE_MS = 3000
 

@@ -2,7 +2,7 @@ import { chmod, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises
 import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test as base } from './app'
 import { scan } from './scan'
 
@@ -67,6 +67,10 @@ test('finds a skill, reviews its collection and installs it, with the keyboard a
   // What the tool could misread is left out, and markup is only text.
   const rows = find(page).getByRole('list', { name: 'Skills found' }).getByRole('listitem')
   await expect(rows).toHaveCount(3)
+  // Where it goes, and another way to name one, are above the results.
+  const top = async (locator: Locator) => (await locator.boundingBox())!.y
+  expect(await top(page.getByText('What you choose goes in shop'))).toBeLessThan(await top(rows.nth(0)))
+  expect(await top(page.getByRole('button', { name: 'NAME A REPOSITORY OR FOLDER' }))).toBeLessThan(await top(rows.nth(0)))
   // One that is named after a word comes first.
   await expect(rows.nth(0)).toContainText('1 install')
   await expect(rows.nth(1)).toContainText('12K installs')
