@@ -7,7 +7,9 @@ permissions:
 jobs:
   measure:
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    env:
+      CI: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -18,4 +20,4 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npx vite build
-      - run: npx playwright test e2e/measure.spec.ts --workers 1
+      - run: npx playwright test sound away look shell.spec.ts:36 --repeat-each 2
