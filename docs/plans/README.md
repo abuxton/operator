@@ -62,7 +62,7 @@ The first release is 0.1.1 (2027-01-01). It has everything planned for the first
 |---|---|
 | First | 10.10, which puts Operator in Homebrew once 0.1.1 is published |
 | When someone has time at a Mac | 25.5, VoiceOver. 26.3, the menus and the icon. 24.4, the keys |
-| Then, in this order (adam, 2027-01-01) | Skills: 14, then 15. The review and refactor for performance (issue #84). 17, the other easter eggs, and 16, load sounds. 8.5, archive and delete |
+| Then, in this order (adam, 2027-01-01) | Skills: 14, then 15. The review and refactor for performance ([28](28-performance.md), issue #84). 17, the other easter eggs, and 16, load sounds. 8.5, archive and delete |
 | Later, in any order | 10.5 to 10.8, 18.1, 19.1 and 19.2. 11, 12 and 13. The project map (issue #45) |
 
 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
