@@ -232,8 +232,7 @@ test('the controls of the rain are in the help, and have arrow keys of their own
   await expect(at('ALL SCREENS')).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Space')
   await expect(at('ALL SCREENS')).toHaveAttribute('aria-pressed', 'false')
-  await page.keyboard.press('ArrowRight')
-  await page.keyboard.press('ArrowRight')
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
   await expect(at('DOWNPOUR')).toBeFocused()
 
   // On into the help, and from there left and right steer the rain as before.

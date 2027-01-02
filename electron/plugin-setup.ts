@@ -59,6 +59,8 @@ export async function setUpPlugins(
   send: (event: OperatorEvent) => void,
   /** Whether the computer is locked. */
   isAway: () => boolean,
+  /** The person opened a session. */
+  onOpened: (key: string) => void,
 ): Promise<Plugins> {
   const metaFolder = path.join(userData, 'meta')
   const meta = await openMetaStore(metaFolder)
@@ -131,7 +133,10 @@ export async function setUpPlugins(
   const none = z.tuple([])
   const id = z.string().max(300)
   handle('sessions.list', none, () => sessions.list())
-  handle('sessions.detail', z.tuple([id]), (key) => reveal.readDetail(key))
+  handle('sessions.detail', z.tuple([id]), (key) => {
+    onOpened(key)
+    return reveal.readDetail(key)
+  })
   handle('sessions.refresh', none, () => sessions.refresh())
   handle('sessions.setMeta', z.tuple([id, metaPatch]), (key, patch) => sessions.setMeta(key, patch))
   handle('sessions.reveal', z.tuple([id, z.int().nonnegative().optional()]), (key, fileIndex) => reveal.reveal(key, fileIndex))

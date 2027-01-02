@@ -4,6 +4,7 @@ import { nextSpot } from '../../core/arrows'
 import { blend, EMPTY_LAYOUT, layoutDownpour, layoutMonitors, sameLayout, TITLE_HEIGHT, type Area, type Layout, type Placed, type RainLayout } from '../../core/rain-layout'
 import { GLIDE_MS } from '../../core/rain-settle'
 import { sessionLink, type StreamGroup, type WorkloadStream } from '../../core/workload'
+import { Visit } from '../eggs/Visit'
 import { AgentMark } from '../shell/AgentMark'
 import { useKeys } from '../shell/useKeys'
 import type { AgentLook } from '../shell/usePlugins'
@@ -15,6 +16,7 @@ import { RainFill } from './RainFill'
 import styles from './RainWall.module.css'
 import { isPointing } from './useLetGo'
 import type { OneFall } from './useOneFall'
+import { mainOf, useAbout } from './useAbout'
 import { useRainCanvas } from './useRainCanvas'
 
 /** A stream that is being decoded. */
@@ -102,6 +104,7 @@ export function RainWall({ groups, agents, layout: mode, oneFall = 'still', star
   }, [target, gliding, fill])
   const fillCost = useRef(0)
 
+  const about = useAbout(groups, agents)
   const waiting = useMemo(() => groups.filter((group) => group.waiting).map(({ key }) => key), [groups])
 
   const canvas = useRainCanvas(moving, (ctx, _width, _height, dt) => {
@@ -127,6 +130,7 @@ export function RainWall({ groups, agents, layout: mode, oneFall = 'still', star
     <div ref={stage} className={styles.wall} data-layout={mode} data-gliding={gliding}>
       {filled && <RainFill groups={groups} {...filled} moving={moving} area={area} agents={agents} hot={hot} onCost={(ms) => { fillCost.current = ms }} />}
       <canvas ref={canvas} aria-hidden="true" />
+      <Visit layout={target} about={about} moving={look.moving} onFollow={onOpen} />
       <Sessions mode={mode} layout={target} groups={groups} agents={agents} start={start} picked={picked} onPick={onPick} onPress={mode === 'downpour' ? onExpand : onOpen} />
     </div>
   )
@@ -135,9 +139,6 @@ export function RainWall({ groups, agents, layout: mode, oneFall = 'still', star
 type SessionsProps = Omit<Props, 'layout' | 'oneFall' | 'onOpen' | 'onExpand' | 'onHidden' | 'onCost'> & { mode: RainLayout; layout: Layout; onPress(link: SessionLink): void }
 
 const NOTE_MS = 3000
-
-/** The stream that names the session, wherever it stands among the others. */
-const mainOf = (streams: WorkloadStream[]) => streams.find(({ kind }) => kind === 'main') ?? streams[0]
 
 /** The buttons over the rain. Left and right go from session to session, from anywhere in the window. Up and down go through one's streams as they stand on the screen, and in Monitors to the session above or below. */
 function Sessions({ mode, layout, groups, agents, start, picked, onPick, onPress }: SessionsProps) {

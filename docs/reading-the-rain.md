@@ -82,6 +82,7 @@ A white, upside-down R hops down through the columns of a session that can't go 
 
 | | |
 |---|---|
+| **Full-page rain** | Where it opens, and it falls until you click it or press Enter or an arrow key. Every session has columns in it, in its agent’s colour. A white R that hops is a session that waits for you. Accessible mode has no full page. |
 | **A group of columns** | One session. Each column has its own mark on top, and pointing at the group spells them out. |
 | **Speed** | Fast is working now. Slow is waiting or idle, and a drizzle has ended. |
 | **Brightness** | Bright did something just now. It fades the longer a session is quiet. |

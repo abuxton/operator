@@ -49,7 +49,7 @@ export function RainView({ view, onView, ...wall }: Omit<ComponentProps<typeof R
   return (
     <>
       {view !== 'full' && <RainWall {...wall} layout={view} start={start} onExpand={() => onView('monitors')} />}
-      <FullRain shown={full} groups={wall.groups} agents={wall.agents} takeFocus={inside.current} onOpen={(byKeyboard) => open(byKeyboard ? 'first' : undefined)} />
+      <FullRain shown={full} groups={wall.groups} agents={wall.agents} takeFocus={inside.current} onFollow={wall.onOpen} onCost={wall.onCost} onOpen={(byKeyboard) => open(byKeyboard ? 'first' : undefined)} />
     </>
   )
 }

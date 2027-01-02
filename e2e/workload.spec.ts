@@ -271,6 +271,7 @@ test('a session that waits for the person says so', async ({ launch }) => {
 test("a session's columns stand in an order of their own, or with the agent first", async ({ launch }) => {
   const { page } = await launch(demo)
   const keys = (await groupsOf(page)).map(({ key }) => key)
+  await intoDownpour(page)
   /** Each session's streams from left to right. The agent's button covers the whole session, so the gap shows its place. */
   const orders = () => rain(page).evaluate((root, keys) => keys.map((key) => {
     const buttons = [...root.querySelectorAll<HTMLElement>(`[data-key="${key}"]`)]

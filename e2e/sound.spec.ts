@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import ts from 'typescript'
-import { expect, test } from './app'
+import { expect, intoDownpour, test } from './app'
 import { audio, listen, sounds, startAgain } from './listen'
 
 const demo = { env: { OPERATOR_DEMO: '1' } }
@@ -78,6 +78,7 @@ test('a screen and the glide to Monitors each have a sound, and reading again ha
   expect(await sounds(page)).toBe(3)
   await go(page, 'RAIN')
   await settled(page)
+  await intoDownpour(page)
   await page.keyboard.press('m')
   await page.locator('[data-layout="monitors"][data-gliding="false"]').waitFor()
   expect(await sounds(page)).toBe(5)
@@ -160,9 +161,9 @@ test('a wall is silent', async ({ launch }) => {
   await listen(page.context())
   await page.keyboard.press('h')
   const [wall] = await Promise.all([app.waitForEvent('window'), page.getByRole('button', { name: 'ALL SCREENS' }).click()])
-  await wall.locator('button[data-stream="main"]').first().waitFor()
+  await intoDownpour(wall)
   await wall.reload()
-  await wall.locator('button[data-stream="main"]').first().waitFor()
+  await intoDownpour(wall)
   await wall.keyboard.press('m')
   await wall.locator('[data-layout="monitors"][data-gliding="false"]').waitFor()
   expect(await audio(wall)).toEqual([])
