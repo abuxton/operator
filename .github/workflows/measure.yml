@@ -23,7 +23,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: defaults write com.github.Electron ApplePersistenceIgnoreState -bool YES
-      - run: npx playwright test --trace off --retries 0 --repeat-each 5 e2e/zz-closing.spec.ts
+      - run: npx playwright test --trace off --retries 0 --repeat-each 8 e2e/zz-closing.spec.ts
       - if: always()
         run: |
           sleep 20
