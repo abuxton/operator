@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { toGroups } from '../core/workload'
-import { expect, resize, test } from './app'
+import { expect, intoDownpour, resize, test } from './app'
 
 const demo = { env: { OPERATOR_DEMO: '1' } }
 const rain = (page: Page) => page.getByRole('toolbar', { name: 'Sessions' })
@@ -46,7 +46,7 @@ test('every session has five streams, and a button for each part of it', async (
 
 test('the rain falls on until a layout is chosen, which holds until the next launch', async ({ launch }) => {
   const { page } = await launch(demo)
-  await expect(rain(page).getByRole('button').first()).toBeAttached()
+  await intoDownpour(page)
   await page.waitForTimeout(7000)
   await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
   await settle(page)
@@ -54,7 +54,7 @@ test('the rain falls on until a layout is chosen, which holds until the next lau
   await goTo(page, 'RAIN')
   await expect(layout(page)).toHaveAttribute('data-layout', 'monitors')
   await page.reload()
-  await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
+  await expect(page.locator('[data-full="falling"]')).toBeVisible()
 })
 
 test('it settles into Monitors by itself when that is the setting, but not while someone reads a session', async ({ launch }) => {
@@ -64,6 +64,7 @@ test('it settles into Monitors by itself when that is the setting, but not while
   await expect(page.getByRole('button', { name: '6 seconds' })).toHaveAttribute('aria-pressed', 'true')
   await goTo(page, 'RAIN')
   await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'settled')
+  await intoDownpour(page)
   const { x, y } = (await rain(page).getByRole('button').first().boundingBox())!
   await page.mouse.move(x + 6, y + 6, { steps: 3 })
   await page.waitForTimeout(6500)
@@ -118,7 +119,7 @@ test('a click in the rain opens the block layout, another opens the session, and
   const { page } = await launch(demo)
   await groupsOf(page)
   await expect(page.locator('[data-rain]')).toHaveAttribute('data-rain', 'settled')
-  await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
+  await intoDownpour(page)
   const session = rain(page).getByRole('group').nth(3)
   const key = await session.getByRole('button').first().getAttribute('data-key')
   // The second click of a double click must not open whatever has moved under the pointer.
@@ -270,6 +271,7 @@ test('a session that waits for the person says so', async ({ launch }) => {
 test("a session's columns stand in an order of their own, or with the agent first", async ({ launch }) => {
   const { page } = await launch(demo)
   const keys = (await groupsOf(page)).map(({ key }) => key)
+  await intoDownpour(page)
   /** Each session's streams from left to right. The agent's button covers the whole session, so the gap shows its place. */
   const orders = () => rain(page).evaluate((root, keys) => keys.map((key) => {
     const buttons = [...root.querySelectorAll<HTMLElement>(`[data-key="${key}"]`)]

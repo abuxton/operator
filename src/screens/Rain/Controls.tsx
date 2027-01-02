@@ -1,22 +1,25 @@
 import { useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { RAIN_LAYOUTS, type RainLayout } from '../../../core/rain-layout'
+import { RAIN_LAYOUTS, type RainView } from '../../../core/rain-layout'
 import styles from './Rain.module.css'
 
 interface Control { label: string; /** Left out for one that does something once. */ on?: boolean; act(): void }
 
 /** What the rain can be told to do, at the top of the help. One stop for the Tab key: left and right go from one to the next. */
-export function Controls({ into, layout, screens, onLayout, onRefresh, onScreens }: {
+export function Controls({ into, layout, full, screens, onLayout, onRefresh, onScreens }: {
   into: HTMLElement
-  layout: RainLayout
+  layout: RainView
+  /** Whether rain may fall on over the whole page. */
+  full: boolean
   /** Whether every screen is in use. Left out when there is only one. */
   screens?: boolean
-  onLayout(layout: RainLayout): void
+  onLayout(layout: RainView): void
   onRefresh(): void
   onScreens(all: boolean): void
 }) {
   const [at, setAt] = useState(0)
   const controls: Control[] = [
+    ...(full ? [{ label: 'FULL RAIN', on: layout === 'full', act: () => onLayout('full') }] : []),
     ...RAIN_LAYOUTS.map((each) => ({ label: each.toUpperCase(), on: layout === each, act: () => onLayout(each) })),
     ...(screens === undefined ? [] : [{ label: 'ALL SCREENS', on: screens, act: () => onScreens(!screens) }]),
     { label: 'REFRESH', act: onRefresh },

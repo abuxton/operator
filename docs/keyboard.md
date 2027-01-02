@@ -24,11 +24,12 @@ A wall has `?`, `h`, `Esc` and all of these but the controls, and doesn't open o
 
 | Key | What it does |
 |---|---|
-| `←` or `→` | Go from session to session |
+| `←` or `→` | Go from session to session. In full-page rain, any arrow shows them |
 | `↑` or `↓` | In Downpour, go through the columns of a session. In Monitors, go to the session above or below, and from the last row to the buttons for its parts |
-| `Enter` | In Downpour, show the block layout. In Monitors, open the session |
+| `Enter` | In full-page rain, show the sessions. In Downpour, show the block layout. In Monitors, open the session |
 | `r` | Jump to the next white rabbit, a session that waits for you |
 | `m` | Switch between Downpour and Monitors |
+| `Esc` | Go back up, from Monitors to Downpour and from there to full-page rain. On a wall, once more closes it |
 | `↓` | From the top of this help, go to the controls |
 | `←` or `→` | In the controls, go from one to the next. Enter uses it |
 

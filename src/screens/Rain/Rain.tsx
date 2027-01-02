@@ -5,6 +5,7 @@ import { MAIN_SCREEN } from '../../../core/rain-walls'
 import { sessionLink, toGroups, workloadSummary } from '../../../core/workload'
 import { Solid } from '../../ascii/Ascii'
 import type { StreamTarget } from '../../rain/engine'
+import { RainView } from '../../rain/RainView'
 import { RainWall, type PickedStream } from '../../rain/RainWall'
 import { RainAgainContext, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { useLetGo } from '../../rain/useLetGo'
@@ -95,7 +96,7 @@ export default function Rain() {
       if (event.key !== 'Escape') return
       setPicked(null)
       // Where nothing moves, Monitors is where RAIN opens, so there is no step back.
-      if (layout === 'monitors' && moving) choose('downpour')
+      if (moving) choose(layout === 'monitors' ? 'downpour' : 'full')
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -112,14 +113,14 @@ export default function Rain() {
     <div id="rain" className={styles.rain}>
       <h1>RAIN</h1>
       {help.controls && (
-        <Controls into={help.controls} layout={layout} screens={screens > 1 ? !spare : undefined} onLayout={choose} onRefresh={refresh}
+        <Controls into={help.controls} layout={layout} full={moving} screens={screens > 1 ? !spare : undefined} onLayout={choose} onRefresh={refresh}
           onScreens={(all) => void window.operator.walls.setEnabled(all).catch(console.error)} />
       )}
 
       {known && !all.length ? (
         <div className={styles.empty}>
           <div className={styles.behind} aria-hidden="true">
-            <RainWall groups={all} agents={agents} layout={layout} picked={null} onPick={setPicked} onOpen={open} onExpand={() => {}} />
+            <RainWall groups={all} agents={agents} layout={layout === 'full' ? 'downpour' : layout} picked={null} onPick={setPicked} onOpen={open} onExpand={() => {}} />
           </div>
           <Quiet plugins={plugins} any={sessions.length > 0} hours={settings.rainHours} />
         </div>
@@ -127,16 +128,15 @@ export default function Rain() {
         <div ref={body} className={styles.body}
           onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setPicked(null) }}>
           <div className={styles.stage}>
-            <RainWall key={round} groups={groups} agents={agents} layout={layout} oneFall={oneFall} picked={picked} onPick={setPicked} onOpen={open}
-              onExpand={() => choose('monitors')} onHidden={setHidden} />
+            <RainView key={round} groups={groups} agents={agents} view={layout} onView={choose} oneFall={oneFall} picked={picked} onPick={setPicked} onOpen={open} onHidden={setHidden} />
           </div>
-          <Decoded group={group ?? undefined} session={session ?? undefined} agent={group ? agents.get(group.agent) : undefined} plugins={plugins}
+          {layout !== 'full' && <Decoded group={group ?? undefined} session={session ?? undefined} agent={group ? agents.get(group.agent) : undefined} plugins={plugins}
             picked={picked} onOpen={open}>
             <b>{running} RUNNING</b>
             {tokensToday !== null && <> · {formatTokens(tokensToday)} TOKENS TODAY{partly && ` (${covers.map((id) => agents.get(id)?.name ?? id).join(', ')})`}</>}
             {openWalls.length > 0 && <> · {groups.length} ON THIS SCREEN</>}
             {hidden > 0 && <> · <button className={styles.more} onClick={() => goTo('sessions')}>+{hidden} MORE</button></>}
-          </Decoded>
+          </Decoded>}
         </div>
       )}
     </div>

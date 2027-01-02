@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test'
-import { expect, resize, test } from './app'
+import { expect, intoDownpour, resize, test } from './app'
 
 // The demo has one session that was done 12 minutes ago, and one that waits.
 const demo = { env: { OPERATOR_DEMO: '1', OPERATOR_RABBIT_SOON: '1' } }
 const rabbit = (page: Page) => page.getByRole('button', { name: /^DONE 1\d MIN AGO: follow the rabbit to / })
 const inside = async (page: Page) => {
-  const [mine, wall] = await Promise.all([rabbit(page).boundingBox(), page.locator('[data-layout]').boundingBox()])
+  const [mine, wall] = await Promise.all([rabbit(page).boundingBox(), page.locator('[data-layout], [data-full="falling"]').boundingBox()])
   return mine!.x >= wall!.x && mine!.y >= wall!.y && mine!.x + mine!.width <= wall!.x + wall!.width && mine!.y + mine!.height <= wall!.y + wall!.height
 }
 
@@ -38,6 +38,7 @@ test('it goes by itself, but not while the keyboard is on it', async ({ launch }
 
 test('with surprises off there is no visit, and the session that waits is as it was', async ({ launch }) => {
   const { page } = await launch({ ...demo, config: { surprises: false } })
+  await intoDownpour(page)
   await page.locator('button[aria-label*="waiting for you"]').first().waitFor()
   await page.waitForTimeout(2500)
   await expect(rabbit(page)).toHaveCount(0)
@@ -55,7 +56,8 @@ test('with two screens there is one rabbit, where the session is', async ({ laun
   const { app, page } = await launch({ env: { ...demo.env, OPERATOR_EXTRA_SCREEN: '1' }, config: { surprises: false } })
   await page.keyboard.press('h')
   const [wall] = await Promise.all([app.waitForEvent('window'), page.getByRole('button', { name: 'ALL SCREENS' }).click()])
-  await wall.locator('[data-layout] button[data-stream="main"]').first().waitFor()
+  await intoDownpour(page)
+  await intoDownpour(wall)
   await page.evaluate(() => window.operator.settings.set({ surprises: true }))
   const counts = () => Promise.all([page, wall].map((each) => rabbit(each).count()))
   await expect.poll(async () => (await counts()).reduce((a, b) => a + b)).toBe(1)

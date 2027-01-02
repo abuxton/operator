@@ -5,7 +5,7 @@ import { app, BrowserWindow, dialog, net, powerMonitor, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import { SCREEN_IDS, type MenuCommand, type View } from '../core/menu'
-import { RAIN_LAYOUTS } from '../core/rain-layout'
+import { RAIN_VIEWS } from '../core/rain-layout'
 import { MAIN_SCREEN } from '../core/rain-walls'
 import { expandHome, shortenHome } from '../core/auto-tags'
 import { configPatch } from '../core/config'
@@ -179,7 +179,7 @@ async function start(): Promise<void> {
   // The real one needs the walls, which already tell it things.
   let menu: AppMenu = { update() {} }
   let view: Partial<View> = {}
-  handle('window.showing', z.tuple([z.strictObject({ screen: z.enum(SCREEN_IDS).optional(), layout: z.enum(RAIN_LAYOUTS).optional() })]), (next) => {
+  handle('window.showing', z.tuple([z.strictObject({ screen: z.enum(SCREEN_IDS).optional(), layout: z.enum(RAIN_VIEWS).optional() })]), (next) => {
     view = { ...view, ...next }
     menu.update()
   })

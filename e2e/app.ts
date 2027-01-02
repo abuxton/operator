@@ -59,6 +59,12 @@ export const test = base.extend<{ launch: (options?: LaunchOptions) => Promise<L
 
 export { expect }
 
+/** From full-page rain down to the sessions, as a mouse does it, but without one that rests on the page. */
+export async function intoDownpour(page: Page): Promise<void> {
+  await page.locator('[data-full="falling"] button').dispatchEvent('click', { detail: 1 })
+  await expect(page.locator('[data-layout="downpour"]')).toBeVisible()
+}
+
 /** Waits for the window to show first, because macOS then shrinks it to fit the screen, and an earlier size would be lost. */
 export async function resize({ app, page }: Pick<Launched, 'app' | 'page'>, width: number, height = 700): Promise<void> {
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible())).toBe(true)

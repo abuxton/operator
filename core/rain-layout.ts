@@ -2,6 +2,9 @@ import type { StreamGroup, WorkloadStream } from './workload'
 
 export const RAIN_LAYOUTS = ['downpour', 'monitors'] as const
 export type RainLayout = (typeof RAIN_LAYOUTS)[number]
+/** What the home screen shows, from the top: rain over the whole page, and then the sessions in a layout. Escape goes back up. */
+export const RAIN_VIEWS = ['full', ...RAIN_LAYOUTS] as const
+export type RainView = (typeof RAIN_VIEWS)[number]
 
 export interface Area { width: number; height: number }
 

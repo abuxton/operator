@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Pressed } from '../../core/keys'
 import type { HelpPart, MenuCommand } from '../../core/menu'
-import type { RainLayout } from '../../core/rain-layout'
+import type { RainView } from '../../core/rain-layout'
 import { textScale, type Settings, type SettingsPatch } from '../../core/settings'
 import { HelpPanel } from '../help/HelpPanel'
 import { RainLayer } from '../rain/RainLayer'
@@ -64,8 +64,8 @@ export function App({ initialSettings, platform, version }: {
   }, [save, refresh])
   const access = useMemo(() => ({ settings, update }), [settings, update])
 
-  const [layout, setLayout] = useState<RainLayout | null>(null)
-  const rainLayout = useMemo((): [RainLayout | null, (layout: RainLayout) => void] => [layout, setLayout], [layout])
+  const [layout, setLayout] = useState<RainView | null>(null)
+  const rainLayout = useMemo((): [RainView | null, (layout: RainView) => void] => [layout, setLayout], [layout])
 
   const [link, setLink] = useState<ScreenLink | null>(null)
   const [section, setSection] = useState<{ id: string } | null>(null)

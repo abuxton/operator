@@ -1,4 +1,4 @@
-import type { RainLayout } from './rain-layout'
+import type { RainLayout, RainView } from './rain-layout'
 
 /** The screens in sidebar order, as the system's menus call them. `src/shell/screens.ts` has the rest about them. */
 export const SCREEN_NAMES = {
@@ -24,7 +24,7 @@ export const settingsSections = (mac: boolean): [SettingsSection, string][] =>
 export type HelpPart = 'keys' | 'marks'
 
 /** What the main window shows, for the ticks in the View menu. */
-export interface View { screen: ScreenId; layout: RainLayout }
+export interface View { screen: ScreenId; layout: RainView }
 
 /** What a menu asks of the main window. */
 export type MenuCommand =
