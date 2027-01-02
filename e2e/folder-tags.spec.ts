@@ -60,6 +60,7 @@ test('a rule made in Settings tags the sessions of its folder, and takes the tag
   await section.getByLabel(`Tags for ${client}`).fill('paid, mine')
   await section.getByRole('button', { name: 'ADD', exact: true }).click()
   await expect(section.getByRole('listitem')).toContainText('#paid')
+  expect((await section.getByRole('button', { name: 'ADD A FOLDER' }).boundingBox())!.y).toBeLessThan((await section.getByRole('listitem').boundingBox())!.y)
   await expect.poll(() => json(configFile)).toMatchObject({ autoTags: [{ folder: client, tags: ['paid', 'mine'] }] })
 
   await go(page, 'SESSIONS')

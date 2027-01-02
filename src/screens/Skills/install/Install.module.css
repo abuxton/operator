@@ -27,7 +27,7 @@
 .says { color: var(--op-text-dim); }
 .figures { display: flex; gap: 10px; justify-content: end; color: var(--op-text-dim); font-size: calc(13px * var(--op-text-scale)); }
 @container (max-width: 34em) { .list li > button { grid-template-columns: minmax(0, 1fr); } .tags, .figures { justify-content: start; text-align: start; } }
-.list details { margin-top: 12px; overflow-wrap: anywhere; }
+.list details { margin-bottom: 12px; overflow-wrap: anywhere; }
 .list summary { min-height: 24px; color: var(--op-accent-text); cursor: pointer; }
 .list details li { display: list-item; padding: 6px 0; border: 0; }
 
