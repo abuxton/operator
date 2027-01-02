@@ -112,6 +112,11 @@ test('CLEAR deletes what was added to one agent\'s sessions or to all, and nothi
   await writeFile(configFile, JSON.stringify({ autoTags: [{ folder: path.join(root, 'client'), tags: ['paid'] }] }))
   await go(page, 'SESSIONS')
   await expect(rows(page).filter({ hasText: '#paid' })).toHaveCount(1)
+  // Each agent's sessions come when its own plugin has read them.
+  await expect.poll(() => page.evaluate(async () => {
+    const agents = (await window.operator.sessions.list()).map(({ agent }) => agent)
+    return [agents.filter((agent) => agent === 'claude').length > 1, agents.includes('copilot')]
+  })).toEqual([true, true])
   const tagged = await page.evaluate(async () => {
     const sessions = await window.operator.sessions.list()
     const some = [...sessions.filter(({ agent }) => agent === 'claude').slice(0, 2), ...sessions.filter(({ agent }) => agent === 'copilot').slice(0, 1)]

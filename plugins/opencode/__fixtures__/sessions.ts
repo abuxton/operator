@@ -32,6 +32,8 @@ export type Version = 1 | 2
 export function writer(dir: string, version: Version, { name = 'opencode.db', inline = false } = {}) {
   const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
   const db = new DatabaseSync(path.join(dir, name))
+  // Each row would wait for the disk, which takes seconds a test on GitHub's Windows.
+  db.exec('PRAGMA synchronous = OFF')
   db.exec(TABLES[version])
   const sessions = version === 2 ? 'session_v2' : 'session'
   let count = 0
