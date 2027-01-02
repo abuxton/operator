@@ -10,6 +10,8 @@ More surprises for people who know the film, beside the phrase that rains equipm
 
 Each one is a nod, not a copy. The repo is public and the film is copyrighted, so the drawings, movement and words are ours, and no egg restages a scene. Each also does something useful, so they stay fun after the first time. They use the rain engine and the ASCII kit as they are.
 
+Sounds: a recipe goes in `src/sound/recipes.ts`, and `play` comes from `SoundContext` in `src/sound/useSound.ts`.
+
 ## Out of scope
 
 Shots, characters, dialogue, music or sound from the film. Saying the phrase aloud, which waits for voice control. A list of the eggs in the app.
@@ -28,30 +30,26 @@ Not built as an easter egg. adam, 2027-01-02: the red and the blue pill are left
 
 The look planned here still holds: two small glass fuses of our own design, amber and violet, because the pills are a prop from the film. Each has its name as text.
 
-## Job 17.3: White rabbit
+## Job 17.3: White rabbit (built, PR 170)
 
-**Needs:** 5.8. **Files:** `core/rabbit.ts` and test, `src/eggs/Rabbit.tsx` and test
+**Needs:** 5.8. **Files:** `core/rabbit.ts`, `electron/rabbit-visits.ts` and tests, `src/eggs/Visit.tsx`, `e2e/rabbit-visit.spec.ts`
 
-Job 5.8 builds the rabbit itself: one white character, for a session that is waiting for the person. This job is what is left, a rarer visit to a session that nobody is waiting on.
+Job 5.8 builds the rabbit itself: one white character, for a session that is waiting for the person. This job is a rarer visit to a session that nobody is waiting on.
 
-**Build**
-- `pickRabbitSession(sessions: Session[], seen: Map<string, number>, now: number): string | null`: a session worth a look. First, one that ended in the last hour and hasn't been opened since. Then a running one using 90% or more of its context. Otherwise `null`, and no rabbit.
-- The same character as in 5.8, so there is one rabbit in the app. It hops across the rain to that session's group, sits for 10 seconds, then hops away.
-- A session that is waiting for the person has its own rabbit, so it is never picked here.
-- At most once every 20 minutes, never during start-up, and never for the same session twice.
-- It is a real button named "Follow the rabbit to" and the session's title. Following it opens the session.
-- With reduced motion it appears beside the group without hopping.
-- In a light theme it takes the text colour, so it can still be seen.
-- The setting "Surprises" from 15.8 turns off this visit too. It leaves the rabbit of 5.8 alone, because that one says something the person needs to know.
+**As built**
+- **Which session:** first an open one that finished its turn between 10 minutes and a day ago and wasn't opened in Operator since. Then an open one at 90% or more of its context. Otherwise no rabbit. The plan first said one that ended in the last hour, but those are mostly terminals that the person closed **[call]**.
+- **How it looks:** in its agent's colour, and it says why it came, such as "DONE 12 MIN AGO" **[adam]**. White only ever means blocked.
+- It hops in, sits above the session's title for 10 seconds, and goes. It stays while it is pointed at or has the focus. It goes early when the session is opened or begins to wait.
+- **How often:** at most once every 20 minutes, 2 minutes after the start at the earliest, and never for the same session twice until Operator restarts.
+- The main process decides for all windows, so there is one rabbit, on the screen that has the session. None comes while the computer is locked or that session's rain isn't on a screen.
+- It is a real button, and its name has the words that it shows and the session's title. Pressing it opens the session. Screen readers are told once.
+- In accessible mode and with Reduce motion it appears without hopping.
+- The setting "Surprises" turns off this visit too. It leaves the rabbit of 5.8 alone, because that one says something the person needs to know.
+- To see it at once: `OPERATOR_DEMO=1 OPERATOR_RABBIT_SOON=1 npm run dev`.
 
-**Tests**
-- With nothing worth a look, `pickRabbitSession` gives `null`.
-- An unopened session that just ended wins over one at 95% context.
-- A session it already visited isn't picked again.
-- With several screens in use, one rabbit appears, on the screen that has the session.
-- Surprises off: no visit. A waiting session still has its rabbit.
-
-**Done when:** tests pass.
+**Limits**
+- Agents report the most context that a session has held, so after a compaction the figure can be too high.
+- A session that the rain has no room for can use up a visit unseen.
 
 ## Job 17.5: A fuse for the update
 

@@ -71,7 +71,7 @@ export function noise(...values: number[]): number {
 export const hash = (text: string): number => [...text].reduce((sum, char) => (Math.imul(sum, 31) + char.charCodeAt(0)) | 0, 7)
 
 /** The targets that get a stream: all of them, or the heaviest when there are more than columns. */
-export function visibleTargets(targets: StreamTarget[], columns: number): StreamTarget[] {
+export function visibleTargets<T extends { weight: number }>(targets: T[], columns: number): T[] {
   if (targets.length <= columns) return targets
   const kept = new Set([...targets].sort((a, b) => b.weight - a.weight).slice(0, columns))
   return targets.filter((target) => kept.has(target))

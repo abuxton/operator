@@ -46,7 +46,7 @@ Don't put passwords or keys in this file.
 | `rainFill` | `100` | a number from 0 to 150 | How much quiet rain fills the space around the sessions, in percent. 0 is none. |
 | `scanlines` | `true` | true or false | Draws the faint lines of an old monitor over the window. |
 | `rain` | `true` | true or false | Whether the rain moves at all. |
-| `rainSettles` | `false` | true or false | Whether the home screen settles into Monitors by itself, instead of falling forever. |
+| `rainSettles` | `false` | true or false | Whether the home screen settles into Monitors by itself, instead of falling until you press it. |
 | `rainSettleAfter` | `6` | a number from 1 to 3600 | After how many seconds it settles, when rainSettles is true. |
 | `rainHours` | `24` | a number from 1 to 168 | The home screen shows sessions that were active in this many hours. |
 | `scale` | `1` | a number from 0.8 to 2 | The size of everything in the window, text included. 1 is normal. |

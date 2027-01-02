@@ -85,7 +85,7 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   rainFill: { schema: between(EFFECTS.rainFill), default: 100, about: 'How much quiet rain fills the space around the sessions, in percent. 0 is none.' },
   scanlines: { schema: z.boolean(), default: true, about: 'Draws the faint lines of an old monitor over the window.' },
   rain: { schema: z.boolean(), default: true, about: 'Whether the rain moves at all.' },
-  rainSettles: { schema: z.boolean(), default: false, about: 'Whether the home screen settles into Monitors by itself, instead of falling forever.' },
+  rainSettles: { schema: z.boolean(), default: false, about: 'Whether the home screen settles into Monitors by itself, instead of falling until you press it.' },
   rainSettleAfter: { schema: between({ min: 1, max: 3600 }), default: 6, about: 'After how many seconds it settles, when rainSettles is true.' },
   rainHours: { schema: between({ min: 1, max: 24 * 7 }), default: 24, about: 'The home screen shows sessions that were active in this many hours.' },
   scale: { schema: between(SCALE), default: 1, about: 'The size of everything in the window, text included. 1 is normal.' },

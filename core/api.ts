@@ -3,6 +3,7 @@ import type { Session, SessionMeta } from './merge'
 import type { History } from './history'
 import type { MenuCommand, View } from './menu'
 import type { PluginList } from './plugins'
+import type { Visit } from './rabbit'
 import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
 import type { SkillDetail, SkillList } from './skills'
@@ -121,6 +122,10 @@ interface Calls {
     /** The session a wall asked to open, once. */
     takeLink(): Promise<SessionLink | null>
   }
+  rabbit: {
+    /** The session that the rabbit visits now, on whichever screen it is. */
+    visit(): Promise<Visit | null>
+  }
   sessions: {
     /** Every agent's sessions, latest activity first. */
     list(): Promise<Session[]>
@@ -220,7 +225,7 @@ interface Calls {
 }
 
 /** Sent when there is something new to fetch. */
-export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'config.changed', 'updates.changed', 'walls.changed', 'link.changed', 'menu.chosen', 'away.changed'] as const
+export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'config.changed', 'updates.changed', 'walls.changed', 'rabbit.changed', 'link.changed', 'menu.chosen', 'away.changed'] as const
 export type OperatorEvent = (typeof EVENTS)[number]
 
 /** Everything the renderer can ask of the main process, as `window.operator`. */
@@ -270,6 +275,7 @@ const CHANNELS: Record<Channel, true> = {
   'walls.ready': true,
   'walls.openSession': true,
   'walls.takeLink': true,
+  'rabbit.visit': true,
   'sessions.list': true,
   'sessions.detail': true,
   'sessions.refresh': true,

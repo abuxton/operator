@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
-import { RAIN_LAYOUTS, type RainLayout } from '../../core/rain-layout'
+import { RAIN_VIEWS, type RainView as View } from '../../core/rain-layout'
+import type { OperatorApi } from '../../core/api'
 import { colorOfAgent, DEFAULT_SETTINGS, type Settings } from '../../core/settings'
 import type { StreamGroup } from '../../core/workload'
 import { Ascii, ScreenHeader, Solid } from '../ascii/Ascii'
@@ -9,7 +10,8 @@ import { SOLIDS, type SolidName } from '../ascii/solids'
 import { bar, spark } from '../ascii/text'
 import { drawRain } from '../rain/draw'
 import { createRain, markReady, phase, reshapeRain, stepRain, type RainMode, type RainState } from '../rain/engine'
-import { RainWall, type PickedStream } from '../rain/RainWall'
+import { RainView } from '../rain/RainView'
+import type { PickedStream } from '../rain/RainWall'
 import { useRainCanvas } from '../rain/useRainCanvas'
 import { Sound } from '../screens/Settings/Sound'
 import { SoundContext, useSound } from '../sound/useSound'
@@ -19,13 +21,16 @@ import settingsStyles from '../screens/Settings/Settings.module.css'
 import { LookProvider } from '../theme/LookProvider'
 import { useAccessible, useLook } from '../theme/look'
 
+// A plain browser has no main process. Nothing visits the sample sessions.
+window.operator ??= { rabbit: { visit: async () => null }, on: () => () => {} } as unknown as OperatorApi
+
 const AGENTS: Agent[] = ['A', 'B', 'C'].map((sigil) => ({ id: sigil, name: `Sample agent ${sigil}`, sigil }))
-const MODES: (RainMode | RainLayout)[] = ['load', 'strip', ...RAIN_LAYOUTS]
+const MODES: (RainMode | View)[] = ['load', 'strip', ...RAIN_VIEWS]
 
 /** A development page for judging the look: the rain in each mode, its cost, and every ASCII piece. */
 export function RainLab() {
   const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS, agentOrder: AGENTS.map(({ id }) => id) })
-  const [mode, setMode] = useState<RainMode | RainLayout>('monitors')
+  const [mode, setMode] = useState<RainMode | View>('monitors')
   const [count, setCount] = useState(12)
   const [run, setRun] = useState(0)
   const [open, setOpen] = useState<'boot' | 'confirm' | null>(null)
@@ -74,7 +79,7 @@ export function RainLab() {
 }
 
 /** Invented sessions of five streams, every third one running and every sixth waiting. */
-function Sessions({ count, layout, settings }: { count: number; layout: RainLayout; settings: Settings }) {
+function Sessions({ count, layout, settings }: { count: number; layout: View; settings: Settings }) {
   const readout = useRef<HTMLParagraphElement>(null)
   const costs = useRef<number[]>([])
   const [picked, setPicked] = useState<PickedStream | null>(null)
@@ -88,8 +93,8 @@ function Sessions({ count, layout, settings }: { count: number; layout: RainLayo
   })), [count])
   return (
     <>
-      <div style={{ height: '60vh' }} onPointerLeave={() => setPicked(null)}>
-        <RainWall groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onOpen={() => {}} onExpand={() => {}}
+      <div style={{ position: 'relative', height: '60vh' }} onPointerLeave={() => setPicked(null)}>
+        <RainView groups={groups} agents={agents} view={layout} onView={() => {}} picked={picked} onPick={setPicked} onOpen={() => {}}
           onCost={(ms) => { costs.current = [...costs.current.slice(-89), ms]; if (readout.current) readout.current.textContent = costText(costs.current) }} />
       </div>
       <p ref={readout} className={screen.dim} />

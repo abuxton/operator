@@ -9,7 +9,7 @@
 .button:hover { background: var(--op-panel-hover); }
 .controls .button[aria-pressed='true'], .button[aria-pressed='true'] { background: var(--op-accent); color: var(--op-on-accent); }
 
-.body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.body { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .stage { flex: 1; min-height: 0; }
 .decoded { flex: none; height: calc(58px + 68px * var(--op-text-scale)); padding: 12px 16px; border-top: 1px solid var(--op-border); overflow: hidden; }
 .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

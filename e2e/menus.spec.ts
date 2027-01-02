@@ -17,6 +17,8 @@ const ticked = (app: ElectronApplication) => app.evaluate(({ Menu }) =>
 
 test('the menus open the screens, the settings, the help and the rain', async ({ launch }) => {
   const { app, page } = await launch(demo)
+  await expect.poll(() => ticked(app)).toEqual(['Rain'])
+  await choose(app, 'View', 'Downpour')
   await expect.poll(() => ticked(app)).toEqual(['Rain', 'Downpour'])
 
   await choose(app, 'View', 'Monitors')
