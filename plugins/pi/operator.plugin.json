@@ -1,0 +1,66 @@
+{
+  "id": "pi",
+  "name": "Pi",
+  "version": "1.0.0",
+  "contract": 1,
+  "main": "index.js",
+  "contributes": [
+    { "kind": "agent", "id": "pi", "name": "Pi", "sigil": "P", "icon": "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3ZM3.7 8.7L15.3 20.3M8.7 3.7L20.3 15.3M20.3 8.7L8.7 20.3M15.3 3.7L3.7 15.3", "glyphs": "PIﾊﾟｲ3.14", "skillsId": "pi" },
+    {
+      "kind": "platform",
+      "id": "pi/cli",
+      "agent": "pi",
+      "surface": "cli",
+      "name": "Pi CLI",
+      "requires": [
+        {
+          "kind": "install",
+          "title": "Pi",
+          "why": "Operator shows the sessions that Pi records in its folder. Without Pi there are none.",
+          "how": "Install it with npm. Then run pi, type /login and choose a provider.",
+          "command": "npm install -g --ignore-scripts @earendil-works/pi-coding-agent",
+          "link": "https://pi.dev",
+          "undo": "Your sessions stay in ~/.pi.",
+          "undoCommand": "npm uninstall -g @earendil-works/pi-coding-agent"
+        }
+      ],
+      "settings": [
+        {
+          "key": "dataDir",
+          "label": "Pi folder",
+          "help": "Leave empty to use PI_CODING_AGENT_DIR, or .pi/agent in your home folder.",
+          "type": "folder"
+        },
+        {
+          "key": "sessionDir",
+          "label": "Pi sessions folder",
+          "help": "Only if you told Pi to keep its sessions elsewhere. Leave empty to use PI_CODING_AGENT_SESSION_DIR, or sessions in the Pi folder.",
+          "type": "folder"
+        }
+      ],
+      "limits": [
+        "Pi never asks for permission and has no tool to ask you a question, so the white rabbit doesn't come for it. If an extension asks you something, the session looks as if it is working.",
+        "An open Pi is matched to a session by its folder. A session that you resume can show as IDLE or ENDED until you ask something, and one opened from another folder whenever it isn't working.",
+        "How full the context is shows only for models in the list that Pi downloads. For others there are only the tokens.",
+        "The branch, the repository and Pi's version aren't recorded. What a subagent from an extension did shows only if the extension writes it down.",
+        "Skills from Pi's packages and settings don't show, and neither do skills that are a single file without a folder."
+      ]
+    }
+  ],
+  "access": {
+    "reads": [
+      "~/.pi/agent/sessions",
+      "~/.pi/agent/models-store.json, for how much each model can hold",
+      "~/.pi/agent/skills",
+      "~/.agents/skills",
+      ".pi/skills in your projects, and .agents/skills there and in the folders above them",
+      "The list of your running programs, and the folder that each Pi runs in"
+    ],
+    "writes": [],
+    "network": [],
+    "env": [
+      { "name": "PI_CODING_AGENT_DIR", "use": "Pi's folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there." },
+      { "name": "PI_CODING_AGENT_SESSION_DIR", "use": "The folder with Pi's sessions, when the setting is empty." }
+    ]
+  }
+}

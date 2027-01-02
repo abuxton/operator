@@ -8,7 +8,7 @@ const kits = JSON.parse(fs.readFileSync(path.join(process.env.FAKE_NPX, 'kits.js
 fs.appendFileSync(path.join(process.env.FAKE_NPX, 'ran.txt'), `${args.join(' ').replaceAll('\n', ' ')}\n`)
 const after = (flag) => args.flatMap((arg, n) => (arg === flag ? [args[n + 1]] : []))
 const say = (answer) => console.log(JSON.stringify(answer))
-const DIRS = { 'claude-code': '.claude/skills', 'github-copilot': '.agents/skills', codex: '.agents/skills', grok: '.agents/skills', opencode: '.agents/skills', universal: '.agents/skills' }
+const DIRS = { 'claude-code': '.claude/skills', 'github-copilot': '.agents/skills', codex: '.agents/skills', grok: '.agents/skills', opencode: '.agents/skills', pi: '.agents/skills', universal: '.agents/skills' }
 
 // The first try of a source in once.json goes wrong: it fails, or it never answers. `agents` is the question which agents there are.
 const onceFile = path.join(process.env.FAKE_NPX, 'once.json')

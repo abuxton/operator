@@ -25,6 +25,7 @@ Each agent has a letter and a colour of its own. You can change the colours, or 
 | **K** | <img src="pictures/marks/agent-grok.svg" width="28" alt=""> | Grok |
 | **O** | <img src="pictures/marks/agent-ollama.svg" width="28" alt=""> | Ollama |
 | **N** | <img src="pictures/marks/agent-opencode.svg" width="28" alt=""> | OpenCode |
+| **P** | <img src="pictures/marks/agent-pi.svg" width="28" alt=""> | Pi |
 
 ### Where it runs
 

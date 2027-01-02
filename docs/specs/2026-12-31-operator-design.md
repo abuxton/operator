@@ -397,6 +397,7 @@ People should know which agents they can and can't use, and get help when they t
 | Codex CLI | Limited, after 0.1.2 | It doesn't record when it asks for permission, so the rabbit shows only for its questions |
 | Grok CLI | Limited, after 0.1.2 | In an editor it counts as running only while it works. Skills from its plugins don't show |
 | OpenCode CLI | Limited, after 0.1.2 | It doesn't record when it asks for permission, or how much the model can hold |
+| Pi CLI | Limited, after 0.1.2 | It never asks for permission, and doesn't record the branch or its version |
 | Gemini CLI, Cursor | Not yet | Nobody has checked what they record |
 
 The list for agents without a plugin is a data file in `plugins/`. The rest comes from the manifests. The PLUGINS screen and `docs/supported-agents.md` show the same list.
