@@ -5,7 +5,7 @@ import path from 'node:path'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { fileURLToPath } from 'node:url'
 import { forEachLine as readLines, type ForEachLine } from '../../../core/session-files'
-import { claudeContextWindow, listClaudeTranscripts, normaliseUserText, parseClaudeSubagents, parseClaudeTranscript, windowForModels, type ParsedClaudeSession } from './transcripts'
+import { claudeContextWindow, listClaudeTranscripts, normaliseUserText, parseClaudeSubagents, parseClaudeTranscript, transcriptReader, windowForModels, type ParsedClaudeSession } from './transcripts'
 
 const fixture = (name: string) => fileURLToPath(new URL(`../__fixtures__/${name}`, import.meta.url))
 
@@ -313,4 +313,20 @@ describe('odd lines', () => {
     expect(s).toMatchObject({ createdAt: '2026-01-02T12:00:00.000Z', updatedAt: '2026-01-02T12:00:00.000Z', peakTokens: 5 })
     expect(s.cost).toMatchObject({ inputTokens: 5, outputTokens: 0 })
   })
+})
+
+it.each(fs.readdirSync(fixture('')).filter((name) => name.endsWith('.jsonl')))('says the same of %s when asked after every line', async (name) => {
+  const reader = transcriptReader(ID)
+  const answers: [ParsedClaudeSession, string][] = []
+  await readLines(fixture(name), (text) => {
+    reader.line(text)
+    const answer = reader.result()
+    answers.push([answer, JSON.stringify(answer.counts.byModel.size) + JSON.stringify([...answer.counts.byDay]) + JSON.stringify(answer)])
+  })
+  expect(reader.result()).toEqual(await parseClaudeTranscript(fixture(name), ID, readLines))
+  // And no earlier answer changed afterwards, but for the model that answered a prompt.
+  const plain = (text: string) => text.replaceAll(/,"model":"[^"]*"/g, '')
+  for (const [answer, before] of answers) {
+    expect(plain(JSON.stringify(answer.counts.byModel.size) + JSON.stringify([...answer.counts.byDay]) + JSON.stringify(answer))).toBe(plain(before))
+  }
 })

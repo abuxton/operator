@@ -188,6 +188,20 @@ describe('claude/cli', () => {
     expect(readLines).toHaveBeenCalledTimes(3)
   })
 
+  it('reads only what is new in a transcript that grows', async () => {
+    const prompt = (content: string) => `${JSON.stringify({ type: 'user', timestamp: new Date().toISOString(), message: { content } })}\n`
+    const file = path.join(project, `${id(1)}.jsonl`)
+    fs.writeFileSync(file, prompt('one') + prompt('two'))
+    const lines = vi.fn()
+    const readLines: typeof forEachLine = (name, onLine, from) => forEachLine(name, (line, end) => { lines(); onLine(line, end) }, from)
+    const platform = cli({ readLines })
+    await platform.scan()
+    fs.appendFileSync(file, prompt('three'))
+    expect(await platform.scan()).toMatchObject([{ promptCount: 3, lastPrompt: 'three' }])
+    expect((await platform.detail(id(1)))!.userMessages.map(({ content }) => content)).toEqual(['one', 'two', 'three'])
+    expect(lines).toHaveBeenCalledTimes(3)
+  })
+
   it('reports tools, files and skills as threads', async () => {
     const at = new Date(Date.now() - 10_000).toISOString()
     const tool = (name: string, input: object = {}) => ({ type: 'tool_use', name, input })

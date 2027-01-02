@@ -1,11 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, ThreadRecord } from '../../core/contract'
+import { GrowingFiles } from '../../core/growing-files'
 import { detectFolder, forEachLine, isPidAlive, mapWithConcurrency, type ForEachLine } from '../../core/session-files'
 import { isProjectPrompt } from './lib/desktop/projects'
 import { fileFingerprint, liveClaudeSessions, type Fingerprint } from './lib/files'
 import { placeOf, resumeCommand, startedFrom } from './lib/resume'
-import { dailyOf, listClaudeTranscripts, parseClaudeSubagents, parseClaudeTranscript, readClaudeSubagents, usageOf, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
+import { dailyOf, listClaudeTranscripts, parseClaudeSubagents, readClaudeSubagents, transcriptReader, usageOf, type ParsedClaudeSession, type SubagentCache } from './lib/transcripts'
 
 const AT_ONCE = 8
 const IDLE_FOR = 10 * 60_000
@@ -38,6 +39,7 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
   const unreadable = new Set<string>()
   const agentTypes = new Map<string, string>()
   const subagents: SubagentCache = new Map()
+  const growing = new GrowingFiles(readLines)
 
   /** The transcript as it is now, read again only if it changed. Undefined when it can't be read. */
   async function factsOf(id: string, file: string): Promise<Facts | undefined> {
@@ -45,7 +47,7 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
     if (!now) return undefined
     const known = read.get(file)
     if (known && known.size === now.size && known.mtimeMs === now.mtimeMs) return known.facts
-    const parsed = await parseClaudeTranscript(file, id, readLines)
+    const parsed = await growing.read(file, () => transcriptReader(id))
     if (!parsed) {
       if (!unreadable.has(file)) log('warn', `Could not read ${file}`)
       unreadable.add(file)
@@ -79,7 +81,7 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
 
   /** What a session and its subagents used. */
   async function spentBy(transcript: string, { counts, sidechain, costState }: NonNullable<Facts>['spent']): Promise<Pick<SessionRecord, 'usage' | 'daily'>> {
-    const theirs = await readClaudeSubagents(transcript, readLines, subagents)
+    const theirs = await readClaudeSubagents(transcript, readLines, subagents, growing)
     const all = [counts, ...(theirs.length ? theirs.map((each) => each.counts) : [sidechain])]
     return { usage: usageOf(costState, all), daily: dailyOf(all) }
   }
@@ -127,6 +129,7 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
         const threads = [...activityThreads(activity, running), ...await subagentThreads(file, running)]
         return { ...record, ...await spentBy(file, spent), status, ...(turn && { turn }), ...(turn === 'working' && { doing: pending ?? 'thinking' }), threads }
       })
+      growing.sweep()
       tellUnreadable?.(unreadable.size)
       const latest = new Map<string, SessionRecord>()
       for (const record of records) {
@@ -140,7 +143,7 @@ export function createCli({ dir, configDir, log, unreadable: tellUnreadable, rea
       const file = await find(id)
       if (!file) return null
       const [parsed, found] = await Promise.all([
-        parseClaudeTranscript(file, id, readLines), parseClaudeSubagents(file, readLines, subagents),
+        growing.read(file, () => transcriptReader(id)), parseClaudeSubagents(file, readLines, subagents, growing),
       ])
       if (!parsed) throw new Error('This transcript could not be read.')
       const { userMessages, tokenHistory, compactions, filesModified } = parsed
