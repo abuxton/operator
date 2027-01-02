@@ -42,6 +42,7 @@ export const ABOUT: Record<KeyPlace, [string, string][]> = {
   ],
   settings: [
     ['Accessible mode', 'Rain that falls once and then stands still, stronger colours and lines, and larger targets. It can follow your computer’s own contrast setting.'],
+    ['Sound', 'Short sounds as Operator starts, as a screen opens and as Downpour turns into Monitors. SOUND in the sidebar silences them. Accessible mode has none.'],
     ['Saving', 'Every change is saved at once, in config.json. You can edit that file too, and Operator follows.'],
   ],
 }

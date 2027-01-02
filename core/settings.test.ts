@@ -34,7 +34,7 @@ describe('colours', () => {
 
 it('accessible mode replaces what moves and glows, and changes no setting', () => {
   const own = { ...DEFAULT_SETTINGS, glow: 80, rainFill: 120 }
-  expect(shownIn(own, true)).toMatchObject({ rain: false, glow: 0, scanlines: false, rainFill: 0, columnOrder: 'agent-first', accent: own.accent })
+  expect(shownIn(own, true)).toMatchObject({ rain: false, glow: 0, scanlines: false, rainFill: 0, columnOrder: 'agent-first', sound: false, accent: own.accent })
   expect(own).toMatchObject({ rain: true, glow: 80, scanlines: true, rainFill: 120 })
   expect(shownIn(own, false)).toBe(own)
 })

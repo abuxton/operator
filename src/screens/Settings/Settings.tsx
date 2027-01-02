@@ -20,6 +20,7 @@ import { KeptNumbers } from './KeptNumbers'
 import { MenuBar } from './MenuBar'
 import { Programs } from './Programs'
 import styles from './Settings.module.css'
+import { Sound } from './Sound'
 import { useConfigFile } from './useConfigFile'
 
 const HOURS: [number, string][] = [[6, '6 hours'], [24, '24 hours'], [72, '3 days'], [168, '7 days']]
@@ -71,6 +72,8 @@ export default function Settings() {
       <Accessibility value={settings.accessible} locked={locked} onChange={save} act={act} />
 
       <Appearance settings={settings} agents={agents} locked={locked} onChange={save} onReplay={replay} />
+
+      <Sound settings={settings} locked={locked} onChange={save} />
 
       <fieldset className={styles.lock} disabled={locked}>
         <section id="home">
