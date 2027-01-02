@@ -45,13 +45,6 @@
     "checked": "2027-01-01"
   },
   {
-    "id": "codex",
-    "name": "Codex CLI",
-    "status": "not-yet",
-    "why": "Nobody has checked what Operator could read from it.",
-    "looksFor": ["~/.codex"]
-  },
-  {
     "id": "gemini",
     "name": "Gemini CLI",
     "status": "not-yet",
@@ -64,12 +57,5 @@
     "status": "not-yet",
     "why": "Nobody has checked what Operator could read from it.",
     "looksFor": ["~/.cursor"]
-  },
-  {
-    "id": "opencode",
-    "name": "OpenCode",
-    "status": "not-yet",
-    "why": "Nobody has checked what Operator could read from it.",
-    "looksFor": ["~/.local/share/opencode"]
   }
 ]

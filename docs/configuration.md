@@ -33,7 +33,7 @@ Don't put passwords or keys in this file.
 
 | Name | Default | Takes | What it does |
 |---|---|---|---|
-| `accessible` | `"system"` | "system", "on" or "off" | Accessible mode: still rain, stronger colours and lines, larger targets, and figures beside the charts. "system" switches it on while the computer asks for more contrast. |
+| `accessible` | `"system"` | "system", "on" or "off" | Accessible mode: rain that falls once and then stands still, stronger colours and lines, larger targets, and figures beside the charts. "system" switches it on while the computer asks for more contrast. |
 | `accent` | `"#00ff41"` | a colour such as "#ffb000" | The main colour. Every other shade is worked out from it and the background. |
 | `background` | `"#030a05"` | a colour such as "#ffb000" | The colour behind everything. A light one works too. |
 | `agentColors` | `{}` | names in { }, each with a colour such as "#ffb000" | Colours for single agents, by agent id. The others follow the accent. |

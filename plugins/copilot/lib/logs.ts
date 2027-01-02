@@ -3,8 +3,8 @@
 // Until about 1.0.70, Copilot wrote how full the context was to logs/process-<ms>-<pid>.log and nowhere
 // else, and it deletes those logs after about two weeks. Newer logs no longer have the figures.
 import type { SessionDetail } from '../../../core/contract'
+import { forEachLine, type ForEachLine } from '../../../core/session-files'
 import type { Sample } from './events'
-import { forEachLine, type ForEachLine } from './files'
 
 type CompactionEvent = SessionDetail['compactions'][number]
 export interface LogTokens { samples: Sample[]; compactions: CompactionEvent[] }

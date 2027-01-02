@@ -2,25 +2,39 @@ import type { RainGlyphs } from '../../core/settings'
 import { behindHead, noise, phase, resolvingFor, RESTING, type RainState } from './engine'
 import { DRAWABLE, glyphsFor, KATAKANA } from './glyphs'
 import { RABBIT } from './icons'
+import { inkOf } from './ink'
 import { drawMark, isMark } from './marks'
 
 const CELL = { width: 20, height: 24, pad: 8, scale: 2 }
 const TILE = { width: (CELL.width + 2 * CELL.pad) * CELL.scale, height: (CELL.height + 2 * CELL.pad) * CELL.scale }
 const PER_LINE = Math.floor(4000 / TILE.width)
 const LINES = Math.ceil(DRAWABLE.length / PER_LINE)
+/**
+ * The most pixels in one picture of characters. On a Mac, copying from one of 8.5 million (34 MB) took the rain from 57 frames a
+ * second to 5, and one of 7.6 million didn't. How many pictures there are makes no difference. Half of that leaves room.
+ */
+export const MOST_PIXELS = 4_000_000
+const PER_SHEET = Math.max(1, Math.floor(MOST_PIXELS / (PER_LINE * TILE.width * LINES * TILE.height)))
 const INDEX = new Map(DRAWABLE.map((glyph, index) => [glyph, index]))
 
 /** The colour name of a drop's head. */
 export const HEAD = 'head'
 
+/** The size of each picture that so many colours need. */
+export const sheetsFor = (colors: number): { width: number; height: number }[] =>
+  Array.from({ length: Math.ceil(colors / PER_SHEET) }, (_, sheet) => ({ width: PER_LINE * TILE.width, height: LINES * TILE.height * Math.min(PER_SHEET, colors - sheet * PER_SHEET) }))
+
 /** Every character, drawn once in every colour, glow included. Copying these is far cheaper than drawing text. */
 export interface Atlas {
-  canvas: HTMLCanvasElement
-  /** Which block of lines holds each colour. */
+  /** As many as the colours need: each agent brings one. */
+  sheets: HTMLCanvasElement[]
+  /** Which block of lines holds each colour, counted through all sheets. */
   blocks: Map<string, number>
   color: string
   head: string
   glow: number
+  /** The part of each character's tile to copy, as `inkOf` gives it. */
+  ink: Int16Array
   background: string
   /** Which characters streams are made of. */
   glyphs: RainGlyphs
@@ -39,32 +53,39 @@ export interface RainColors {
 
 export function createAtlas({ background, color, head, accents, glow, glyphs }: RainColors): Atlas {
   const colors = [...new Set([color, ...accents])]
-  const canvas = document.createElement('canvas')
-  canvas.width = PER_LINE * TILE.width
-  canvas.height = LINES * TILE.height * (colors.length + 1)
-  const ctx = canvas.getContext('2d')!
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ;[head, ...colors].forEach((fill, block) => {
-    ctx.fillStyle = fill
-    ctx.shadowColor = block === 0 ? color : fill
-    ctx.shadowBlur = glow * 7 * CELL.scale
+  const sheets = sheetsFor(colors.length + 1).map((size) => Object.assign(document.createElement('canvas'), size))
+  const contexts = sheets.map((sheet) => sheet.getContext('2d')!)
+  const draw = (to: CanvasRenderingContext2D, fill: string, shadow: string, block: number) => {
+    to.textAlign = 'center'
+    to.textBaseline = 'middle'
+    to.fillStyle = fill
+    to.shadowColor = shadow
+    to.shadowBlur = glow * 7 * CELL.scale
     DRAWABLE.forEach((glyph, index) => {
-      ctx.save()
-      ctx.translate(
+      to.save()
+      to.translate(
         ((index % PER_LINE) + 0.5) * TILE.width,
         (block * LINES + Math.floor(index / PER_LINE) + 0.5) * TILE.height,
       )
       // Katakana is mirrored, as pattern rather than text. Digits and letters stay readable.
       const katakana = KATAKANA.includes(glyph)
-      ctx.scale(katakana ? -CELL.scale : CELL.scale, CELL.scale)
-      ctx.font = katakana || /\d/.test(glyph) ? '21px DotGothic16, monospace' : '700 19px "JetBrains Mono", monospace'
-      if (isMark(glyph)) drawMark(ctx, glyph)
-      else ctx.fillText(glyph, 0, 0)
-      ctx.restore()
+      to.scale(katakana ? -CELL.scale : CELL.scale, CELL.scale)
+      to.font = katakana || /\d/.test(glyph) ? '21px DotGothic16, monospace' : '700 19px "JetBrains Mono", monospace'
+      if (isMark(glyph)) drawMark(to, glyph)
+      else to.fillText(glyph, 0, 0)
+      to.restore()
     })
-  })
-  return { canvas, blocks: new Map([[HEAD, 0], ...colors.map((each, i) => [each, i + 1] as const)]), color, head, glow, background, glyphs }
+  }
+  ;[head, ...colors].forEach((fill, block) => draw(contexts[Math.floor(block / PER_SHEET)], fill, block === 0 ? color : fill, block % PER_SHEET))
+
+  // Measured on a canvas of its own, because reading from one can take it off the graphics card. Every colour has the same shapes.
+  const probe = document.createElement('canvas')
+  Object.assign(probe, { width: PER_LINE * TILE.width, height: LINES * TILE.height })
+  const probeCtx = probe.getContext('2d', { willReadFrequently: true })!
+  draw(probeCtx, color, color, 0)
+  const ink = inkOf(probeCtx.getImageData(0, 0, probe.width, probe.height), TILE, DRAWABLE.length, PER_LINE)
+
+  return { sheets, blocks: new Map([[HEAD, 0], ...colors.map((each, i) => [each, i + 1] as const)]), color, head, glow, ink, background, glyphs }
 }
 
 export interface Grid { cellWidth: number; cellHeight: number }
@@ -89,10 +110,12 @@ export function painter(ctx: CanvasRenderingContext2D, atlas: Atlas): Painter {
     }
     const [scaleX, scaleY] = [cellWidth / CELL.width, cellHeight / CELL.height]
     const block = atlas.blocks.get(color) ?? atlas.blocks.get(atlas.color)!
+    const at = index * 4
+    const [left, top, width, height] = [atlas.ink[at], atlas.ink[at + 1], atlas.ink[at + 2], atlas.ink[at + 3]]
     ctx.drawImage(
-      atlas.canvas,
-      (index % PER_LINE) * TILE.width, (block * LINES + Math.floor(index / PER_LINE)) * TILE.height, TILE.width, TILE.height,
-      x - CELL.pad * scaleX, y - CELL.pad * scaleY, (CELL.width + 2 * CELL.pad) * scaleX, (CELL.height + 2 * CELL.pad) * scaleY,
+      atlas.sheets[Math.floor(block / PER_SHEET)],
+      (index % PER_LINE) * TILE.width + left, ((block % PER_SHEET) * LINES + Math.floor(index / PER_LINE)) * TILE.height + top, width, height,
+      x + (left / CELL.scale - CELL.pad) * scaleX, y + (top / CELL.scale - CELL.pad) * scaleY, (width / CELL.scale) * scaleX, (height / CELL.scale) * scaleY,
     )
   }
 }

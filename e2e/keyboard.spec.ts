@@ -83,7 +83,7 @@ test('single keys do nothing while typing, with a modifier, or when switched off
   await page.keyboard.press('h')
   await expect(help(page)).toHaveCount(0)
   await expect(heading(page, 'SETTINGS')).toBeVisible()
-  await page.getByRole('navigation').getByRole('button', { name: 'HELP' }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'HELP', exact: true }).click()
   await expect(help(page)).toContainText('Single keys are off')
   await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+Digit1`)
   await expect(heading(page, 'RAIN')).toBeVisible()

@@ -6,7 +6,7 @@ import styles from './Rain.module.css'
 import { useRainCanvas } from './useRainCanvas'
 
 const STRIP_ROWS = 4
-const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+const STEP: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }
 
 /**
  * Rain that stays: a slow strip along the top of a screen. A real button lies over each target's streams,

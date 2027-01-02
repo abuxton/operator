@@ -34,16 +34,49 @@ test('accessible mode follows the computer, or the person', async ({ launch }) =
   await expect(page.getByLabel('Falling rain')).toBeChecked()
 })
 
-test('in accessible mode nothing moves, and the start-up is skipped', async ({ launch }) => {
+const drawn = (page: Page) => page.evaluate(() => [...document.querySelectorAll('canvas')].map((canvas) => canvas.toDataURL()).join())
+const layout = (page: Page) => page.locator('[data-layout]')
+
+test('in accessible mode the rain falls once each time it opens, and then stands still', async ({ launch }) => {
+  const { page } = await launch({ ...demo, config: { accessible: 'on' } })
+  await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 15_000 })
+  await goTo(page, 'SESSIONS')
+  await goTo(page, 'RAIN')
+  await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
+  const before = await drawn(page)
+  await page.waitForTimeout(400)
+  expect(await drawn(page)).not.toBe(before)
+  await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 15_000 })
+})
+
+test('in accessible mode no rain falls with less motion, or with falling rain switched off', async ({ launch }) => {
+  const { page } = await launch({ ...demo, config: { accessible: 'on' } })
+  await goTo(page, 'SETTINGS')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await goTo(page, 'RAIN')
+  await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 1000 })
+  // What is there is drawn first, which takes a slow computer a moment.
+  await expect(async () => {
+    const before = await drawn(page)
+    await page.waitForTimeout(400)
+    expect(await drawn(page)).toBe(before)
+  }).toPass({ timeout: 10_000 })
+  await goTo(page, 'SETTINGS')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.getByLabel('Falling rain').uncheck()
+  await goTo(page, 'RAIN')
+  await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 1000 })
+})
+
+test('in accessible mode everything comes to rest, and the start-up is skipped', async ({ launch }) => {
   const { page } = await launch({ ...demo, boot: true, config: { accessible: 'on' } })
   await expect(page.getByRole('status', { name: 'Operator is starting' })).toHaveCount(0)
-  await expect(page.locator('[data-layout="monitors"]')).toBeVisible()
-  const picture = () => page.evaluate(() => [...document.querySelectorAll('canvas')].map((canvas) => canvas.toDataURL()).join())
+  await expect(page.locator('[data-layout="monitors"]')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('toolbar', { name: 'Sessions' }).getByRole('button').first()).toBeAttached()
   await expect(async () => {
-    const before = await picture()
+    const before = await drawn(page)
     await page.waitForTimeout(400)
-    expect(await picture()).toBe(before)
+    expect(await drawn(page)).toBe(before)
   }).toPass()
   await goTo(page, 'SETTINGS')
   await page.getByRole('button', { name: 'PLAY THE START-UP AGAIN' }).click()
@@ -67,11 +100,11 @@ test('in accessible mode a day is a large enough target, and the figures are bes
 test('screen readers hear of a waiting session, another screen and what a search found', async ({ launch }) => {
   const { page } = await launch(demo)
   await expect.poll(() => said(page)).toContain('is waiting for you.')
-  await page.getByRole('button', { name: 'HELP' }).focus()
+  await page.getByRole('button', { name: 'HELP', exact: true }).focus()
   await page.keyboard.press('2')
   await expect.poll(() => said(page)).toContain('SESSIONS opened.')
   // The sidebar stays, so the focus does too.
-  await expect(page.getByRole('button', { name: 'HELP' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'HELP', exact: true })).toBeFocused()
   await page.getByRole('searchbox', { name: 'Search' }).fill('login')
   await expect.poll(() => said(page)).toMatch(/\d+ of 24 sessions match\./)
   // What had the focus goes with its screen.

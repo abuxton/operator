@@ -13,16 +13,19 @@ const PER_FRAME = 600
 const MOST_TURNS = 16
 
 /** Quiet rain where the sessions leave space, or everywhere without any. It sits under the sessions' own canvas. */
-export function RainFill({ groups, layout, area, agents, hot, onCost }: {
+export function RainFill({ groups, layout, area, agents, hot, moving, amount, onCost }: {
   groups: StreamGroup[]
   layout: Layout
   area: Area
   agents: Map<string, AgentRain>
   hot: string | null
+  moving: boolean
+  /** How much of the space it fills. 0 is none. */
+  amount: number
   onCost?(ms: number): void
 }) {
-  const { atlas, moving, rainSpeed, rainDensity, rainFill } = useLook()
-  const columns = useMemo(() => fillColumns(groups, layout, area, { density: rainDensity, amount: rainFill }), [groups, layout, area, rainDensity, rainFill])
+  const { atlas, rainSpeed, rainDensity } = useLook()
+  const columns = useMemo(() => fillColumns(groups, layout, area, { density: rainDensity, amount }), [groups, layout, area, rainDensity, amount])
   const clock = useRef({ elapsed: 0, drift: 0, frame: 0 })
   const last = useRef<{ columns: FillColumn[]; width: number; height: number } | null>(null)
 
@@ -44,7 +47,7 @@ export function RainFill({ groups, layout, area, agents, hot, onCost }: {
     const put = painter(ctx, atlas)
     // Without any agent's own characters, so it never hints at something.
     // Smaller characters have thinner lines, which look dimmer.
-    const thin = Math.sqrt(Math.max(1, rainFill))
+    const thin = Math.sqrt(Math.max(1, amount))
     const glyphs = favouring(undefined, atlas.glyphs)
     for (let i = now.frame % turns; i < columns.length; i += turns) {
       const column = columns[i]
