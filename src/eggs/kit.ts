@@ -6,10 +6,12 @@ export interface Piece { rows: string[]; width: number }
 export interface Placed { piece: Piece; column: number; row: number }
 
 /** When the last piece has landed, when the pile starts to break up, and when all of it has gone. */
-export const DROP_MS = 3900
-export const BREAK_MS = 4500
-export const END_MS = 6100
-const FLIGHT_MS = 480
+export const DROP_MS = 5400
+export const BREAK_MS = 7000
+export const END_MS = 8600
+/** How long one piece comes at you, and then falls. */
+export const RUSH_MS = 1100
+export const FALL_MS = 450
 
 export const readPiece = (art: string): Piece => {
   const rows = art.replace(/\s+$/, '').split('\n')
@@ -39,9 +41,33 @@ export function stack(pieces: Piece[], columns: number, rows: number, seed: numb
   return placed
 }
 
-/** How far a piece has fallen at a time, from 0 above the window to 1 at rest. */
-export function flown(pile: Placed[], index: number, time: number): number {
-  const start = pile.length > 1 ? (index / (pile.length - 1)) * (DROP_MS - FLIGHT_MS) : 0
-  const share = Math.max(0, Math.min(1, (time - start) / FLIGHT_MS))
-  return share * share
+/** When a piece sets off, from far behind the middle of the window, and when it lies in its place. */
+export function timesOf(pile: Placed[], index: number): { start: number; end: number } {
+  const start = pile.length > 1 ? (index / (pile.length - 1)) * (DROP_MS - RUSH_MS - FALL_MS) : 0
+  return { start, end: start + RUSH_MS + FALL_MS }
+}
+
+/** Where the middle of a piece is, in columns and rows, and how large it looks. `way` goes from 0 to 1 in each stage. */
+export interface Flight { stage: 'rush' | 'fall' | 'rest'; way: number; x: number; y: number; scale: number }
+
+/** How far away a piece sets off, when 1 is where it stops and starts to fall. */
+const FAR = 14
+/** How large it looks there, closer than the pile. */
+const NEAR = 1.7
+
+/** A piece comes straight at you out of the middle, as things do in space, and falls once it is close. Null before it sets off. */
+export function flight(pile: Placed[], index: number, time: number, columns: number, rows: number): Flight | null {
+  const { piece, column, row } = pile[index]
+  const since = time - timesOf(pile, index).start
+  if (since <= 0) return null
+  const [x, y] = [column + piece.width / 2, row + piece.rows.length / 2]
+  // Always above its place, so that it can only fall.
+  const top = y * 0.4 - 3
+  if (since <= RUSH_MS) {
+    const way = since / RUSH_MS
+    const near = 1 / (FAR - (FAR - 1) * way)
+    return { stage: 'rush', way, x: columns / 2 + (x - columns / 2) * near, y: rows / 2 + (top - rows / 2) * near, scale: NEAR * near }
+  }
+  const way = Math.min(1, (since - RUSH_MS) / FALL_MS)
+  return { stage: way < 1 ? 'fall' : 'rest', way, x, y: top + (y - top) * way * way, scale: NEAR + (1 - NEAR) * way }
 }

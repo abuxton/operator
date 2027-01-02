@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import type { Page } from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
 import { expect, test } from './app'
 
 test.skip(process.platform === 'win32', "Operator doesn't look for programs on Windows yet")
@@ -8,6 +8,19 @@ test.skip(process.platform === 'win32', "Operator doesn't look for programs on W
 const PHRASE = 'guns, lots of guns'
 const field = (page: Page) => page.getByRole('textbox', { name: 'Operator, I need…' })
 const drop = (page: Page) => page.locator('[data-kit]')
+
+const SCENE = 'https://www.youtube.com/results?search_query=the+matrix+guns+lots+of+guns+scene'
+const scene = (page: Page) => page.getByRole('search', { name: 'Find new skills' }).getByRole('link', { name: 'Find the scene on YouTube' })
+
+/** Keeps the real browser closed, and says what would have opened in it. */
+async function watchBrowser(app: ElectronApplication) {
+  await app.evaluate(({ shell }) => {
+    const opened: string[] = []
+    Object.assign(globalThis, { opened })
+    shell.openExternal = async (url) => { opened.push(url) }
+  })
+  return () => app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened)
+}
 
 async function list() {
   const asked: string[] = []
@@ -30,7 +43,7 @@ async function expectBack(page: Page, top: number) {
 
 test('the kit arrives, asks nobody, and leaves everything as it was', async ({ launch }) => {
   const { asked, env, close } = await list()
-  const { page } = await launch({ env })
+  const { app, page } = await launch({ env })
   await say(page)
   await expect(drop(page)).toHaveAttribute('data-kit', 'falling')
   await expect(page.getByText('Kit delivered.')).toBeAttached()
@@ -44,6 +57,19 @@ test('the kit arrives, asks nobody, and leaves everything as it was', async ({ l
   await expect(drop(page)).toHaveCount(0, { timeout: 15_000 })
   await expectBack(page, 0)
   expect(asked).toEqual([])
+
+  // The link stays below the field until something else is typed.
+  const opened = await watchBrowser(app)
+  await scene(page).click()
+  expect(await opened()).toEqual([SCENE])
+  await field(page).press('Enter')
+  await expect(drop(page)).toBeVisible()
+  await page.getByRole('dialog', { name: 'Kit' }).getByRole('link').click()
+  await expect(drop(page)).toBeVisible()
+  expect(await opened()).toEqual([SCENE, SCENE])
+  await page.keyboard.press('Escape')
+  await field(page).fill('charts')
+  await expect(scene(page)).toHaveCount(0)
   close()
 })
 async function expectBackAfter(page: Page, end: () => Promise<void>, again = false) {
@@ -59,8 +85,10 @@ test('with less motion it is a still picture, and without surprises a search', a
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await say(page)
   await expect(drop(page)).toHaveAttribute('data-kit', 'still')
-  await expect(drop(page)).toHaveCount(0, { timeout: 6000 })
+  await expect(page.getByRole('dialog', { name: 'Kit' }).getByRole('link')).toBeVisible()
+  await expect(drop(page)).toHaveCount(0, { timeout: 9000 })
   await expectBack(page, 0)
+  await expect(scene(page)).toBeVisible()
   expect(asked).toEqual([])
 
   await page.getByRole('button', { name: 'SETTINGS', exact: true }).click()
