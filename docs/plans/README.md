@@ -58,15 +58,14 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 
 02 and 03 can run side by side. So can 05, 06, 07 and 20.
 
-The first release is 0.1.1 (2027-01-01). It has everything planned for the first version, and also 25 and 26. 0.1.2 (2027-01-02) adds 14 and 15.
+The first release is 0.1.1 (2027-01-01). It has everything planned for the first version, and also 25 and 26. 0.1.2 (2027-01-02) adds 14 and 15, and is the first that Homebrew installs (10.10).
 
 **What comes next:**
 
 | When | What |
 |---|---|
-| First | 10.10, which puts Operator in Homebrew, and is being tried with 0.1.2 |
 | When someone has time at a Mac | 25.5, VoiceOver. 26.3, the menus and the icon |
-| Then, in this order (adam, 2027-01-01) | Skills, 14 and 15, are done. Next, the review and refactor for performance ([31](31-performance.md), issue #84). 17, the other easter eggs, and 16, load sounds. 8.5, archive and delete |
+| In this order (adam, 2027-01-01) | Skills, 14 and 15, are done. Next, the review and refactor for performance ([31](31-performance.md), issue #84). 17, the other easter eggs, and 16, load sounds. 8.5, archive and delete |
 | Later, in any order | 10.5 to 10.8, 18.1, 19.1 and 19.2. 11, 12 and 13. The project map (issue #45) |
 
 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.
