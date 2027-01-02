@@ -198,3 +198,40 @@ for (const config of [{}, { accessible: 'on' }]) {
     await check('result')
   })
 }
+
+test('a collection that does not come can be tried again, and one that is slow says what it may wait for', async ({ launch }, info) => {
+  const { at } = await setUp(info)
+  await writeFile(at('bin/once.json'), JSON.stringify({ 'harbour/kit': 'fail', [at('kit')]: 'hang' }))
+  const launched = await launch({ config: { npxPath: at('bin/npx') } })
+  const { page } = launched
+  await open(launched, at('shop'))
+  await page.getByRole('button', { name: 'INSTALL SKILLS' }).click()
+  await page.getByLabel('Where the skills are').fill('harbour/kit')
+  await page.getByRole('button', { name: 'FETCH' }).click()
+  await expect(page.getByRole('alert')).toContainText('The connection was lost')
+  await page.getByRole('button', { name: 'TRY AGAIN' }).click()
+  await expect(page.getByRole('list', { name: 'Skills in this collection' })).toBeVisible({ timeout: 15_000 })
+
+  await page.getByRole('button', { name: 'BACK' }).click()
+  await page.getByLabel('Where the skills are').fill(at('kit'))
+  await page.getByRole('button', { name: 'FETCH' }).click()
+  await expect(page.getByText('This takes longer than usual.')).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'CANCEL' }).click()
+  await expect(page.getByRole('button', { name: 'FETCH' })).toBeVisible()
+})
+
+test('what is there already can be asked again, and it says so while it is not known', async ({ launch }, info) => {
+  const { at } = await setUp(info)
+  await writeFile(at('bin/once.json'), JSON.stringify({ agents: 'fail' }))
+  const launched = await launch({ config: { npxPath: at('bin/npx') } })
+  const { page } = launched
+  await open(launched, at('shop'))
+  await fetchKit(page)
+  await expect(page.getByRole('alert')).toContainText('The connection was lost')
+  await writeFile(at('bin/once.json'), JSON.stringify({ agents: 'slow' }))
+  await page.getByRole('button', { name: 'TRY AGAIN' }).click()
+  await expect(page.getByText('Checking what is installed already…')).toBeVisible()
+  await expect(row(page, 'dock')).toContainText('NAME TAKEN', { timeout: 15_000 })
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByText('Checking what is installed already…')).toHaveCount(0)
+})
