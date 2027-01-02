@@ -57,12 +57,5 @@
     "status": "not-yet",
     "why": "Nobody has checked what Operator could read from it.",
     "looksFor": ["~/.cursor"]
-  },
-  {
-    "id": "opencode",
-    "name": "OpenCode",
-    "status": "not-yet",
-    "why": "Nobody has checked what Operator could read from it.",
-    "looksFor": ["~/.local/share/opencode"]
   }
 ]

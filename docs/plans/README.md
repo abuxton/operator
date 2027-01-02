@@ -44,6 +44,7 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 15 | [Install, update and remove skills](15-install-skills.md) | 14 | first after v1 |
 | 27 | [Codex CLI plugin](27-codex.md) | 04, 14, 20 | after 0.1.2 |
 | 28 | [Grok CLI plugin](28-grok.md) | 27 | after 0.1.2 |
+| 29 | [OpenCode plugin](29-opencode.md) | 28 | after 0.1.2 |
 | 11 | [Plugins from outside the app](11-external-plugins.md) | 06 | next |
 | 12 | [Cloud sessions](12-cloud.md) | 06 | next |
 | 16 | [Load sounds](16-load-sounds.md) | 05 | next |

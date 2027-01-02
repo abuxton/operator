@@ -24,6 +24,7 @@ Each agent has a letter and a colour of its own. You can change the colours, or 
 | **G** | <img src="pictures/marks/agent-copilot.svg" width="28" alt=""> | GitHub Copilot |
 | **K** | <img src="pictures/marks/agent-grok.svg" width="28" alt=""> | Grok |
 | **O** | <img src="pictures/marks/agent-ollama.svg" width="28" alt=""> | Ollama |
+| **N** | <img src="pictures/marks/agent-opencode.svg" width="28" alt=""> | OpenCode |
 
 ### Where it runs
 
