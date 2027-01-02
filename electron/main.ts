@@ -17,6 +17,7 @@ import { handle } from './ipc'
 import { installMenu, type AppMenu } from './menu'
 import { migrateSettings } from './migrate-settings'
 import { findPlugins, setUpPlugins } from './plugin-setup'
+import { isScreenLocked } from './screen-lock'
 import { isAllowedExternal } from './security'
 import { openSettings } from './settings-store'
 import { setUpTray } from './tray'
@@ -64,7 +65,7 @@ async function start(): Promise<void> {
   const send = (event: OperatorEvent) => BrowserWindow.getAllWindows().filter(isOpen).forEach((each) => each.webContents.send(event))
   const plugins = await setUpPlugins(found, config, userData, () => win, send, () => isAway())
   const isAway = watchAway({
-    computer: powerMonitor, windows: app,
+    computer: powerMonitor, windows: app, isLocked: isScreenLocked,
     onChange() {
       send('away.changed')
       if (!isAway()) void plugins.sessions.refresh()
