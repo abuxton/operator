@@ -74,7 +74,7 @@ What the app remembers by itself goes in `State` in `core/settings.ts`, not here
 
 1. Add it to `SCREENS` in `src/shell/screens.ts`, and start it with `<ScreenHeader>`.
 2. Call `useStreamTargets(targets)` in it, with `sectionTargets({ elementId: 'Label' })` for a simple screen. The loading rain falls until this says the screen is ready, so without it the rain never ends. A screen that waits for data passes `{ ready: false }` until it has some.
-3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true.
+3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true. That loop rests while the computer is locked (`electron/away.ts`), because the page still counts as visible then.
 
 To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in a browser. It has every rain mode and layout with its frame cost, and every ASCII piece.
 
