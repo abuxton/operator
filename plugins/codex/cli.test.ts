@@ -16,7 +16,8 @@ const today = [DAY.getFullYear(), DAY.getMonth() + 1, DAY.getDate()].map((part) 
 let root: string
 let dir: string
 const setUp = () => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'operator-codex-'))
+  // The temporary folder can be a link, or have a short name. Programs are found in the real one.
+  root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'operator-codex-')))
   dir = path.join(root, 'codex')
   fs.mkdirSync(dir)
 }
