@@ -58,10 +58,26 @@ jobs:
           sleep 5
           pgrep -x Operator
 
+      # What docs/installing.md says to someone who installed Operator by hand.
+      - name: Take over a copy that is there already
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          cp -R /Applications/Operator.app "$RUNNER_TEMP/Operator.app"
+          brew uninstall --cask "$CASK"
+          cp -R "$RUNNER_TEMP/Operator.app" /Applications/Operator.app
+          if brew install --cask "$CASK"; then echo "It should have stopped at the copy"; exit 1; fi
+          plutil -replace CFBundleShortVersionString -string 0.0.1 /Applications/Operator.app/Contents/Info.plist
+          if brew install --cask --adopt "$CASK"; then echo "It should have refused another version"; exit 1; fi
+          test "$(defaults read /Applications/Operator.app/Contents/Info.plist CFBundleShortVersionString)" = 0.0.1
+          rm -rf /Applications/Operator.app
+          cp -R "$RUNNER_TEMP/Operator.app" /Applications/Operator.app
+          brew install --cask --adopt "$CASK"
+          brew list --cask "$CASK"
+
       - name: Remove it, and keep what it saved
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           brew uninstall --cask "$CASK"
-          ! pgrep -x Operator
+          if pgrep -x Operator; then exit 1; fi
           test ! -e /Applications/Operator.app
           test -d ~/Library/Application\ Support/Operator
