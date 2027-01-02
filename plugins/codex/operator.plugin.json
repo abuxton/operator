@@ -1,0 +1,60 @@
+{
+  "id": "codex",
+  "name": "Codex",
+  "version": "1.0.0",
+  "contract": 1,
+  "main": "index.js",
+  "contributes": [
+    { "kind": "agent", "id": "codex", "name": "Codex", "sigil": "X", "icon": "M8 5L3 12L8 19M16 5L21 12L16 19M14 9L10 15", "glyphs": "CODEXｺﾃﾞｯｸｽ{}", "skillsId": "codex" },
+    {
+      "kind": "platform",
+      "id": "codex/cli",
+      "agent": "codex",
+      "surface": "cli",
+      "name": "Codex CLI",
+      "requires": [
+        {
+          "kind": "install",
+          "title": "Codex CLI",
+          "why": "Operator shows the sessions that Codex records in its data folder. Without Codex there are none.",
+          "how": "Install it with Homebrew, or in one of the other ways on its page. Then run codex and sign in, with a ChatGPT plan or an OpenAI API key.",
+          "command": "brew install --cask codex",
+          "link": "https://developers.openai.com/codex/cli",
+          "undo": "Remove it the way you installed it. This is for Homebrew. Your sessions stay in ~/.codex.",
+          "undoCommand": "brew uninstall --cask codex"
+        }
+      ],
+      "settings": [
+        {
+          "key": "dataDir",
+          "label": "Codex data folder",
+          "help": "Leave empty to use CODEX_HOME, or .codex in your home folder.",
+          "type": "folder"
+        }
+      ],
+      "limits": [
+        "Codex doesn't record when it asks for your permission. A session that waits for your yes looks as if it is working, and the white rabbit doesn't show. It does show for a question that Codex asks you.",
+        "An open Codex is matched to a session by its folder. If you resume a session, or start Codex with another folder, it can show as IDLE or ENDED until you ask something.",
+        "Skills from Codex's plugins and the ones that come with Codex don't show. Neither does which skills you switched off.",
+        "Codex records what each request used, but not what it cost."
+      ]
+    }
+  ],
+  "access": {
+    "reads": [
+      "~/.codex/sessions",
+      "~/.codex/archived_sessions",
+      "~/.codex/session_index.jsonl",
+      "~/.codex/skills",
+      "~/.agents/skills",
+      "/etc/codex/skills",
+      ".agents/skills and .codex/skills in your projects and the folders above them",
+      "The list of your running programs, and the folder that each Codex runs in"
+    ],
+    "writes": [],
+    "network": [],
+    "env": [
+      { "name": "CODEX_HOME", "use": "Codex's data folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there." }
+    ]
+  }
+}
