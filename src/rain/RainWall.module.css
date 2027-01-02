@@ -40,3 +40,4 @@
 .session { transition: opacity 0.3s; }
 .wall[data-gliding='true'] .session { opacity: 0; transition: none; }
 .wall[data-gliding='true'] .session:focus-within { opacity: 1; }
+.wall[data-gliding='true'] [data-visit] { visibility: hidden; }

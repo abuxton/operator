@@ -47,6 +47,8 @@ None of your settings change. They are back when it is off.
 
 **The white rabbit.** A waiting session has "waiting for you" in its name. When one begins to wait, screen readers are told once, on any screen. The key `r` goes to it.
 
+**The rabbit's visits.** At most every 20 minutes a button shows for 10 seconds on RAIN, beside a session that is done or nearly out of context. It says why in words and screen readers are told once. It stays while it has the focus or is pointed at. It only leads to a session that is on the screen anyway, and Surprises under SETTINGS, Effects, switches it off. In accessible mode, and with Reduce motion, it doesn't hop.
+
 **Your own colours.** Text stays at 4.5:1 or more for any accent and background, apart from agents' letters and scanlines in the usual look. An agent's name takes the nearest shade of its colour that can be read. 206 pairs are tested with every build.
 
 **Text size (1.4.4, 1.4.10).** UI scale goes to 200%. At that size a window 640 points wide needs no scrolling sideways on any screen, in either mode, apart from the calendar, which has its own scroll bar.
@@ -82,7 +84,7 @@ None of your settings change. They are back when it is off.
 | 1.4.13 Hover or focus | No | Yes | By pointer and keyboard. Escape hides labels in both |
 | 2.1.1 Keyboard | No | Yes | Every screen by keyboard |
 | 2.1.2 No trap, 2.1.4 Single keys | Yes | Yes | By keyboard |
-| 2.2.1 Timing | n/a | n/a | Nothing runs out |
+| 2.2.1 Timing | Yes | Yes | Only the rabbit's visit ends by itself, and it can be switched off. See above |
 | 2.2.2 Pause, stop, hide | Yes | Yes | See above |
 | 2.3.1 Flashes | Yes | Yes | Measured, see above |
 | 2.4.2 Title, 2.4.3 Focus order, 2.4.4 Link purpose, 2.4.6 Headings and labels | Yes | Yes | Scan and by keyboard |

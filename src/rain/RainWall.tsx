@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import type { SessionLink } from '../../core/api'
 import { nextSpot } from '../../core/arrows'
 import { blend, EMPTY_LAYOUT, layoutDownpour, layoutMonitors, sameLayout, TITLE_HEIGHT, type Area, type Layout, type Placed, type RainLayout } from '../../core/rain-layout'
 import { GLIDE_MS } from '../../core/rain-settle'
 import { sessionLink, type StreamGroup, type WorkloadStream } from '../../core/workload'
+import { Visit } from '../eggs/Visit'
 import { AgentMark } from '../shell/AgentMark'
 import { useKeys } from '../shell/useKeys'
 import type { AgentLook } from '../shell/usePlugins'
@@ -98,6 +99,10 @@ export function RainWall({ groups, agents, layout: mode, oneFall = 'still', pick
   }, [target, gliding, fill])
   const fillCost = useRef(0)
 
+  const about = useCallback((key: string) => {
+    const group = groups.find((each) => each.key === key)
+    return group ? { title: mainOf(group.streams).label, color: agents.get(group.agent)?.color } : null
+  }, [groups, agents])
   const waiting = useMemo(() => groups.filter((group) => group.waiting).map(({ key }) => key), [groups])
 
   const canvas = useRainCanvas(moving, (ctx, _width, _height, dt) => {
@@ -123,6 +128,7 @@ export function RainWall({ groups, agents, layout: mode, oneFall = 'still', pick
     <div ref={stage} className={styles.wall} data-layout={mode} data-gliding={gliding}>
       {filled && <RainFill groups={groups} {...filled} moving={moving} area={area} agents={agents} hot={hot} onCost={(ms) => { fillCost.current = ms }} />}
       <canvas ref={canvas} aria-hidden="true" />
+      <Visit layout={target} about={about} moving={look.moving} onFollow={onOpen} />
       <Sessions mode={mode} layout={target} groups={groups} agents={agents} picked={picked} onPick={onPick} onPress={mode === 'downpour' ? onExpand : onOpen} />
     </div>
   )
