@@ -130,7 +130,7 @@ One phrase there gets a surprise instead of a search (`core/eggs.ts`, `src/eggs/
 
 `npx skills` does it, at the fixed version in `core/skills-cli.ts`, which also writes every command line: nothing else does. Before raising the version, repeat the checks in plan 15. `electron/skills/cli.ts` runs it with `--prefix` on a folder of Operator's own, because plain `npx` obeys what a project's `.npmrc` and `node_modules` say. Always pass `-p` or `-g`. An agent can be installed for if its manifest has `skillsId`. The demo has none, so that it never installs anything real.
 
-1. `stage.ts` fetches a whole collection into a folder where no agent looks, and it is reviewed there.
+1. `stage.ts` fetches a whole collection into a folder where no agent looks, and it is reviewed there. It gets `STAGE_LIMIT_MS`, and then says why it stopped.
 2. `change.ts` installs, updates and removes, one at a time. It copies every folder and lock file that it can touch first, and puts back whatever isn't exactly what was reviewed. A skill that is already there is never replaced.
 3. `service.ts` is what the window talks to. It takes names of agents, places and skills, never a path.
 
