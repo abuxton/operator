@@ -5,14 +5,18 @@ import { noise } from '../rain/engine'
 import { favouring } from '../rain/glyphs'
 import { useRainCanvas } from '../rain/useRainCanvas'
 import { useLook } from '../theme/look'
-import { BREAK_MS, DROP_MS, END_MS, flown, readPiece, stack, type Piece, type Placed } from './kit'
+import { BREAK_MS, DROP_MS, END_MS, flight, readPiece, stack, type Flight, type Piece, type Placed } from './kit'
 import styles from './KitDrop.module.css'
+import { SceneLink } from './SceneLink'
 
 const PIECES = Object.values(import.meta.glob<string>('../ascii/art/kit-*.txt', { query: '?raw', import: 'default', eager: true })).map(readPiece)
-const STILL_MS = 3000
+const STILL_MS = 6000
 const CELL = { width: 10, height: 17 }
 /** How many characters of rain hang above a piece while it falls. */
 const TRAIL = 9
+/** The characters that come out of the middle with the kit, and how long each takes. */
+const SPARKS = 150
+const SPARK_MS = 1300
 
 interface Scene {
   size: string
@@ -59,7 +63,7 @@ function sceneOf(width: number, height: number, atlas: Atlas, seed: number): Sce
   }
 }
 
-/** A delivery: kit falls out of the rain and piles up until the window is full, then turns back into rain. */
+/** A delivery: kit rushes at you out of the middle, falls and piles up until the window is full, then turns back into rain. */
 export function KitDrop({ onDone }: { onDone(): void }) {
   const { atlas, moving } = useLook()
   const seed = useMemo(() => Math.floor(Math.random() * 1e6), [])
@@ -89,7 +93,7 @@ export function KitDrop({ onDone }: { onDone(): void }) {
 
   const canvas = useRainCanvas(moving, (ctx, width, height, dt) => {
     if (scene.current?.size !== `${width} ${height}`) scene.current = sceneOf(width, height, atlas, seed)
-    const { pile, pictures, letters, cell, rows } = scene.current
+    const { pile, pictures, letters, cell, columns, rows } = scene.current
     const { cellWidth, cellHeight } = cell
     time.current += dt
     const now = moving ? time.current : DROP_MS
@@ -105,20 +109,42 @@ export function KitDrop({ onDone }: { onDone(): void }) {
     const any = (...of: number[]) => glyphs[Math.floor(noise(seed, ...of) * glyphs.length)]
 
     if (!leaving) {
-      pile.forEach(({ piece, column, row }, index) => {
-        const way = flown(pile, index, now)
-        if (!way) return
-        const above = piece.rows.length + TRAIL
-        const y = (way * (row + above) - above) * cellHeight
-        if (way < 1) {
+      const flying: { piece: Piece; index: number; at: Flight }[] = []
+      const put = ({ rows: lines, width: wide }: Piece, picture: HTMLCanvasElement, { x, y, scale }: Flight) =>
+        ctx.drawImage(picture, (x - wide * scale / 2) * cellWidth, (y - lines.length * scale / 2) * cellHeight, wide * scale * cellWidth, lines.length * scale * cellHeight)
+      pile.forEach(({ piece }, index) => {
+        const at = flight(pile, index, now, columns, rows)
+        if (at?.stage === 'rest') put(piece, pictures.get(piece)!, at)
+        else if (at) flying.push({ piece, index, at })
+      })
+
+      // Characters stream out of the middle for as long as more kit is to come.
+      for (let n = 0; n < SPARKS; n++) {
+        const age = now + noise(seed, n, 3) * SPARK_MS
+        const [round, way] = [Math.floor(age / SPARK_MS), (age % SPARK_MS) / SPARK_MS]
+        const since = now - way * SPARK_MS
+        if (since < 0 || since > DROP_MS - 1500) continue
+        const near = 1 / (16 - 15 * way)
+        const angle = noise(seed, n, round, 4) * Math.PI * 2
+        const reach = (0.25 + noise(seed, n, round, 5)) * Math.max(width, height) * near
+        const size = 0.4 + 1.8 * near
+        paint(any(n, round, Math.floor(now / 120)), n % 9 ? atlas.color : HEAD, width / 2 + Math.cos(angle) * reach, height / 2 + Math.sin(angle) * reach, { cellWidth: cellWidth * size, cellHeight: cellHeight * size }, Math.min(0.8, way * 1.5))
+      }
+
+      // The closest is drawn last, over the others.
+      flying.sort((a, b) => a.at.scale - b.at.scale)
+      for (const { piece, index, at } of flying) {
+        if (at.stage === 'fall') {
+          const [left, top] = [at.x - piece.width * at.scale / 2, at.y - piece.rows.length * at.scale / 2]
           for (let x = 0; x < piece.width; x += 2) {
-            const length = 3 + noise(seed, index, x) * (TRAIL - 3)
-            for (let n = 1; n < length; n++) paint(any(index, x, n, Math.floor(now / 90)), n === 1 ? HEAD : atlas.color, (column + x) * cellWidth, y - n * cellHeight, cell, 1 - n / length)
+            const length = (3 + noise(seed, index, x) * (TRAIL - 3)) * at.way
+            for (let n = 1; n < length; n++) paint(any(index, x, n, Math.floor(now / 90)), n === 1 ? HEAD : atlas.color, (left + x * at.scale) * cellWidth, (top - n) * cellHeight, cell, 1 - n / length)
           }
         }
-        ctx.globalAlpha = 1
-        ctx.drawImage(pictures.get(piece)!, column * cellWidth, y, piece.width * cellWidth, piece.rows.length * cellHeight)
-      })
+        ctx.globalAlpha = at.stage === 'rush' ? Math.min(1, at.way * 4) : 1
+        put(piece, pictures.get(piece)!, at)
+      }
+      ctx.globalAlpha = 1
       return
     }
     // The pile lets go from below, column by column, and what falls is rain again.
@@ -130,5 +156,10 @@ export function KitDrop({ onDone }: { onDone(): void }) {
     }
   })
 
-  return createPortal(<canvas ref={canvas} className={styles.drop} aria-hidden="true" data-kit={moving ? 'falling' : 'still'} onMouseDown={(event) => event.preventDefault()} onClick={onDone} />, document.body)
+  return createPortal(
+    // A press anywhere but on the link ends it, and never takes the focus from the search.
+    <div role="dialog" aria-label="Kit" className={styles.drop} data-kit={moving ? 'falling' : 'still'} onMouseDown={(event) => event.preventDefault()}>
+      <canvas ref={canvas} aria-hidden="true" onClick={onDone} />
+      <p><SceneLink /></p>
+    </div>, document.body)
 }
