@@ -110,7 +110,7 @@ export function createCli({ dir, sessions, home, log, system, platform = process
       const matched = matchOpen(open, own.map(({ id, updated }, index) => ({ id, folder: folders[index] || undefined, updated })))
 
       return own.map((session): SessionRecord => {
-        const { id, file, updated, samples, busySince, models, toolsUsed, promptCount, lastPrompt, daily, cwd, title } = session
+        const { id, updated, samples, busySince, models, toolsUsed, promptCount, lastPrompt, daily, cwd, title } = session
         const quiet = Date.now() - updated
         const began = Date.parse(busySince ?? '')
         const working = quiet < QUIET_FOR && started.some((since) => since <= began + SAME_TIME)
