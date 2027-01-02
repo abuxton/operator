@@ -149,7 +149,7 @@ The [guide](docs/plugins/guide.md) goes through it step by step, and the [refere
 2. Copy `examples/plugin-template` to `plugins/<id>` and rename what is in it. The build finds it; there is no list.
 3. Fill in `operator.plugin.json`, with `requires`, `limits` and `access` checked against the code and the tool's own documentation. Write `README.md` under its four headings. There are no exceptions, the demo included. Then run `npm run docs:plugins`.
 4. Write the code and its tests, `describePlatformContract` among them, with invented fixtures.
-5. Outside that folder, change only `e2e/app.ts` (an empty folder for the agent), `plugins/support.json` (remove its entry) and what `npm run docs:agents` writes. If that isn't enough, the contract is wrong: stop and ask.
+5. Outside that folder, change only `e2e/app.ts` (an empty folder for the agent), `e2e/fake-npx/npx.mjs` (its skills folder, if it has a `skillsId`), `plugins/support.json` (remove its entry) and what `npm run docs:agents` writes. If that isn't enough, the contract is wrong: stop and ask.
 
 Each field in `core/contract/` has a `.describe()`, which the reference is written from. `lint` fails for a field without one. If what a plugin has to do changes, change the guide and the template in the same pull request.
 
