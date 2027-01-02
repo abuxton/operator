@@ -3,7 +3,7 @@ import { expect, resize, test } from './app'
 
 // The demo has one session that was done 12 minutes ago, and one that waits.
 const demo = { env: { OPERATOR_DEMO: '1', OPERATOR_RABBIT_SOON: '1' } }
-const rabbit = (page: Page) => page.getByRole('button', { name: /^Follow the rabbit to / })
+const rabbit = (page: Page) => page.getByRole('button', { name: /^DONE 1\d MIN AGO: follow the rabbit to / })
 const inside = async (page: Page) => {
   const [mine, wall] = await Promise.all([rabbit(page).boundingBox(), page.locator('[data-layout]').boundingBox()])
   return mine!.x >= wall!.x && mine!.y >= wall!.y && mine!.x + mine!.width <= wall!.x + wall!.width && mine!.y + mine!.height <= wall!.y + wall!.height
@@ -15,7 +15,7 @@ test('the rabbit visits a session that is done, says why, and leads to it', asyn
   expect(await inside(page)).toBe(true)
   // White is for a session that waits, so this one never is.
   expect(await rabbit(page).locator('b').evaluate((mark) => getComputedStyle(mark).color)).not.toBe('rgb(255, 255, 255)')
-  const title = (await rabbit(page).getAttribute('aria-label'))!.replace('Follow the rabbit to ', '')
+  const title = (await rabbit(page).getAttribute('aria-label'))!.replace(/^.*: follow the rabbit to /, '')
   // `r` still goes to the one that waits.
   await page.keyboard.press('r')
   await expect(page.locator(':focus')).toHaveAttribute('aria-label', /waiting for you/)

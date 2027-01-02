@@ -59,7 +59,7 @@ export function Visit({ layout, about, moving, onFollow }: Props) {
       <p className={screen.spoken} role="status">{here && `${here.title}: ${here.visit.words.toLowerCase()}.`}</p>
       {here && (
         <div key={here.visit.key} ref={box} className={styles.visit} data-visit data-moving={moving}>
-          <button aria-label={`Follow the rabbit to ${here.title}`} onClick={() => onFollow({ key: here.visit.key })}
+          <button aria-label={`${here.visit.words}: follow the rabbit to ${here.title}`} onClick={() => onFollow({ key: here.visit.key })}
             onFocus={() => setHeld(true)} onBlur={() => setHeld(false)} onPointerEnter={() => setHeld(true)}
             onPointerLeave={(event) => setHeld(event.currentTarget === document.activeElement)}>
             <b aria-hidden="true" style={{ color: here.color }}>{RABBIT}</b>{here.visit.words}
