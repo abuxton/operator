@@ -50,6 +50,12 @@ Then go on at step 3. Or by hand:
 3. Open Operator. macOS stops it, because Operator isn't signed with a paid Apple account, so Apple can't say who made it. Close the warning.
 4. If your file came from the address above, go to System Settings, Privacy & Security, and press **Open Anyway** next to Operator. That allows this one app, and the protection stays on for everything else.
 
+Instead of steps 3 and 4, you can allow it in a terminal (optional). This skips macOS's check of Operator, so [read when not to use it](docs/installing.md#why-macos-stops-it-the-first-time) first:
+
+```
+xattr -dr com.apple.quarantine /Applications/Operator.app
+```
+
 [Installing](docs/installing.md) has more about the warning, and how to check that your file was built from this code. New versions install the same way, or with `brew upgrade --cask abuxton/operator/operator`.
 
 ## What it reads, keeps and sends
