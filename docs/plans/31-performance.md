@@ -74,3 +74,11 @@ Behind the lock the page still counts as visible, so the rain went on falling wi
 A computer that sleeps needs nothing, because nothing runs then. Screens that go off without the lock aren't noticed: the system doesn't say so.
 
 **Done when:** nothing is drawn while the computer is locked, and the rain falls again after.
+
+## Job 31.6: The rain stays fast with many agents
+
+**Files:** `src/rain/draw.ts` and test
+
+Each agent's colour makes the picture that holds every character taller. With nine colours it is 34 MB, and the rain on GitHub's Mac fell from 57 frames a second to 5. OpenCode, the eighth agent there with the demo, brought the ninth colour. With eight colours, or with the same characters in smaller pictures, it stayed at 52 to 58, also with sixteen colours (measured on 2027-01-02). Whether another Mac has the same limit isn't known. Each picture now holds four colours.
+
+**Done when:** no picture is larger than `MOST_PIXELS`, and with every plugin the rain is as fast on GitHub's Mac as before.
