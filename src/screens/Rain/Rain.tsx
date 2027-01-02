@@ -7,6 +7,7 @@ import type { StreamTarget } from '../../rain/engine'
 import { RainWall, type PickedStream } from '../../rain/RainWall'
 import { RainAgainContext, sectionTargets, useStreamTargets } from '../../rain/targets'
 import { useLetGo } from '../../rain/useLetGo'
+import { useOneFall } from '../../rain/useOneFall'
 import { useRainLayout } from '../../rain/useRainLayout'
 import { HelpContext, NavigationContext, RainLayoutContext, RefreshContext, type ScreenLink } from '../../shell/navigation-context'
 import { useSettings } from '../../shell/settings-context'
@@ -71,7 +72,8 @@ export default function Rain() {
 
   const [chosen, choose] = useContext(RainLayoutContext)
   const group = picked && groups.find(({ key }) => key === picked.key)
-  const layout = useRainLayout(chosen, choose, !ready || !!group)
+  const oneFall = useOneFall(ready && groups.length > 0, round)
+  const layout = useRainLayout(chosen, choose, !ready || !!group, oneFall)
 
   useEffect(() => void window.operator.window.showing({ layout }).catch(console.error), [layout])
 
@@ -111,7 +113,7 @@ export default function Rain() {
         <div ref={body} className={styles.body}
           onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setPicked(null) }}>
           <div className={styles.stage}>
-            <RainWall key={round} groups={groups} agents={agents} layout={layout} picked={picked} onPick={setPicked} onOpen={open}
+            <RainWall key={round} groups={groups} agents={agents} layout={layout} oneFall={oneFall} picked={picked} onPick={setPicked} onOpen={open}
               onExpand={() => choose('monitors')} onHidden={setHidden} />
           </div>
           <Decoded group={group ?? undefined} session={session ?? undefined} agent={group ? agents.get(group.agent) : undefined} plugins={plugins}

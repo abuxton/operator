@@ -27,6 +27,9 @@ export interface StagedSkill {
   links: SourceLinks | null
 }
 
+/** How long a collection gets to arrive. */
+export const STAGE_LIMIT_MS = 2 * 60_000
+
 /** A whole collection, fetched into a folder where no agent looks. */
 export interface Staged {
   id: string

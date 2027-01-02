@@ -104,7 +104,7 @@ export default function SkillsScreen() {
       document.getElementById(rowId(left.current.key))?.focus({ preventScroll: true })
     }
   }, [chosen])
-  useKeys((open || openPackage) && !installing && !packing && !finding ? { back } : {})
+  useKeys((open || openPackage) && !installing && !packing && !finding ? { back: (_, event) => { event.preventDefault(); back() } } : {})
 
   const targets = useMemo((): StreamTarget[] => (here.length ? here.slice(0, 40).map((skill) => ({
     id: skill.key, label: skill.name, weight: skill.review === 'reviewed' ? 0.5 : 1, speed: skill.facts !== 0 ? 0.7 : 0.4,
@@ -155,7 +155,7 @@ export default function SkillsScreen() {
               <p className={screen.spoken} aria-live="polite">{filtering && `${countSkills(matching)} of ${countSkills(all)} skills match.`}</p>
               <div className={styles.layout}>
                 <PlaceList places={places} skills={matching} current={place?.id} onChoose={(id) => { setPlace(id); choose(null) }} onAdd={() => act(window.operator.skills.addProject())} />
-                <div className={styles.pane}>
+                <div className={styles.pane} data-pane data-start>
                   {open && place ? (
                     <SkillPage key={open.key} skill={open} placeDir={place.dir} agent={agents.get(open.agent)} others={sharing(open)} used={usedIn(open)} onReviewed={reload} onBack={back}
                       onInstall={(start) => setInstalling({ ...start, placeId: place.id })} onRemoved={async () => { back(); await reload() }} />

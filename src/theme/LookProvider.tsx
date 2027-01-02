@@ -14,8 +14,9 @@ export function LookProvider({ settings, children }: { settings: Settings; child
   )
   const access = useMemo(() => ({
     accessible, palette: look.palette, atlas: look.atlas, moving: rain && !still, rainSpeed: rainSpeed / 100, rainDensity: rainDensity / 100, rainFill: rainFill / 100,
+    oneFall: accessible && settings.rain && !still ? { rainFill: settings.rainFill / 100 } : null,
     mixed: columnOrder === 'random',
-  }), [accessible, look, rain, still, rainSpeed, rainDensity, rainFill, columnOrder])
+  }), [accessible, look, rain, still, rainSpeed, rainDensity, rainFill, columnOrder, settings.rain, settings.rainFill])
 
   useLayoutEffect(() => applyPalette(look.palette, look.glow), [look])
   useLayoutEffect(() => { document.documentElement.dataset.scanlines = scanlines ? 'on' : 'off' }, [scanlines])
