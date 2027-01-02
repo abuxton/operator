@@ -33,7 +33,7 @@ There is no calendar. A release is cut when `develop` has something worth having
 4. **Candidate.** Tag the branch `v0.2.0-rc.1`. The workflow makes a draft release with the Mac app.
 5. **Try it.** adam downloads the installer from the draft and uses it for a day. Fixes go into the release branch, each with a new candidate.
 6. **Final number.** Set `0.2.0`, commit, and wait for the checks. adam approves, and the pull request is merged into `main` with a merge commit.
-7. **Tag.** Tag that merge commit `v0.2.0`. The workflow runs again, from the tag, into a new draft.
+7. **Tag.** Tag that merge commit `v0.2.0`. The workflow runs again, from the tag, into a new draft. If Git is set to sign tags and can't, `git push origin <commit>:refs/tags/v0.2.0` makes a plain one. v0.1.1 and v0.1.2 are unsigned too; what proves a download is the record from the workflow.
 8. **Back into `develop`.** Merge `main` into `develop` by pull request, before publishing. A clone on `develop` can then get the release as soon as it hears of it.
 9. **Publish.** adam opens the installer from the final draft once, reads the notes, and presses Publish.
 10. **Homebrew.** Claude runs the script that updates the cask from the published release, and opens a pull request into `main` from `release/0.2.0-brew`. adam approves it. Until it is merged, people who use brew stay on the version before. The first time, this adds the cask.

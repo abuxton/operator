@@ -7,7 +7,7 @@ export const MAC = navigator.platform.startsWith('Mac')
 const NOT_TEXT = ['button', 'checkbox', 'radio', 'range', 'color', 'file', 'submit', 'reset']
 
 /** Whether keys go into something, such as a search box. In a list of choices, letters pick one. */
-const isTyping = (target: EventTarget | null): boolean =>
+export const isTyping = (target: EventTarget | null): boolean =>
   (target instanceof HTMLInputElement && !NOT_TEXT.includes(target.type))
   || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
   || (target instanceof HTMLElement && target.isContentEditable)

@@ -4,6 +4,7 @@ import { formatTokens } from '../../../../core/format'
 import { GLOBAL, type SkillPlace } from '../../../../core/skills'
 import { maybeOwner, type FoundSkill } from '../../../../core/skills-search'
 import { KitDrop } from '../../../eggs/KitDrop'
+import { SceneLink } from '../../../eggs/SceneLink'
 import type { Phase, StreamTarget } from '../../../rain/engine'
 import { Fall } from '../../../rain/Fall'
 import { ExternalLink } from '../../../shell/ExternalLink'
@@ -24,6 +25,8 @@ export function SearchBar({ search, field, onSearch }: { search: Search; field: 
   const waiting = Boolean(search.asked && !search.asked.found && !search.asked.problem)
   const { settings } = useSettings()
   const [delivering, setDelivering] = useState(false)
+  /** The words that brought the kit. The link stays for as long as they do. */
+  const [delivered, setDelivered] = useState<string>()
   const submit = () => {
     if (settings.surprises && matchesKitPhrase(search.typed)) return setDelivering(true)
     search.ask()
@@ -38,7 +41,8 @@ export function SearchBar({ search, field, onSearch }: { search: Search; field: 
       </div>
       <p id="skill-need-help">Sends these words, together, one by one and as names on GitHub, to skills.sh, a public list of skills, when you press Return. Nothing about your projects or sessions.</p>
       <span role="status" className={screen.spoken}>{delivering && 'Kit delivered.'}</span>
-      {delivering && <KitDrop onDone={() => setDelivering(false)} />}
+      {delivering && <KitDrop onDone={() => { setDelivering(false); setDelivered(search.typed) }} />}
+      {delivered === search.typed && settings.surprises && <p>Kit delivered. <SceneLink /></p>}
     </form>
   )
 }

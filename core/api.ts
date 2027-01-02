@@ -83,6 +83,8 @@ interface Calls {
     ready(): Promise<void>
     /** Says what the main window shows now, as far as it changed. */
     showing(view: Partial<View>): Promise<void>
+    /** Whether the computer is locked, so that nobody can see the windows. */
+    isAway(): Promise<boolean>
   }
   settings: {
     get(): Promise<Settings>
@@ -218,7 +220,7 @@ interface Calls {
 }
 
 /** Sent when there is something new to fetch. */
-export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'config.changed', 'updates.changed', 'walls.changed', 'link.changed', 'menu.chosen'] as const
+export const EVENTS = ['sessions.changed', 'plugins.changed', 'settings.changed', 'config.changed', 'updates.changed', 'walls.changed', 'link.changed', 'menu.chosen', 'away.changed'] as const
 export type OperatorEvent = (typeof EVENTS)[number]
 
 /** Everything the renderer can ask of the main process, as `window.operator`. */
@@ -251,6 +253,7 @@ const CHANNELS: Record<Channel, true> = {
   'window.close': true,
   'window.ready': true,
   'window.showing': true,
+  'window.isAway': true,
   'settings.get': true,
   'settings.set': true,
   'config.status': true,

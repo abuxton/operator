@@ -6,6 +6,7 @@ import './theme/base.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { DRAWABLE } from './rain/glyphs'
+import { restWhileAway } from './rain/rest'
 import { App } from './shell/App'
 import { loadRainFonts } from './theme/look'
 import { Wall } from './wall/Wall'
@@ -21,7 +22,7 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('rain-lab'))
   const wall = new URLSearchParams(location.search).get('wall')
   // Loaded first, so the window never flashes with the wrong colours or density.
   const [initialSettings, platform, version] = await Promise.all([
-    settings.get(), app.platform(), app.version(), loadRainFonts(DRAWABLE.join('')),
+    settings.get(), app.platform(), app.version(), loadRainFonts(DRAWABLE.join('')), restWhileAway(),
   ])
   root.render(
     <StrictMode>

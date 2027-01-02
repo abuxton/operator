@@ -22,6 +22,9 @@ interface Key {
 const RAINS: KeyPlace[] = ['rain', 'wall']
 const SCREENS: KeyPlace[] = ['rain', 'sessions', 'tokens', 'activity', 'skills', 'plugins', 'settings']
 
+/** Those where the arrows go from one control to the next. */
+const LISTS: KeyPlace[] = SCREENS.filter((screen) => screen !== 'rain')
+
 const keys = <K extends string>(list: Record<K, Key>): Record<K, Key> => list
 export const KEYS = keys({
   help: { keys: ['?', 'h'], single: true, words: 'Open or close this help' },
@@ -32,13 +35,16 @@ export const KEYS = keys({
   refresh: { keys: ['Mod+R'], menu: true, on: SCREENS, words: 'Read the sessions again' },
   window: { keys: ['Mod+0'], menu: true, on: SCREENS, words: 'Bring back Operator’s window' },
   sessions: { keys: ['ArrowLeft', 'ArrowRight'], on: RAINS, words: 'Go from session to session' },
-  columns: { keys: ['ArrowUp', 'ArrowDown'], on: RAINS, words: 'Go through the columns of a session' },
+  columns: { keys: ['ArrowUp', 'ArrowDown'], on: RAINS, words: 'In Downpour, go through the columns of a session. In Monitors, go to the session above or below, and from the last row to the buttons for its parts' },
   open: { keys: ['Enter'], on: RAINS, words: 'In Downpour, show the block layout. In Monitors, open the session' },
   rabbit: { keys: ['r'], single: true, on: RAINS, words: 'Jump to the next white rabbit, a session that waits for you' },
   layout: { keys: ['m'], single: true, on: RAINS, words: 'Switch between Downpour and Monitors' },
+  move: { keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], inside: true, on: LISTS, words: 'Go to the nearest button, field or row that way. Left at the edge goes to the sidebar' },
+  use: { keys: ['Enter'], inside: true, on: LISTS, words: 'Open it, press it, or switch it on or off' },
+  letGo: { keys: ['Escape'], inside: true, on: LISTS, words: 'Let go of the arrows, so that they scroll. A mouse click does too. Tab, or opening a screen, takes them up again' },
   toControls: { keys: ['ArrowDown'], inside: true, on: ['rain'], words: 'From the top of this help, go to the controls' },
   controls: { keys: ['ArrowLeft', 'ArrowRight'], inside: true, on: ['rain'], words: 'In the controls, go from one to the next. Enter uses it' },
-  days: { keys: ['ArrowUp', 'ArrowDown'], inside: true, on: ['activity'], words: 'In the calendar, go by day' },
+  days: { keys: ['ArrowUp', 'ArrowDown'], inside: true, on: ['activity'], words: 'In the calendar, go by day, and out of it above Monday and below Sunday' },
   weeks: { keys: ['ArrowLeft', 'ArrowRight'], inside: true, on: ['activity'], words: 'In the calendar, go by week' },
 })
 export type KeyId = keyof typeof KEYS
@@ -128,9 +134,15 @@ A wall has \`?\`, \`h\`, \`Esc\` and all of these but the controls, and doesn't 
 
 ${table(keysFor('rain').here)}
 
+## Every other screen
+
+${table(keysFor('tokens').here)}
+
+In a field, the arrows work as they do anywhere. If an arrow key brought you there, up and down also leave a field of one line, a slider or a list, and Enter opens a list. In a longer text they leave from its start or its end.
+
 ## ACTIVITY
 
-${table(keysFor('activity').here)}
+${table(keysFor('activity').here.filter((id) => !keysFor('tokens').here.includes(id)))}
 
 These work once the calendar has the focus.
 

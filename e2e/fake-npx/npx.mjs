@@ -1,4 +1,4 @@
-/* global process, console */
+/* global process, console, setInterval, setTimeout */
 // Stands in for npx and the skills tool, so that the window can be tried without the network. electron/skills/real-tool.test.ts has the real one.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -10,7 +10,22 @@ const after = (flag) => args.flatMap((arg, n) => (arg === flag ? [args[n + 1]] :
 const say = (answer) => console.log(JSON.stringify(answer))
 const DIRS = { 'claude-code': '.claude/skills', 'github-copilot': '.agents/skills', codex: '.agents/skills', grok: '.agents/skills', opencode: '.agents/skills', universal: '.agents/skills' }
 
+// The first try of a source in once.json goes wrong: it fails, or it never answers. `agents` is the question which agents there are.
+const onceFile = path.join(process.env.FAKE_NPX, 'once.json')
+const once = fs.existsSync(onceFile) ? JSON.parse(fs.readFileSync(onceFile, 'utf8')) : {}
+async function goWrongOnce(what) {
+  const how = once[what]
+  if (!how) return
+  delete once[what]
+  fs.writeFileSync(onceFile, JSON.stringify(once))
+  if (how === 'hang') await new Promise(() => setInterval(() => {}, 1000))
+  if (how === 'slow') return new Promise((done) => setTimeout(done, 3000))
+  console.error('The connection was lost')
+  process.exit(1)
+}
+
 if (args.includes('-e')) {
+  await goWrongOnce('agents')
   say(Object.entries(DIRS).map(([id, dir]) => ({ id, projectSkillsDir: dir, globalSkillsDir: path.join(process.env.FAKE_NPX, 'home', dir), universal: dir.startsWith('.agents') })))
   process.exit()
 }
@@ -23,6 +38,7 @@ const where = (id) => [...new Set(Object.values(DIRS))].map((dir) => path.resolv
 const names = command.slice(1).filter((arg) => !arg.startsWith('-'))
 
 if (command[0] === 'add') {
+  await goWrongOnce(command[1])
   const source = command[1]
   const from = kits[source] ?? source
   const ratings = path.join(from, 'ratings.json')

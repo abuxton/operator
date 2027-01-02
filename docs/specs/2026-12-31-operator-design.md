@@ -535,7 +535,7 @@ Pointing at or focusing any stream decodes that session **[adam]**: each stream 
 
 When the layout changes, each group glides to its place over 1.3 seconds, slightly staggered, and its frame and title fade in once it lands. The streams never stop falling.
 
-Each screen has its own layout until Operator closes, and every launch opens in the rain **[call]**. With reduced motion, it opens in Monitors.
+Each screen has its own layout until Operator closes, and every launch opens in the rain **[call]**. With reduced motion, it opens in Monitors. In accessible mode the rain falls once, for about three seconds, and then settles into Monitors and stands still **[adam]**.
 
 **Screen size [adam]:** both layouts are worked out from the space there is, and again whenever it changes. No sizes are fixed for particular devices. The widths below are the window's, after UI scale.
 
@@ -617,6 +617,7 @@ Say "hey operator" and tell it what to do **[adam, later]**. It has no ticket ye
 ### 5.7 Accessibility and performance
 
 - With "reduce motion" set in the system, or rain off, screens appear at once and the strip and RAIN screen are still.
+- In accessible mode only RAIN and the walls move, once, when they open. All of it ends within the 5 seconds that WCAG 2.2.2 allows.
 - Canvases are hidden from screen readers. Each strip and RAIN stream has a real button, reachable with one Tab and then the arrow keys.
 - Colour is never the only signal.
 - Ticket 25 checks all of this against WCAG 2.2, levels A and AA, as W3C's guidance reads it for desktop software **[adam asked for the review]**. What can't be met without changing the look is covered by one setting, accessible mode. By default it follows the computer's request for more contrast. The result is in [docs/accessibility.md](../accessibility.md). Operator says what was tested, and doesn't call itself compliant beyond that **[call]**.

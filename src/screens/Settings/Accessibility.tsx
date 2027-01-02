@@ -29,7 +29,7 @@ export function Accessibility({ value, locked, onChange, act }: {
         {accessible ? 'It is on.' : 'It is off.'}{value === 'system' && (accessible ? ' Your computer asks for more contrast.' : ' It comes on when your computer asks for more contrast.')}
       </p>
       <p className={styles.hint}>
-        It keeps the rain still, removes the glow and the scanlines, makes text and lines stronger and small targets larger, and shows the figures beside the charts. Your own settings stay as they are, and are back when it is off.
+        The rain falls once when RAIN opens and then stands still. The mode also removes the glow and the scanlines, makes text and lines stronger and small targets larger, and shows the figures beside the charts. Your own settings stay as they are, and are back when it is off.
       </p>
       <p className={styles.hint}>Text size and UI scale are under Display, and single keys under Keyboard. If your computer asks for less motion, nothing moves in either mode.</p>
       <button className={styles.action} onClick={() => act(window.operator.app.openExternal(REPORT))}>WHAT WAS CHECKED, ON GITHUB</button>

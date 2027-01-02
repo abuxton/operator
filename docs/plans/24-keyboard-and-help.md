@@ -90,6 +90,27 @@ adam asked for this on 2027-01-01: the bar above the rain shows only with the he
 
 **Done when:** tests pass.
 
+## Job 24.6: The arrows on every screen
+
+**Needs:** 24.3. **Files:** `core/arrows.ts` and test, `src/shell/useArrows.ts`, `src/rain/RainWall.tsx`, `core/keys.ts`, `e2e/arrows.spec.ts`
+
+adam, 2027-01-02: "arrow keys feel right in the rain, but they should allow me to traverse each screen, with esc to release arrow keys control or mouse click", and that this means every screen of Operator and the monitors in the Monitors layout **[adam]**. The rest is **[call]**.
+
+**Build**
+- On every screen but the rain, an arrow goes to the nearest control that way, from anywhere in the window. Enter opens, presses or switches it. Where there is only text to read, the screen scrolls.
+- Left at the edge goes to the sidebar, and right comes back.
+- Escape first does what it did, such as closing an open session. With nothing left to close it lets go of the arrows, and so does a mouse click. Then they scroll. Tab, or opening a screen, takes them up again.
+- A field keeps its arrow keys. Only when an arrow led there do up and down leave a field of one line, a slider or a list, so that nobody gets stuck.
+- In Monitors, up and down go to the tile above or below, and from the last row to the buttons for the session's parts. Downpour stays as it is.
+
+**Tests**
+- Every screen, an open session and a plugin's page: each control can be reached by arrows alone, in a wide and a narrow window (checked with a script).
+- Escape, a click, Tab, fields, the sidebar and Monitors, in window tests.
+
+**Done when:** tests pass.
+
 ## Task 24.4: Try it (person)
 
 Use the rain for a while without the mouse. Are the arrows right in both layouts? Does VoiceOver still work with single keys on?
+
+adam on 2027-01-02: the arrows "feel right in the rain". They asked for arrows that go through every screen too, until Escape or a click. VoiceOver is tried in 25.5.

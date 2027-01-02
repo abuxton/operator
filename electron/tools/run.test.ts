@@ -1,4 +1,4 @@
-import { mkdtemp, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
@@ -42,4 +42,15 @@ it.skipIf(process.platform === 'win32')('stops a program together with what it s
   const then = await size()
   await wait(150)
   expect(await size()).toBe(then)
+})
+
+it.skipIf(process.platform === 'win32')('keeps its limit when something that it left running holds on to what it said', async () => {
+  const pidFile = path.join(cwd, 'left')
+  const left = `require("fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`
+  const code = `require("child_process").spawn(process.execPath, ["-e", ${JSON.stringify(left)}], { detached: true, stdio: "inherit" }).unref()`
+  try {
+    await expect(run(code, { timeoutMs: 500, graceMs: 100 })).rejects.toMatchObject({ kind: 'time' })
+  } finally {
+    process.kill(Number(await readFile(pidFile, 'utf8')))
+  }
 })

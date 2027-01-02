@@ -1,13 +1,14 @@
 import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { app, BrowserWindow, dialog, net, shell } from 'electron'
+import { app, BrowserWindow, dialog, net, powerMonitor, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import { SCREEN_IDS, type MenuCommand, type View } from '../core/menu'
 import { RAIN_LAYOUTS } from '../core/rain-layout'
 import { expandHome, shortenHome } from '../core/auto-tags'
 import { configPatch } from '../core/config'
+import { watchAway } from './away'
 import { buildOf, isFromBrew } from './build-info'
 import { planUpdate, startUpdate, takeUpdateRun } from './clone-update'
 import { configDir } from './config-path'
@@ -58,7 +59,14 @@ async function start(): Promise<void> {
   const config = await openConfig(dir, { manifests: found.packages.map(({ manifest }) => manifest), unmoved })
   const settings = await openSettings(config, stateFile)
   const send = (event: OperatorEvent) => BrowserWindow.getAllWindows().forEach((each) => each.webContents.send(event))
-  const plugins = await setUpPlugins(found, config, userData, () => win, send)
+  const plugins = await setUpPlugins(found, config, userData, () => win, send, () => isAway())
+  const isAway = watchAway({
+    computer: powerMonitor, windows: app,
+    onChange() {
+      send('away.changed')
+      if (!isAway()) void plugins.sessions.refresh()
+    },
+  })
 
   // The order decides each agent's shade, so a new agent goes last.
   const { agentOrder } = settings.get()
@@ -94,6 +102,7 @@ async function start(): Promise<void> {
   handle('window.maximize', none, () => (win?.isMaximized() ? win.unmaximize() : win?.maximize()))
   handle('window.close', none, () => win?.close())
   handle('window.ready', none, () => { if (win && !win.isVisible()) win.show() })
+  handle('window.isAway', none, isAway)
   handle('settings.get', none, () => settings.get())
   handle('settings.set', z.tuple([configPatch]), async (patch) => {
     await settings.set(patch)

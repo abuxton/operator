@@ -33,7 +33,7 @@ export function Sidebar({ current, update, onSelect, onVersion, helping, onHelp,
   singleKeys: boolean
 }) {
   return (
-    <nav className={styles.sidebar} aria-label="Screens">
+    <nav className={styles.sidebar} aria-label="Screens" data-sidebar>
       <div className={styles.brand} role="img" aria-label="Operator"><Banner text="OPERATOR" /></div>
       {SCREENS.map(({ id, label, glyph, group }, index) => (
         <button
