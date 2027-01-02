@@ -63,6 +63,18 @@ test('a closed window comes back with what the menu asked for', async ({ launch 
   await expect(heading(again, 'ACTIVITY')).toBeVisible()
 })
 
+test('the menu can be used in the moment in which the window closes', async ({ launch }) => {
+  const { app } = await launch(demo)
+  const [again] = await Promise.all([app.waitForEvent('window'), app.evaluate(({ BrowserWindow, Menu }) => {
+    const [window] = BrowserWindow.getAllWindows()
+    const view = Menu.getApplicationMenu()!.items.find(({ label }) => label === 'View')!
+    // Its page is gone by now, and the window itself goes next.
+    window.webContents.once('destroyed', () => view.submenu!.items.find(({ label }) => label === 'Activity')!.click())
+    window.close()
+  })])
+  await expect(heading(again, 'ACTIVITY')).toBeVisible()
+})
+
 test('the icon in the menu bar is switched in Settings', async ({ launch }) => {
   test.skip(process.platform !== 'darwin', 'Only a Mac has it')
   const { app, page } = await launch(demo)
