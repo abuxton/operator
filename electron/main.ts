@@ -40,9 +40,12 @@ async function openFile(file: string): Promise<void> {
   if (await shell.openPath(file)) shell.showItemInFolder(file)
 }
 
+/** A window that closes loses its page first. Showing it then can end the app, and sending it something throws. */
+const isOpen = (window: BrowserWindow) => !window.isDestroyed() && !window.webContents.isDestroyed()
+
 /** Shows the main window, opening it if it was closed. A new one shows itself once it has drawn something. */
 function front(): void {
-  if (!win) return open?.()
+  if (!win || !isOpen(win)) return open?.()
   if (win.isMinimized()) win.restore()
   win.show()
   win.focus()
@@ -59,7 +62,7 @@ async function start(): Promise<void> {
   const found = await findPlugins()
   const config = await openConfig(dir, { manifests: found.packages.map(({ manifest }) => manifest), unmoved })
   const settings = await openSettings(config, stateFile)
-  const send = (event: OperatorEvent) => BrowserWindow.getAllWindows().forEach((each) => each.webContents.send(event))
+  const send = (event: OperatorEvent) => BrowserWindow.getAllWindows().filter(isOpen).forEach((each) => each.webContents.send(event))
   const plugins = await setUpPlugins(found, config, userData, () => win, send, () => isAway())
   const isAway = watchAway({
     computer: powerMonitor, windows: app, isLocked: isScreenLocked,
@@ -183,7 +186,7 @@ async function start(): Promise<void> {
   // Runs for a change made in Settings and for one made in the file.
   config.onChange((before, after) => {
     if (JSON.stringify(before.config) === JSON.stringify(after.config)) return
-    for (const each of BrowserWindow.getAllWindows()) {
+    for (const each of BrowserWindow.getAllWindows().filter(isOpen)) {
       each.webContents.setZoomFactor(after.config.scale)
       each.setBackgroundColor(after.config.background)
     }
@@ -195,9 +198,11 @@ async function start(): Promise<void> {
   app.on('will-quit', config.close)
 
   open = () => {
-    win = createWindow(settings.get)
-    walls.watch(win)
-    win.on('closed', () => {
+    const opened = win = createWindow(settings.get)
+    walls.watch(opened)
+    opened.on('closed', () => {
+      // Another can have opened meanwhile.
+      if (win !== opened) return
       win = null
       view = {}
       menu.update()

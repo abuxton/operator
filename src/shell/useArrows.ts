@@ -171,7 +171,8 @@ export function useArrows({ main, screen }: { main: RefObject<HTMLElement>; scre
       }
       const pressed = pressOf(event, { mac: MAC, singleKeys: false })
       if (!pressed?.by || state.current === 'released' || target.closest?.('[data-arrows]')) return
-      if (main.current?.querySelector('[data-rain]')?.getAttribute('data-rain') !== 'settled') return
+      // The first arrow on a screen that still loads as rain ends the rain.
+      if (!main.current?.querySelector('[data-rain="settled"], [data-ready="true"]')) return
       const way: Way = pressed.id === 'sessions' ? (pressed.by > 0 ? 'right' : 'left') : pressed.by > 0 ? 'down' : 'up'
       const own = isTyping(target) || (target instanceof HTMLInputElement && target.type === 'range')
       if (own && (state.current !== 'steering' || keeps(target, way))) return

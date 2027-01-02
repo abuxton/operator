@@ -67,7 +67,7 @@ Measured on 2027-01-02 on adam's Mac, before job 31.1, with 11 sessions. The fig
 
 After job 31.1, on the same Mac with 11 sessions, other merged changes included: 12.6% with one window, 18.3% with a wall as well, 1.2% when fully covered, 0.5% hidden. So the rain needs no more work.
 
-With 0.1.3: the packaged app's window is there 0.4 s after the start. All processes together held 544 MB after 1.5 minutes. The graphics process used 7 to 8% with 176 real sessions, and 13 to 14% with 200 on screen.
+On the packaged 0.1.3 candidate, the same day, the window was there 0.38 to 0.43 seconds after the start, in six repeated starts. A cold start wasn't measured. With all ten agents the graphics process used 7 to 8% of a core with 176 real sessions, and 13 to 14% with 200 on the screen. All processes together held 544 MB after 1.5 minutes.
 
 Still to measure: a window that is open when the Mac locks, the cost of a frame in the rain lab, and memory after a day.
 

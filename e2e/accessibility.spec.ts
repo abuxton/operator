@@ -49,6 +49,18 @@ test('in accessible mode the rain falls once each time it opens, and then stands
   await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 15_000 })
 })
 
+test('in accessible mode Escape leaves Monitors as it is, and RAIN still falls once the next time', async ({ launch }) => {
+  const { page } = await launch({ ...demo, config: { accessible: 'on' } })
+  await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 15_000 })
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(200)
+  await expect(layout(page)).toHaveAttribute('data-layout', 'monitors')
+  await goTo(page, 'SESSIONS')
+  await goTo(page, 'RAIN')
+  await expect(layout(page)).toHaveAttribute('data-layout', 'downpour')
+  await expect(layout(page)).toHaveAttribute('data-layout', 'monitors', { timeout: 15_000 })
+})
+
 test('in accessible mode no rain falls with less motion, or with falling rain switched off', async ({ launch }) => {
   const { page } = await launch({ ...demo, config: { accessible: 'on' } })
   await goTo(page, 'SETTINGS')

@@ -27,7 +27,7 @@ export function RainLayer({ children }: { children: ReactNode }) {
   useEffect(() => { if (current === 'settled') setPhase('settled') }, [current])
 
   return (
-    <div className={styles.layer} data-rain={current}>
+    <div className={styles.layer} data-rain={current} data-ready={ready}>
       {loaded?.strip && targets.length > 0 && <RainStreams targets={targets} />}
       <div className={styles.screen} data-scroll>
         <TargetsContext.Provider value={setLoaded}>

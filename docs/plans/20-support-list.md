@@ -68,7 +68,7 @@ Writing plugins for more agents. Looking for new entries online. Reading anythin
 |---|---|---|
 | `not-installed` | "Not found on this computer", and where it looked | CHECK AGAIN |
 | `wrong-os` | "Works on macOS only" | none |
-| `no-data` | "Installed, but nothing recorded yet" | "Start a session and it will appear here" |
+| `no-data` | "Nothing recorded yet" | "Start a session and it will appear here" |
 | `needs-setup` | The plugin's reason | The plugin's settings |
 | none: a folder Operator isn't allowed to read | The plugin's reason | none |
 | `unreadable` | "This version stores its data in a way Operator can't read" | UPDATE CHECK, and a link to report it |

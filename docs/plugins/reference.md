@@ -226,7 +226,7 @@ Those that are installed, as a list of [InstalledPackage](#installedpackage): th
 | Problem | When | What the person is offered |
 |---|---|---|
 | `not-installed` | Nothing of it was found. Say where you looked | WHAT IT NEEDS, which leads to its requirements, and CHECK AGAIN |
-| `no-data` | It is installed, and has recorded nothing | To start a session |
+| `no-data` | Its folder is there, with nothing recorded in it | To start a session |
 | `needs-setup` | Something has to be set first. Only your `reason` shows, so say what | SETTINGS, if the platform has any |
 | `unreadable` | Its data has a form that the plugin doesn't know | A check for a newer Operator, and a way to report it |
 
