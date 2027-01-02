@@ -42,7 +42,7 @@ A new version is a new download, so macOS asks again.
 You don't have to do this. Each release has a signed record of the file, which shows that it was built on GitHub from this repository's code, and not changed since. To check yours, with [GitHub's command-line tool](https://cli.github.com) signed in:
 
 ```
-gh attestation verify ~/Downloads/Operator-Mac-0.1.1-arm64.dmg --repo abuxton/operator --signer-workflow abuxton/operator/.github/workflows/release.yml
+gh attestation verify ~/Downloads/Operator-Mac-0.1.2-arm64.dmg --repo abuxton/operator --signer-workflow abuxton/operator/.github/workflows/release.yml
 ```
 
 This says where the file came from. It isn't Apple's check, so macOS still asks. The test installers from CI have no such record.
@@ -56,4 +56,4 @@ Your settings, tags, notes and daily totals stay, in case you come back. To remo
 - `~/.config/operator`: your settings
 - `~/Library/Application Support/Operator`: everything else that Operator keeps
 
-Your agents' own files are never touched.
+Your agents' own files stay as they are. That includes skills and plugins you installed with Operator: remove those under SKILLS first, if you don't want them.
