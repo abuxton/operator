@@ -10,6 +10,8 @@ More surprises for people who know the film, beside the phrase that rains equipm
 
 Each one is a nod, not a copy. The repo is public and the film is copyrighted, so the drawings, movement and words are ours, and no egg restages a scene. Each also does something useful, so they stay fun after the first time. They use the rain engine and the ASCII kit as they are.
 
+Sounds: a recipe goes in `src/sound/recipes.ts`, and `play` comes from `SoundContext` in `src/sound/useSound.ts`.
+
 ## Out of scope
 
 Shots, characters, dialogue, music or sound from the film. Saying the phrase aloud, which waits for voice control. A list of the eggs in the app.
