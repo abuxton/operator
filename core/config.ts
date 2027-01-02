@@ -16,6 +16,9 @@ export const EFFECTS = {
   rainFill: { min: 0, max: 150 },
 } as const
 
+/** How loud the sounds are, in percent. */
+export const VOLUME = { min: 0, max: 100 } as const
+
 /** The rain's characters: katakana, or marks from a telephone switchboard. */
 export const RAIN_GLYPHS = ['katakana', 'switchboard'] as const
 export type RainGlyphs = (typeof RAIN_GLYPHS)[number]
@@ -56,6 +59,8 @@ export interface Config {
   menuBarIcon: boolean
   menuBarNames: boolean
   surprises: boolean
+  sound: boolean
+  volume: number
   startAgent: string
   autoTags: AutoTagRule[]
   checkForUpdates: boolean
@@ -91,6 +96,8 @@ export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; defa
   menuBarIcon: { schema: z.boolean(), default: true, about: 'Whether Operator has an icon in the menu bar of a Mac, which shows when a session waits for you. With it, sessions are still read every 30 seconds while no window is open.' },
   menuBarNames: { schema: z.boolean(), default: false, about: 'Whether the menu of that icon shows the names of sessions, and not only their agent and where they run.' },
   surprises: { schema: z.boolean(), default: true, about: 'A few small surprises, for those who find them. They change nothing and send nothing.' },
+  sound: { schema: z.boolean(), default: true, about: 'Whether Operator makes a sound as it starts, as a screen opens and as Downpour turns into Monitors. Accessible mode is silent.' },
+  volume: { schema: between(VOLUME), default: 60, about: 'How loud those sounds are, in percent.' },
   startAgent: { schema: z.string(), default: 'all', about: 'The agent that SESSIONS, TOKENS and ACTIVITY show first, by its id, or "all". An id that is not on this computer counts as "all".' },
   autoTags: { schema: z.array(autoTagRule), default: [], about: 'Tags that sessions get from the folder they ran in, or any folder above it. Your own tags stay as they are.' },
   checkForUpdates: { schema: z.boolean(), default: true, about: 'Whether to ask GitHub once a day if there is a new version of Operator.' },

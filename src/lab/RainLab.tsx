@@ -11,11 +11,13 @@ import { drawRain } from '../rain/draw'
 import { createRain, markReady, phase, reshapeRain, stepRain, type RainMode, type RainState } from '../rain/engine'
 import { RainWall, type PickedStream } from '../rain/RainWall'
 import { useRainCanvas } from '../rain/useRainCanvas'
+import { Sound } from '../screens/Settings/Sound'
+import { SoundContext, useSound } from '../sound/useSound'
 import { Appearance, type Agent } from '../screens/Settings/Appearance'
 import screen from '../screens/Screen.module.css'
 import settingsStyles from '../screens/Settings/Settings.module.css'
 import { LookProvider } from '../theme/LookProvider'
-import { useLook } from '../theme/look'
+import { useAccessible, useLook } from '../theme/look'
 
 const AGENTS: Agent[] = ['A', 'B', 'C'].map((sigil) => ({ id: sigil, name: `Sample agent ${sigil}`, sigil }))
 const MODES: (RainMode | RainLayout)[] = ['load', 'strip', ...RAIN_LAYOUTS]
@@ -28,40 +30,45 @@ export function RainLab() {
   const [run, setRun] = useState(0)
   const [open, setOpen] = useState<'boot' | 'confirm' | null>(null)
   const close = () => setOpen(null)
+  const sound = useSound(settings, useAccessible(settings))
 
   return (
     <LookProvider settings={settings}>
-      <div className={screen.screen} style={{ height: '100vh', overflow: 'auto', maxWidth: 'none' }}>
-        <section>
-          <h2>Rain</h2>
-          <div className={settingsStyles.choices}>
-            {MODES.map((each) => (
-              <button key={each} aria-pressed={each === mode} onClick={() => { setMode(each); setRun(run + 1) }}>{each}</button>
-            ))}
-          </div>
-          <label className={settingsStyles.field}>
-            Targets or sessions: {count}
-            <input type="range" min={0} max={80} value={count} onChange={(event) => setCount(Number(event.target.value))} />
-          </label>
-          {mode === 'load' || mode === 'strip' ? <Stage key={run} mode={mode} count={count} />
-            : <Sessions count={count} layout={mode} settings={settings} />}
-        </section>
+      <SoundContext.Provider value={sound}>
+        <div className={screen.screen} style={{ height: '100vh', overflow: 'auto', maxWidth: 'none' }}>
+          <section>
+            <h2>Rain</h2>
+            <div className={settingsStyles.choices}>
+              {MODES.map((each) => (
+                <button key={each} aria-pressed={each === mode} onClick={() => { setMode(each); setRun(run + 1) }}>{each}</button>
+              ))}
+            </div>
+            <label className={settingsStyles.field}>
+              Targets or sessions: {count}
+              <input type="range" min={0} max={80} value={count} onChange={(event) => setCount(Number(event.target.value))} />
+            </label>
+            {mode === 'load' || mode === 'strip' ? <Stage key={run} mode={mode} count={count} />
+              : <Sessions count={count} layout={mode} settings={settings} />}
+          </section>
 
-        <Appearance settings={settings} agents={AGENTS} onReplay={() => setOpen('boot')}
-          onChange={(patch) => setSettings((now) => ({ ...now, ...patch }))} />
+          <Appearance settings={settings} agents={AGENTS} onReplay={() => setOpen('boot')}
+            onChange={(patch) => setSettings((now) => ({ ...now, ...patch }))} />
 
-        <section>
-          <h2>ASCII</h2>
-          <ScreenHeader label="SESSIONS" solid="screen">A screen header. {bar(0.61, 8)} 61% {spark([1, 3, 2, 6, 4, 8, 5])}</ScreenHeader>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
-            {(Object.keys(SOLIDS) as SolidName[]).map((name) => <Solid key={name} name={name} />)}
-          </div>
-          {(['error', 'loading', 'stale'] as const).map((art) => <Ascii key={art} art={art} label={art} />)}
-          <button className={settingsStyles.action} onClick={() => setOpen('confirm')}>SHOW THE CONFIRMATION</button>
-        </section>
-      </div>
-      {open === 'boot' && <Boot onDone={close} agents={AGENTS.map(({ name }) => name)} lines={['OPERATOR lab', '', 'sample .......... ok']} />}
-      {open === 'confirm' && <Confirm title="Delete this session?" action="DELETE" onConfirm={close} onCancel={close}>Its files are removed from disk.</Confirm>}
+          <Sound settings={settings} onChange={(patch) => setSettings((now) => ({ ...now, ...patch }))} />
+
+          <section>
+            <h2>ASCII</h2>
+            <ScreenHeader label="SESSIONS" solid="screen">A screen header. {bar(0.61, 8)} 61% {spark([1, 3, 2, 6, 4, 8, 5])}</ScreenHeader>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
+              {(Object.keys(SOLIDS) as SolidName[]).map((name) => <Solid key={name} name={name} />)}
+            </div>
+            {(['error', 'loading', 'stale'] as const).map((art) => <Ascii key={art} art={art} label={art} />)}
+            <button className={settingsStyles.action} onClick={() => setOpen('confirm')}>SHOW THE CONFIRMATION</button>
+          </section>
+        </div>
+        {open === 'boot' && <Boot onDone={close} agents={AGENTS.map(({ name }) => name)} lines={['OPERATOR lab', '', 'sample .......... ok']} />}
+        {open === 'confirm' && <Confirm title="Delete this session?" action="DELETE" onConfirm={close} onCancel={close}>Its files are removed from disk.</Confirm>}
+      </SoundContext.Provider>
     </LookProvider>
   )
 }
