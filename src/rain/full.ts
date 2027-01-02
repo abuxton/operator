@@ -27,12 +27,14 @@ export function fullColumns(groups: StreamGroup[], { width, height }: Area, dens
   const count = Math.max(1, Math.ceil((width * density) / CELL.width))
   const rows = Math.ceil(height / CELL.height)
   const cellWidth = width / count
-  const streams = visibleTargets(groups.flatMap(({ key, agent, streams }) => streams.map(({ speed, brightness }) => ({ key, agent, speed, weight: brightness }))), count)
+  // With more streams than columns the brightest stay, and before them those of a session that waits, or its rabbit would have nowhere to hop.
+  const streams = visibleTargets(groups.flatMap(({ key, agent, waiting, streams }) =>
+    streams.map(({ speed, brightness }) => ({ key, agent, speed, brightness, weight: brightness + (waiting ? 1 : 0) }))), count)
   const columns = Array.from({ length: count }, (_, column): FullColumn => {
-    const { key, agent, speed, weight } = streams[column % streams.length] ?? { key: null, agent: null, speed: 0.5, weight: 0.6 }
+    const { key, agent, speed, brightness } = streams[column % streams.length] ?? { key: null, agent: null, speed: 0.5, brightness: 0.6 }
     return {
       key, agent, x: column * cellWidth, seed: column,
-      velocity: 4 + speed * 6 + noise(column, 1) * 4, length: rows * (0.35 + noise(column, 2) * 0.5), brightness: 0.4 + 0.6 * weight,
+      velocity: 4 + speed * 6 + noise(column, 1) * 4, length: rows * (0.35 + noise(column, 2) * 0.5), brightness: 0.4 + 0.6 * brightness,
     }
   })
   return { columns, rows, cellWidth, cellHeight: CELL.height }

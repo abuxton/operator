@@ -38,6 +38,18 @@ it('has a place for the rabbit of each session, in columns of its own', () => {
   expect(patchOf(grid, 'gone')).toBeNull()
 })
 
+it('keeps a session that waits, however long ago it did something, when there are more streams than columns', () => {
+  const sessions = groups(24).map((group, i) => ({
+    ...group, waiting: i === 5,
+    streams: ['main', 'where', 'state', 'doing', 'context'].map((id) => ({ ...group.streams[0], id, brightness: i === 5 ? 0.35 : 0.9 })),
+  }))
+  const grid = fullColumns(sessions, area, 1)
+  expect(patchOf(grid, 's5')?.count).toBe(5)
+  // It is no brighter for that.
+  const brightness = (key: string) => grid.columns.find((column) => column.key === key)!.brightness
+  expect(brightness('s5')).toBeLessThan(brightness('s1'))
+})
+
 it('falls faster and brighter where a session works', () => {
   const { columns } = fullColumns(groups(12), area, 1)
   const most = (agent: string, field: 'velocity' | 'brightness') => Math.max(...columns.filter((column) => column.agent === agent).map((column) => column[field]))
