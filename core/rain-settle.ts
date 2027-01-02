@@ -11,3 +11,10 @@ export function createSettleTimer(seconds: number): {
     },
   }
 }
+
+/** How long every session takes to glide to its place in the other layout. */
+export const GLIDE_MS = 1300
+/** How long the frames and titles then take to appear. RainWall.module.css has the same. */
+export const FRAMES_MS = 300
+/** How long it rains before that. All three together stay under the 5 seconds that WCAG 2.2.2 allows without a way to stop it. */
+export const ONE_FALL_MS = 3200

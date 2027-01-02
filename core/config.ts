@@ -67,7 +67,7 @@ export interface Config {
  * and docs/configuration.md all come from here. After a change, run `npm run docs:config`.
  */
 export const CONFIG: { [K in keyof Config]: { schema: z.ZodType<Config[K]>; default: Config[K]; about: string } } = {
-  accessible: { schema: z.enum(ACCESSIBLE), default: 'system', about: 'Accessible mode: still rain, stronger colours and lines, larger targets, and figures beside the charts. "system" switches it on while the computer asks for more contrast.' },
+  accessible: { schema: z.enum(ACCESSIBLE), default: 'system', about: 'Accessible mode: rain that falls once and then stands still, stronger colours and lines, larger targets, and figures beside the charts. "system" switches it on while the computer asks for more contrast.' },
   accent: { schema: color, default: PRESETS.Phosphor.accent, about: 'The main colour. Every other shade is worked out from it and the background.' },
   background: { schema: color, default: PRESETS.Phosphor.background, about: 'The colour behind everything. A light one works too.' },
   agentColors: { schema: z.record(z.string(), color), default: {}, about: 'Colours for single agents, by agent id. The others follow the accent.' },
