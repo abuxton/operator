@@ -50,7 +50,9 @@ export function makeSessions(now: number): SessionRecord[] {
     const status = STATUSES[index % STATUSES.length]
     const kind = KINDS[Math.floor(index / 4) % KINDS.length]
     const running = status === 'running'
-    const updated = now - (running ? upTo(MINUTE) : status === 'idle' ? upTo(10 * MINUTE) : 20 * MINUTE + upTo(3 * DAY))
+    const turn = running ? NOW[index / 4].turn : undefined
+    // The one that is done was left alone for a while, so the rabbit can visit it.
+    const updated = now - (turn === 'ready' ? 12 * MINUTE : 0) - (running ? upTo(MINUTE) : status === 'idle' ? upTo(10 * MINUTE) : 20 * MINUTE + upTo(3 * DAY))
     const created = updated - 5 * MINUTE - upTo(5 * 60 * MINUTE)
     const task = TASKS[index % TASKS.length]
     // The demo desktop app names the ones that started there, and session 11 is from a version that didn't say.

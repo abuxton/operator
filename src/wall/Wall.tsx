@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { RainLayout } from '../../core/rain-layout'
+import type { RainView as View } from '../../core/rain-layout'
 import { textScale, type Settings } from '../../core/settings'
 import { toGroups } from '../../core/workload'
 import { HelpPanel } from '../help/HelpPanel'
-import { RainWall, type PickedStream } from '../rain/RainWall'
+import { RainView } from '../rain/RainView'
+import type { PickedStream } from '../rain/RainWall'
 import { useLetGo } from '../rain/useLetGo'
 import { useOneFall } from '../rain/useOneFall'
 import { useRainLayout } from '../rain/useRainLayout'
@@ -46,19 +47,19 @@ function WallRain({ id, version }: { id: string; version: string }) {
   const agents = useAgentLooks(plugins)
   const groups = useMemo(() => (walls ? toGroups(sessions ?? [], now, { windowHours: settings.rainHours }).filter(({ key }) => isOn(walls, id, key)) : []),
     [sessions, now, settings.rainHours, walls, id])
-  const [chosen, choose] = useState<RainLayout | null>(null)
+  const [chosen, choose] = useState<View | null>(null)
   const oneFall = useOneFall(groups.length > 0)
   const layout = useRainLayout(chosen, choose, !groups.length || groups.some(({ key }) => key === picked?.key), oneFall)
 
   useEffect(() => {
     requestAnimationFrame(() => requestAnimationFrame(() => void window.operator.walls.ready(id)))
   }, [id])
-  // From Monitors, Escape goes back to the rain first.
+  // Escape goes back up to the full page of rain first.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setPicked(null)
-      if (layout === 'monitors' && moving) choose('downpour')
+      if (moving && layout !== 'full') choose(layout === 'monitors' ? 'downpour' : 'full')
       else void window.operator.walls.close(id)
     }
     window.addEventListener('keydown', onKeyDown)
@@ -74,7 +75,7 @@ function WallRain({ id, version }: { id: string; version: string }) {
   return (
     <div className={styles.wall}>
       <main ref={main} aria-label="Sessions on this screen">
-        <RainWall groups={groups} agents={agents} layout={layout} oneFall={oneFall} picked={picked} onPick={setPicked} onExpand={() => choose('monitors')}
+        <RainView groups={groups} agents={agents} view={layout} onView={choose} oneFall={oneFall} picked={picked} onPick={setPicked}
           onOpen={(link) => void window.operator.walls.openSession(link)} />
       </main>
       {helping && <HelpPanel place="wall" label="THIS SCREEN" version={version} onClose={() => setHelping(false)} />}

@@ -65,11 +65,11 @@ describe('the list', () => {
   })
 
   it('shows each screen its own keys, and walls only those that work there', () => {
-    expect(keysFor('rain').here).toEqual(['sessions', 'columns', 'open', 'rabbit', 'layout', 'toControls', 'controls'])
+    expect(keysFor('rain').here).toEqual(['sessions', 'columns', 'open', 'rabbit', 'layout', 'up', 'toControls', 'controls'])
     expect(keysFor('tokens').here).toEqual(['move', 'use', 'letGo'])
     expect(keysFor('activity').here).toEqual(['move', 'use', 'letGo', 'days', 'weeks'])
     expect(keysFor('tokens').everywhere).toEqual(['help', 'back', 'screens', 'screensAlways', 'toSettings', 'refresh', 'window'])
-    expect(keysFor('wall')).toEqual({ everywhere: ['help', 'back'], here: ['sessions', 'columns', 'open', 'rabbit', 'layout'] })
+    expect(keysFor('wall')).toEqual({ everywhere: ['help', 'back'], here: ['sessions', 'columns', 'open', 'rabbit', 'layout', 'up'] })
   })
 
   it('writes Cmd as macOS does', () => {

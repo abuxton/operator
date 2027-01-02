@@ -41,11 +41,13 @@ None of your settings change. They are back when it is off.
 
 **Motion (2.2.2).** What moves by itself beside other content may do so for 5 seconds without a way to stop it. In accessible mode the one fall, the glide and the frames that appear after it take 4.8 seconds together. They are timed by the clock, so a slow computer doesn't make them longer. In the usual look the rain doesn't end. It can be stopped with Falling rain under SETTINGS, Effects, with accessible mode, or with the computer's Reduce motion. With Reduce motion there is no fall either, in accessible mode or out of it.
 
-**Flashes (2.3.1).** Four seconds of Downpour were measured with the default settings, and again with speed, density, glow and background at their highest. In any second, the part of the window that flashed more than three times was at most 768 square pixels, in scattered places. The limit is 21,824 in one place. This was measured on Linux without a graphics chip.
+**Flashes (2.3.1).** Four seconds of Downpour were measured with the default settings, and again with speed, density, glow and background at their highest. In any second, the part of the window that flashed more than three times was at most 768 square pixels, in scattered places. The limit is 21,824 in one place. This was measured on Linux without a graphics chip. In full-page rain each place lights up once as a drop passes. Worked out from its speed and the length of its drops, and not measured, that is at most 2.7 times a second, in the smallest window at the highest speed.
 
 **Meaning carried by colour (1.4.1).** Every state has a word or a shape too. In the day chart, colour alone tells agents apart, and the table under it has the same figures.
 
 **The white rabbit.** A waiting session has "waiting for you" in its name. When one begins to wait, screen readers are told once, on any screen. The key `r` goes to it.
+
+**The rabbit's visits.** At most every 20 minutes a button shows for 10 seconds on RAIN, beside a session that is done or nearly out of context. It says why in words and screen readers are told once. It stays while it has the focus or is pointed at. It only leads to a session that is on the screen anyway, and Surprises under SETTINGS, Effects, switches it off. In accessible mode, and with Reduce motion, it doesn't hop.
 
 **Your own colours.** Text stays at 4.5:1 or more for any accent and background, apart from agents' letters and scanlines in the usual look. An agent's name takes the nearest shade of its colour that can be read. 206 pairs are tested with every build.
 
@@ -82,7 +84,7 @@ None of your settings change. They are back when it is off.
 | 1.4.13 Hover or focus | No | Yes | By pointer and keyboard. Escape hides labels in both |
 | 2.1.1 Keyboard | No | Yes | Every screen by keyboard |
 | 2.1.2 No trap, 2.1.4 Single keys | Yes | Yes | By keyboard |
-| 2.2.1 Timing | n/a | n/a | Nothing runs out |
+| 2.2.1 Timing | Yes | Yes | Only the rabbit's visit ends by itself, and it can be switched off. See above |
 | 2.2.2 Pause, stop, hide | Yes | Yes | See above |
 | 2.3.1 Flashes | Yes | Yes | Measured, see above |
 | 2.4.2 Title, 2.4.3 Focus order, 2.4.4 Link purpose, 2.4.6 Headings and labels | Yes | Yes | Scan and by keyboard |

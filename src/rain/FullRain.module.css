@@ -1,0 +1,23 @@
+.full { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: var(--op-bg); animation: come 0.5s; }
+.full[data-full='clearing'] { opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+@keyframes come { from { opacity: 0; } }
+.full canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.full button { position: absolute; inset: 0; width: 100%; height: 100%; }
+.full button:focus-visible { outline-offset: -2px; }
+.full span {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  max-width: calc(100% - 24px);
+  padding: 4px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--op-border);
+  background: var(--op-panel);
+  color: var(--op-text);
+  opacity: 0;
+}
+/* A mouse that only rests there doesn't keep the words over the rain. */
+.full button:hover span { animation: say 4s; }
+.full button:focus-visible span { opacity: 1; animation: none; }
+:root[data-tips='off'] .full button span { opacity: 0; animation: none; }
+@keyframes say { 0%, 85% { opacity: 1; } }
