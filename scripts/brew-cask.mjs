@@ -40,6 +40,8 @@ cask "operator" do
     Apple account, so Apple can't say who made it. To allow this one app, open it,
     close the warning, go to System Settings, Privacy & Security, and press
     Open Anyway. macOS may ask again after an upgrade.
+    The README at github.com/abuxton/operator also has a command
+    that allows it in a terminal, and says when not to use it.
   EOS
 end
 `
