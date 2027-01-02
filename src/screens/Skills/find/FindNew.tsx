@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { matchesKitPhrase } from '../../../../core/eggs'
 import { formatTokens } from '../../../../core/format'
 import { GLOBAL, type SkillPlace } from '../../../../core/skills'
-import type { FoundSkill } from '../../../../core/skills-search'
+import { maybeOwner, type FoundSkill } from '../../../../core/skills-search'
 import { KitDrop } from '../../../eggs/KitDrop'
 import type { Phase, StreamTarget } from '../../../rain/engine'
 import { Fall } from '../../../rain/Fall'
@@ -36,7 +36,7 @@ export function SearchBar({ search, field, onSearch }: { search: Search; field: 
         <input ref={field} id="skill-need" value={search.typed} maxLength={300} autoComplete="off" spellCheck={false} aria-describedby="skill-need-help" onChange={(event) => search.type(event.target.value)} />
         <button aria-disabled={waiting}>SEARCH</button>
       </div>
-      <p id="skill-need-help">Sends these words, together and one by one, to skills.sh, a public list of skills, when you press Return. Nothing about your projects or sessions.</p>
+      <p id="skill-need-help">Sends these words, together, one by one and as names on GitHub, to skills.sh, a public list of skills, when you press Return. Nothing about your projects or sessions.</p>
       <span role="status" className={screen.spoken}>{delivering && 'Kit delivered.'}</span>
       {delivering && <KitDrop onDone={() => setDelivering(false)} />}
     </form>
@@ -55,6 +55,7 @@ export function FindNew({ search: { asked, turn, fallen, setFallen, opened }, pl
   useEffect(() => { if (opened.current) document.getElementById(opened.current)?.focus() }, [opened])
 
   const found = asked?.found
+  const owner = asked && found ? maybeOwner(asked.words, found) : undefined
   const title = !asked || asked.problem ? '' : waiting ? `Searching for “${asked.words}”…` : found?.length ? `${count(found.length, 'skill')} for “${asked.words}”` : `No skills for “${asked.words}”`
   return (
     <section id="skill-find" className={styles.find} aria-label="Find new" data-falling={falling || undefined}>
@@ -78,10 +79,11 @@ export function FindNew({ search: { asked, turn, fallen, setFallen, opened }, pl
         </>
       )}
       {found && !found.length && <p>Try fewer words, or others.</p>}
-      {!asked && <p>Say what it should do, such as “a skill to review a migration”. You can read everything in a skill before you install it.</p>}
+      {!asked && <p>Say what it should do, such as “a skill to review a migration”, or who it is from and what it is called. You can read everything in a skill before you install it.</p>}
       {!waiting && (
         <div className={styles.other}>
           {place.id !== GLOBAL && <p>What you choose goes in {place.name}, unless you pick another place.</p>}
+          {owner && <p>Is “{owner}” someone on GitHub? skills.sh doesn’t list everything. <button className={sessions.button} onClick={() => onInstall({ source: `${owner}/skills` })}>OPEN {owner}/skills</button></p>}
           <p>Know where it is already? <button className={sessions.button} onClick={() => onInstall({})}>NAME A REPOSITORY OR FOLDER</button></p>
         </div>
       )}

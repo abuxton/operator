@@ -120,6 +120,8 @@ export function Install({ start, places, agents, onChanged, onClose }: {
   const step = changed ? 'result' : confirming ? 'confirm' : staged ? 'collection' : fetching ? 'fetching' : 'source'
   useEffect(() => { heading.current?.focus({ preventScroll: true }); heading.current?.closest('[data-scroll]')?.scrollTo(0, 0) }, [step])
 
+  // An update says so by itself.
+  const gone = step === 'collection' && !start.updating && Boolean(start.skillId) && !staged!.skills.some(({ id }) => id === start.skillId)
   const title = { source: 'Install skills', fetching: `Fetching ${fetching}`, collection: staged?.source.source, confirm: 'Before you install', result: 'What happened' }[step]
   return (
     <section id="skill-install" className={styles.install} aria-labelledby="install-title">
@@ -149,6 +151,7 @@ export function Install({ start, places, agents, onChanged, onClose }: {
       )}
       {step === 'fetching' && <p role="status" className={sessions.dim}>Fetching the skills and reading what is in them…</p>}
 
+      {gone && <p role="status" className={sessions.problem}>“{start.skillId}” isn’t in this repository any more. skills.sh can still list a skill that was removed or renamed. Here is everything that is in it now.</p>}
       {step === 'collection' && staged && (start.updating
         ? <Update staged={staged} skill={start.updating} skillId={start.skillId!} onReviewed={markReviewed} onDone={(next) => settle([next])} />
         : <Collection staged={staged} plan={plan} ticked={ticked} chosen={chosen} open={open} places={places} placeId={placeId} agents={agents} agentIds={agentIds}
