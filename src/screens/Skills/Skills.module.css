@@ -8,7 +8,8 @@
 .places li button:hover { background: var(--op-panel-hover); }
 .places li button:focus-visible, .row:focus-visible { outline-offset: -2px; }
 .places li button[aria-current] { background: var(--op-panel); box-shadow: inset 3px 0 var(--op-accent); }
-.places p { margin: 12px 0 8px; color: var(--op-text-dim); }
+.places ul { margin-top: 12px; }
+.places p { margin: 0 0 8px; color: var(--op-text-dim); }
 .more { min-height: 36px; padding: 0 12px; color: var(--op-accent-text); font-size: calc(13px * var(--op-text-scale)); text-align: start; }
 .more:hover { text-decoration: underline; }
 

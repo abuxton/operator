@@ -52,6 +52,12 @@ export function Collection({ staged, plan, ticked, chosen, open, places, placeId
             <button className={sessions.button} onClick={() => onTick(new Set(free.map(({ id }) => id)))}>SELECT ALL</button>
             <button className={sessions.button} onClick={() => onTick(new Set())}>SELECT NONE</button>
           </div>
+          {staged.leftOut.length > 0 && (
+            <details>
+              <summary>{count(staged.leftOut.length, 'file')} left out</summary>
+              <ul>{staged.leftOut.map(({ file, why }) => <li key={file}><code>{file}</code>: {LEFT_OUT[why]}</li>)}</ul>
+            </details>
+          )}
           <ul aria-label="Skills in this collection">
             {skills.map((skill) => {
               const taken = plan?.taken[skill.id]
@@ -79,12 +85,6 @@ export function Collection({ staged, plan, ticked, chosen, open, places, placeId
               )
             })}
           </ul>
-          {staged.leftOut.length > 0 && (
-            <details>
-              <summary>{count(staged.leftOut.length, 'file')} left out</summary>
-              <ul>{staged.leftOut.map(({ file, why }) => <li key={file}><code>{file}</code>: {LEFT_OUT[why]}</li>)}</ul>
-            </details>
-          )}
         </div>
         <div className={styles.review} tabIndex={shown ? 0 : undefined} role={shown ? 'region' : undefined} aria-label={shown ? 'Review' : undefined}>
           {shown ? (

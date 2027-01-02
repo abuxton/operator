@@ -108,6 +108,13 @@ export default function SessionsScreen() {
           <div className={styles.layout} data-open={Boolean(open)}>
             {open && <SessionDetail key={`${open.key} ${anchor}`} session={open} gone={!listed} agent={agents.get(open.agent)} now={now} anchor={anchor} onClose={close} />}
             <div ref={list} className={styles.list} tabIndex={-1} data-list>
+              {pages > 1 && (
+                <nav className={styles.pages} aria-label="Pages">
+                  {pageButton('NEWER', current - 1)}
+                  <span>{current * PER_PAGE + 1} to {current * PER_PAGE + visible.length} of {matching.length}</span>
+                  {pageButton('OLDER', current + 1)}
+                </nav>
+              )}
               {matching.length === 0 ? (
                 <section id="none" className={styles.empty}>
                   <h2>Nothing matches</h2>
@@ -120,13 +127,6 @@ export default function SessionsScreen() {
                       open={open?.key === session.key} onOpen={() => (open?.key === session.key ? close() : show(session))} />
                   ))}
                 </ul>
-              )}
-              {pages > 1 && (
-                <nav className={styles.pages} aria-label="Pages">
-                  {pageButton('NEWER', current - 1)}
-                  <span>{current * PER_PAGE + 1} to {current * PER_PAGE + visible.length} of {matching.length}</span>
-                  {pageButton('OLDER', current + 1)}
-                </nav>
               )}
             </div>
           </div>

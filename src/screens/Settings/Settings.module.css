@@ -47,7 +47,7 @@
 .lock:disabled input, .lock:disabled .presets button { opacity: 0.5; cursor: default; }
 .path { overflow-wrap: anywhere; min-width: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 0 12px; }
-.rules { margin: 0; padding: 0; list-style: none; }
+.rules { margin: 12px 0 0; padding: 0; list-style: none; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
 .tags span { padding: 0 6px; border: 1px dashed var(--op-text-dim); font-size: calc(12px * var(--op-text-scale)); overflow-wrap: anywhere; }
 .field b.missing:not(.newer) { color: var(--op-warning); font-size: inherit; }

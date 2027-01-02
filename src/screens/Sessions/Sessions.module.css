@@ -38,7 +38,7 @@
 .list:focus-visible, .detail:focus-visible { outline: 1px solid var(--op-accent-text); }
 .empty { padding: 24px 0; overflow-wrap: anywhere; }
 .empty ul { margin: 12px 0 20px; }
-.pages { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: var(--op-text-dim); }
+.pages { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; color: var(--op-text-dim); }
 
 .row {
   display: grid;

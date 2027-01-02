@@ -47,6 +47,10 @@ export function KeptNotes({ agents, act }: { agents: { id: string; name: string 
         <code className={styles.path}>{kept?.folder}</code>
         <span>{kept && (counts.length ? `On ${amount(total)}.` : 'None yet.')}</span>
       </div>
+      <div className={styles.actions}>
+        <button className={styles.action} disabled={!kept} onClick={() => act(window.operator.notes.show())}>SHOW FOLDER</button>
+        <button className={styles.action} disabled={!counts.length} onClick={() => setAsking('')}>{several ? 'CLEAR ALL' : 'CLEAR'}</button>
+      </div>
       {several && counts.map((count) => (
         <div key={count.agent} className={styles.field}>
           <span>{nameOf(count.agent)}: {amount(count)}</span>
@@ -55,10 +59,6 @@ export function KeptNotes({ agents, act }: { agents: { id: string; name: string 
           </div>
         </div>
       ))}
-      <div className={styles.actions}>
-        <button className={styles.action} disabled={!kept} onClick={() => act(window.operator.notes.show())}>SHOW FOLDER</button>
-        <button className={styles.action} disabled={!counts.length} onClick={() => setAsking('')}>{several ? 'CLEAR ALL' : 'CLEAR'}</button>
-      </div>
       {asking !== null && asked && (
         <Confirm title={`Delete your notes and tags${asking && ` for ${nameOf(asking)}`}?`} action="CLEAR" onCancel={() => setAsking(null)}
           onConfirm={() => { setAsking(null); clear(asking) }}>
