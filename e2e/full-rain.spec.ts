@@ -38,6 +38,8 @@ test('the full page of rain falls until it is pressed, and Escape goes back up a
   await expect(layout(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(full(page)).toBeVisible()
+  // Nobody came by keyboard, so there is no frame around the rain.
+  await expect(full(page).getByRole('button')).not.toBeFocused()
 })
 
 test('Enter and the arrows open it at the first session, and the keyboard is back on the rain after Escape', async ({ launch }) => {

@@ -12,17 +12,12 @@ export function RainView({ view, onView, ...wall }: Omit<ComponentProps<typeof R
     setStart(to)
     onView('downpour')
   }
-  /** Whether the keyboard was last on a session. Once the sessions have gone, the page can't tell. */
+  /** Whether the keyboard was last on a session. A mouse that pressed one doesn't count. Once the sessions have gone, the page can't tell. */
   const inside = useRef(false)
   useEffect(() => {
-    const onFocus = ({ target }: FocusEvent) => { inside.current = (target as Element).matches('[data-stream], [data-parts] *') }
-    const onPointerDown = () => { inside.current = false }
+    const onFocus = ({ target }: FocusEvent) => { inside.current = (target as Element).matches('[data-stream]:focus-visible, [data-parts] :focus-visible') }
     document.addEventListener('focusin', onFocus)
-    document.addEventListener('pointerdown', onPointerDown, true)
-    return () => {
-      document.removeEventListener('focusin', onFocus)
-      document.removeEventListener('pointerdown', onPointerDown, true)
-    }
+    return () => document.removeEventListener('focusin', onFocus)
   }, [])
 
   const some = wall.groups.length > 0

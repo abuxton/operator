@@ -41,7 +41,7 @@ None of your settings change. They are back when it is off.
 
 **Motion (2.2.2).** What moves by itself beside other content may do so for 5 seconds without a way to stop it. In accessible mode the one fall, the glide and the frames that appear after it take 4.8 seconds together. They are timed by the clock, so a slow computer doesn't make them longer. In the usual look the rain doesn't end. It can be stopped with Falling rain under SETTINGS, Effects, with accessible mode, or with the computer's Reduce motion. With Reduce motion there is no fall either, in accessible mode or out of it.
 
-**Flashes (2.3.1).** Four seconds of Downpour were measured with the default settings, and again with speed, density, glow and background at their highest. In any second, the part of the window that flashed more than three times was at most 768 square pixels, in scattered places. The limit is 21,824 in one place. This was measured on Linux without a graphics chip.
+**Flashes (2.3.1).** Four seconds of Downpour were measured with the default settings, and again with speed, density, glow and background at their highest. In any second, the part of the window that flashed more than three times was at most 768 square pixels, in scattered places. The limit is 21,824 in one place. This was measured on Linux without a graphics chip. In full-page rain each place lights up once as a drop passes. Worked out from its speed and the length of its drops, and not measured, that is at most 2.7 times a second, in the smallest window at the highest speed.
 
 **Meaning carried by colour (1.4.1).** Every state has a word or a shape too. In the day chart, colour alone tells agents apart, and the table under it has the same figures.
 
