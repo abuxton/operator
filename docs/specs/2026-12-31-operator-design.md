@@ -601,11 +601,12 @@ adam asked for sounds from the film. Its audio is copyrighted and this repo is p
 | A screen loads | Glassy drops fall with the rain, then lock as the screen resolves. Each screen falls to its own note | 0.9 s of falling, then the lock |
 | Downpour turns into Monitors | A relay clack as each session lands, at most 12 | The glide, 1.3 s |
 
-- These are the [prototype's](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) sounds. On by default at a moderate volume, with a mute button in the sidebar and a volume in Settings.
+- These are the [prototype's](https://claude.ai/artifact/XRkWXk6Z9fK7Gj3NJTEoFA) sounds. On by default at a moderate volume, with a mute button in the sidebar, and a volume and a button to hear each one in Settings.
 - Nothing sounds for refreshes, for agents starting or stopping, or while the window is hidden. This is decoration, not an alert.
 - Moving quickly between screens cuts the last sound short. Sounds never pile up.
 - Only the main window makes sound, not the walls.
-- Reduced motion doesn't mute, but a load with no animation has no sound.
+- Reduced motion doesn't mute, but a load with no animation has no sound. Accessible mode is silent, so that nothing plays over a screen reader. So is a locked computer.
+- After a start-up that ran to its end, the first screen has no sound of its own, so that the hum rings out.
 
 ### 5.6 Voice control, later
 
