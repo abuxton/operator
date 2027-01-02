@@ -9,9 +9,31 @@ brew tap abuxton/operator https://github.com/abuxton/operator
 brew install --cask abuxton/operator/operator
 ```
 
-The first line tells [Homebrew](https://brew.sh) where Operator is, and is needed once. The second installs the same file as above, after comparing its checksum. Its full name makes Homebrew trust this one app, and nothing else from here. macOS still stops it the first time, as below.
+The first line tells [Homebrew](https://brew.sh) where Operator is, and is needed once. The second installs the same file as above, after comparing its checksum. macOS still stops it the first time, as below.
 
-- **Is Operator in Applications already?** Move it to the Bin first. Your settings, tags and notes stay.
+**Homebrew asks whether to trust it.** It asks this once for anything that isn't Homebrew's own:
+
+```
+Homebrew will trust and load this cask.
+  https://github.com/abuxton/operator/operator
+==> Do you want to proceed with the trust change? [y/n]
+```
+
+A cask is the small file that tells Homebrew how to install an app. It is code, and Homebrew runs it as you. Operator's is [Casks/operator.rb](../Casks/operator.rb), if you want to read it first. Press `y` to trust this one cask, also when it changes for a new version. Nothing else from here is trusted. With `n`, nothing is installed.
+
+- **To answer before it asks,** run `brew trust --cask abuxton/operator/operator` between the two lines. `brew untrust --cask abuxton/operator/operator` takes it back.
+- **In a script,** where nobody can answer, Homebrew doesn't ask. Because the second line has the cask's full name, it counts as a yes.
+- **"Refusing to load cask"** means that it isn't trusted yet. Run the `brew trust` line above, and try again.
+
+[Homebrew's page about trust](https://docs.brew.sh/Tap-Trust) has the rest.
+
+**Is Operator in Applications already?** Then Homebrew stops with "there is already an App". Your settings, tags and notes stay in both of these:
+
+- **Move it to the Bin,** and run the second line again. This always works.
+- **Or let Homebrew take over the copy you have,** with `brew install --cask --adopt abuxton/operator/operator`. It has to be the same version as Homebrew's. If it isn't, Homebrew says so and changes nothing. It compares only the version, not the files.
+
+Once Homebrew has it:
+
 - **A new version:** `brew upgrade --cask abuxton/operator/operator`. It closes Operator first. It may come a little later than on GitHub.
 - **Removing it:** `brew uninstall --cask abuxton/operator/operator` keeps your settings, tags and notes. With `--zap` it also moves the two folders [below](#removing-it) to the Bin.
 

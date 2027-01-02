@@ -41,6 +41,8 @@ brew tap abuxton/operator https://github.com/abuxton/operator
 brew install --cask abuxton/operator/operator
 ```
 
+Homebrew asks whether to trust this cask. Press `y`: that covers Operator only. If Operator is in Applications already, move it to the Bin first. [More about both](docs/installing.md#with-homebrew).
+
 Then go on at step 3. Or by hand:
 
 1. Download the `.dmg` file from [the latest release](https://github.com/abuxton/operator/releases/latest).
