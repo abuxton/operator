@@ -22,18 +22,19 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build
-      - run: npx playwright test --trace off --retries 0 --repeat-each 3 e2e/zz-closing.spec.ts
+      - run: defaults write com.github.Electron ApplePersistenceIgnoreState -bool YES
+      - run: npx playwright test --trace off --retries 0 --repeat-each 5 e2e/zz-closing.spec.ts
       - if: always()
         run: |
           sleep 20
           ls -la ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports || true
-          for f in $(ls ~/Library/Logs/DiagnosticReports/*.ips | head -3); do python3 - "$f" <<'P'
+          for f in $(ls ~/Library/Logs/DiagnosticReports/*.ips | head -12); do python3 - "$f" <<'P'
           import json,sys
           t=open(sys.argv[1]).read().split('\n',1)[1]; d=json.loads(t)
-          print('==',sys.argv[1],d.get('exception'),d.get('termination'),d.get('asi'))
+          print('==',sys.argv[1],d.get('captureTime'),d.get('procLaunch'),d.get('exception'),d.get('termination'),d.get('asi'))
           im=d['usedImages']
           for th in d['threads']:
               if th.get('triggered'):
-                  for f in th['frames'][:45]: print(im[f['imageIndex']].get('name'),f.get('symbol'),f.get('imageOffset'))
+                  for f in th['frames'][:14]: print(im[f['imageIndex']].get('name'),f.get('symbol'),f.get('imageOffset'))
           P
           done
