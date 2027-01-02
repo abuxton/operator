@@ -1,0 +1,56 @@
+{
+  "id": "grok",
+  "name": "Grok",
+  "version": "1.0.0",
+  "contract": 1,
+  "main": "index.js",
+  "contributes": [
+    { "kind": "agent", "id": "grok", "name": "Grok", "sigil": "K", "icon": "M19 5L5 19M14.4 5.4A7 7 0 0 0 5.4 14.4M9.6 18.6A7 7 0 0 0 18.6 9.6", "glyphs": "GROKｸﾞﾛｯｸ/<>", "skillsId": "grok" },
+    {
+      "kind": "platform",
+      "id": "grok/cli",
+      "agent": "grok",
+      "surface": "cli",
+      "name": "Grok CLI",
+      "requires": [
+        {
+          "kind": "install",
+          "title": "Grok CLI",
+          "why": "Operator shows the sessions that Grok records in its data folder. Without Grok there are none.",
+          "how": "Install it with the line from its guide, which downloads and runs xAI's installer. Then run grok and sign in, or give it an API key.",
+          "command": "curl -fsSL https://x.ai/cli/install.sh | bash",
+          "link": "https://docs.x.ai/build/overview",
+          "undo": "Its guide has no command for it. The program is in ~/.grok/bin, next to your sessions, so don't delete the whole folder if you want to keep those."
+        }
+      ],
+      "settings": [
+        {
+          "key": "dataDir",
+          "label": "Grok data folder",
+          "help": "Leave empty to use GROK_HOME, or .grok in your home folder.",
+          "type": "folder"
+        }
+      ],
+      "limits": [
+        "Grok lists only the sessions in its own terminal screen as open. One that another program runs, such as an editor, counts as running only while it works.",
+        "Skills from Grok's plugins, from folders that its settings add, and the ones that come with Grok don't show. Neither do its slash commands, or which skills you switched off.",
+        "Grok doesn't record its own version in a session."
+      ]
+    }
+  ],
+  "access": {
+    "reads": [
+      "~/.grok/sessions",
+      "~/.grok/active_sessions.json",
+      "~/.grok/skills",
+      "~/.agents/skills, ~/.claude/skills and ~/.cursor/skills, where Grok looks too",
+      ".grok/skills, .agents/skills, .claude/skills and .cursor/skills in your projects and the folders above them",
+      "The list of your running programs, while Grok says that a session is open"
+    ],
+    "writes": [],
+    "network": [],
+    "env": [
+      { "name": "GROK_HOME", "use": "Grok's data folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there." }
+    ]
+  }
+}
