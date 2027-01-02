@@ -46,7 +46,7 @@ export function Decoded({ group, session, agent, plugins, picked, onOpen, childr
         {[...now, platforms.join(' and '), session.repository].filter(Boolean).join(' · ')}
         {used && <> · <i aria-hidden="true">{bar(used.share, 8)}</i> {used.text} of context</>}
       </p>
-      <div className={styles.links}>
+      <div className={styles.links} data-parts>
         {group.parts.map((part) => (
           <button key={part.id} className={styles.button} aria-pressed={picked?.stream === part.id} onClick={() => onOpen(streamLink(group, part))}>
             {part.label}

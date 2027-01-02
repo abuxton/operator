@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import type { SessionLink } from '../../core/api'
+import { nextSpot } from '../../core/arrows'
 import { blend, EMPTY_LAYOUT, layoutDownpour, layoutMonitors, sameLayout, TITLE_HEIGHT, type Area, type Layout, type Placed, type RainLayout } from '../../core/rain-layout'
 import { sessionLink, type StreamGroup, type WorkloadStream } from '../../core/workload'
 import { AgentMark } from '../shell/AgentMark'
@@ -116,20 +117,20 @@ export function RainWall({ groups, agents, layout: mode, picked, onPick, onOpen,
     <div ref={stage} className={styles.wall} data-layout={mode} data-gliding={gliding}>
       {filled && <RainFill groups={groups} layout={filled} area={area} agents={agents} hot={hot} onCost={(ms) => { fillCost.current = ms }} />}
       <canvas ref={canvas} aria-hidden="true" />
-      <Sessions layout={target} groups={groups} agents={agents} picked={picked} onPick={onPick} onPress={mode === 'downpour' ? onExpand : onOpen} />
+      <Sessions mode={mode} layout={target} groups={groups} agents={agents} picked={picked} onPick={onPick} onPress={mode === 'downpour' ? onExpand : onOpen} />
     </div>
   )
 }
 
-type SessionsProps = Omit<Props, 'layout' | 'onOpen' | 'onExpand' | 'onHidden' | 'onCost'> & { layout: Layout; onPress(link: SessionLink): void }
+type SessionsProps = Omit<Props, 'layout' | 'onOpen' | 'onExpand' | 'onHidden' | 'onCost'> & { mode: RainLayout; layout: Layout; onPress(link: SessionLink): void }
 
 const NOTE_MS = 3000
 
 /** The stream that names the session, wherever it stands among the others. */
 const mainOf = (streams: WorkloadStream[]) => streams.find(({ kind }) => kind === 'main') ?? streams[0]
 
-/** The buttons over the rain. Left and right go from session to session, up and down through one's streams as they stand on the screen, from anywhere in the window. */
-function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsProps) {
+/** The buttons over the rain. Left and right go from session to session, from anywhere in the window. Up and down go through one's streams as they stand on the screen, and in Monitors to the session above or below. */
+function Sessions({ mode, layout, groups, agents, picked, onPick, onPress }: SessionsProps) {
   const root = useRef<HTMLDivElement>(null)
   const [tabStop, setTabStop] = useState<PickedStream | null>(null)
   /** The session that was decoded, and by what kind of pointer, when a press began. */
@@ -165,10 +166,18 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
   const from = (picked && shown.some(({ group }) => group.key === picked.key) ? picked : stop)
   const isThere = () => from === picked || Boolean(root.current?.contains(document.activeElement))
   const at = shown.findIndex(({ group }) => group.key === from?.key)
+  /** In Monitors, the session in the row above or below that stands nearest to where the keyboard is. */
+  const beyond = (by: number) => {
+    const spot = ({ place: { x, y, width, height } }: (typeof shown)[number]) => ({ box: { left: x, top: y, right: x + width, bottom: y + height }, pane: null })
+    return shown[nextSpot(spot(shown[at]), shown.map(spot), by > 0 ? 'down' : 'up')]
+  }
   useKeys({
     sessions: ({ by = 0 }, event) => {
       if (!from) return
       event.preventDefault()
+      // The buttons for the parts of a session, below the rain.
+      const parts = [...((event.target as Element).closest?.('[data-parts]')?.querySelectorAll('button') ?? [])]
+      if (parts.length) return parts[(parts.indexOf(event.target as HTMLButtonElement) + by + parts.length) % parts.length].focus()
       // The first press shows where the keyboard is.
       if (!isThere()) return focusOn(from)
       const { group, streams } = shown[(at + by + shown.length) % shown.length]
@@ -178,7 +187,14 @@ function Sessions({ layout, groups, agents, picked, onPick, onPress }: SessionsP
       // There they scroll.
       if (!from || (event.target as Element).closest?.('[data-arrows]')) return
       event.preventDefault()
+      if ((event.target as Element).closest?.('[data-parts]')) return by < 0 ? focusOn(from) : undefined
       if (!isThere()) return focusOn(from)
+      if (mode === 'monitors') {
+        const next = beyond(by)
+        if (next) focusOn({ key: next.group.key, stream: mainOf(next.streams).id })
+        else if (by > 0) document.querySelector<HTMLElement>('[data-parts] button')?.focus()
+        return
+      }
       const { place: { streamIds }, group, streams } = shown[at]
       // A session that is only a title has no other stream to go to.
       const next = streamIds[(streamIds.indexOf(from.stream) + by + streamIds.length) % streamIds.length] ?? mainOf(streams).id

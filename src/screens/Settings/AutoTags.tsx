@@ -71,7 +71,7 @@ export function AutoTags({ rules, locked, save }: { rules: AutoTagRule[]; locked
               <code className={styles.path}>{folder}</code>
               <div className={styles.choices}>
                 <input autoFocus aria-label={`Tags for ${folder}`} placeholder="tag, another tag" value={typed}
-                  onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') done() }} />
+                  onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); done() } }} />
                 <button type="submit">ADD</button>
                 <button type="button" onClick={done}>CANCEL</button>
               </div>
