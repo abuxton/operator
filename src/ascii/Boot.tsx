@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { SoundContext } from '../sound/useSound'
 import { Banner } from './Ascii'
 import styles from './Ascii.module.css'
 import { Switchboard } from './Switchboard'
@@ -13,6 +14,14 @@ export function Boot({ lines, agents, onDone }: { lines: string[]; agents: strin
   const [shown, setShown] = useState(1)
   const done = useRef(onDone)
   done.current = onDone
+  const { play, stop } = useContext(SoundContext)
+
+  useEffect(() => {
+    play('boot')
+    const started = performance.now()
+    // Its hum rings on after the start-up, unless that was cut short.
+    return () => { if (performance.now() - started < LENGTH_MS) stop() }
+  }, [play, stop])
 
   useEffect(() => {
     const typing = setInterval(() => setShown((count) => count + 1), LINE_MS)

@@ -57,6 +57,8 @@ Don't put passwords or keys in this file.
 | `menuBarIcon` | `true` | true or false | Whether Operator has an icon in the menu bar of a Mac, which shows when a session waits for you. With it, sessions are still read every 30 seconds while no window is open. |
 | `menuBarNames` | `false` | true or false | Whether the menu of that icon shows the names of sessions, and not only their agent and where they run. |
 | `surprises` | `true` | true or false | A few small surprises, for those who find them. They change nothing and send nothing. |
+| `sound` | `true` | true or false | Whether Operator makes a sound as it starts, as a screen opens and as Downpour turns into Monitors. Accessible mode is silent. |
+| `volume` | `60` | a number from 0 to 100 | How loud those sounds are, in percent. |
 | `startAgent` | `"all"` | text in quotes | The agent that SESSIONS, TOKENS and ACTIVITY show first, by its id, or "all". An id that is not on this computer counts as "all". |
 | `autoTags` | `[]` | a list in [ ], each one a full folder path, or one that starts with ~, and up to 30 tags of at most 50 characters, such as { "folder": "~/work", "tags": ["client"] } | Tags that sessions get from the folder they ran in, or any folder above it. Your own tags stay as they are. |
 | `checkForUpdates` | `true` | true or false | Whether to ask GitHub once a day if there is a new version of Operator. |

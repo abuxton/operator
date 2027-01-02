@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { formatTokens } from '../../../core/format'
+import { GLIDE_MS } from '../../../core/rain-settle'
 import { MAIN_SCREEN } from '../../../core/rain-walls'
 import { sessionLink, toGroups, workloadSummary } from '../../../core/workload'
 import { Solid } from '../../ascii/Ascii'
@@ -16,6 +17,7 @@ import { useNow } from '../../shell/useNow'
 import { useAgentLooks, haveAnswered, usePlugins, type Plugins } from '../../shell/usePlugins'
 import { useSessions } from '../../shell/useSessions'
 import { isOn, useWalls } from '../../shell/useWalls'
+import { SoundContext } from '../../sound/useSound'
 import { useLook } from '../../theme/look'
 import { PluginReasons } from '../PluginReasons'
 import { Controls } from './Controls'
@@ -76,6 +78,15 @@ export default function Rain() {
   const group = picked && groups.find(({ key }) => key === picked.key)
   const oneFall = useOneFall(ready && groups.length > 0, round)
   const layout = useRainLayout(chosen, choose, !ready || !!group, oneFall)
+
+  const { play } = useContext(SoundContext)
+  const glides = useRef({ moving, sessions: groups.length, from: layout })
+  glides.current = { ...glides.current, moving, sessions: groups.length }
+  useEffect(() => {
+    const { moving, sessions, from } = glides.current
+    glides.current.from = layout
+    if (moving && sessions && from === 'downpour' && layout === 'monitors') play('settle', { sessions, durationMs: GLIDE_MS })
+  }, [layout, play])
 
   useEffect(() => void window.operator.window.showing({ layout }).catch(console.error), [layout])
 
