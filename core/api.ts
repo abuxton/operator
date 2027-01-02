@@ -135,6 +135,8 @@ interface Calls {
     refresh(): Promise<void>
     /** Changes some of the person's own tags, notes, pin and name for a session. */
     setMeta(key: string, patch: Partial<SessionMeta>): Promise<ActionResult>
+    /** Hides a session from the list and the rain until it is used again, or shows it again. Its agent's files stay as they are. */
+    setArchived(key: string, archived: boolean): Promise<ActionResult>
     /** Shows a session's folder in the system's file manager, or one of `filesModified` in its detail, by position. */
     reveal(key: string, fileIndex?: number): Promise<ActionResult>
     /** Whether the folder it ran in is no longer there. */
@@ -144,7 +146,7 @@ interface Calls {
     get(): Promise<KeptNotes>
     /** Opens the folder they are in. */
     show(): Promise<void>
-    /** Deletes the tags, notes, pins and names of one agent's sessions, or of all. */
+    /** Deletes the tags, notes, pins and names of one agent's sessions, or of all. What was archived shows again. */
     clear(agent?: string): Promise<void>
   }
   history: {
@@ -280,6 +282,7 @@ const CHANNELS: Record<Channel, true> = {
   'sessions.detail': true,
   'sessions.refresh': true,
   'sessions.setMeta': true,
+  'sessions.setArchived': true,
   'sessions.reveal': true,
   'sessions.folderGone': true,
   'notes.get': true,

@@ -39,6 +39,17 @@ describe('mergeSessions', () => {
     expect(session.displayTitle).toBe('CLI')
   })
 
+  it('keeps a session archived until it is used again', () => {
+    const archived = (over: Partial<SessionRecord>, archivedAt?: string) => mergeSessions([scan('acme/cli', [record(over)])], [],
+      new Map<string, SessionMeta>([['acme:s1', { tags: [], notes: '', pinned: false, archivedAt }]]))[0].archived
+    expect(archived({ updatedAt: EARLY, status: 'ended' })).toBe(false)
+    expect(archived({ updatedAt: EARLY, status: 'ended' }, LATE)).toBe(true)
+    expect(archived({ updatedAt: LATE, status: 'unknown' }, LATE)).toBe(true)
+    expect(archived({ updatedAt: LATE, status: 'ended' }, EARLY)).toBe(false)
+    // Open again, although nothing was said yet.
+    expect(archived({ updatedAt: EARLY, status: 'running' }, LATE)).toBe(false)
+  })
+
   it('keeps two agents apart when they use the same id', () => {
     expect(mergeSessions([scan('acme/cli', [record()]), scan('beta/cli', [record()])], [], none).map(({ key }) => key).sort())
       .toEqual(['acme:s1', 'beta:s1'])

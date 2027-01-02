@@ -54,11 +54,14 @@ export interface StreamGroup {
 
 const SPEED: Record<Session['status'], number> = { running: 1, idle: 0.25, unknown: 0.1, ended: SLOWEST }
 
-/** The sessions running now or active in the last `windowHours`, by when they began, so that they don't jump about. */
+/**
+ * The sessions running now or active in the last `windowHours`, by when they began, so that they don't jump about.
+ * Archived ones stay out.
+ */
 export function toGroups(sessions: Session[], now: number, { windowHours }: { windowHours: number }): StreamGroup[] {
   const reach = windowHours * HOUR
   return sessions
-    .filter(({ status, updatedAt }) => status === 'running' || now - Date.parse(updatedAt) <= reach)
+    .filter(({ archived, status, updatedAt }) => !archived && (status === 'running' || now - Date.parse(updatedAt) <= reach))
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || (a.key < b.key ? -1 : 1))
     .map((session) => toGroup(session, now, reach))
 }

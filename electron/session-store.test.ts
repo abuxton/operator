@@ -271,6 +271,47 @@ describe('setMeta', () => {
   })
 })
 
+describe('archiving', () => {
+  const scanned = async (over: Parameters<typeof record>[0]) => {
+    const all = setUp({ 'acme/cli': { scan: () => [record(over)] } })
+    await all.store.refresh()
+    all.changed.mockClear()
+    return all
+  }
+
+  it('archives a session and brings it back, and asks its agent for nothing', async () => {
+    const { store, changed, calls } = await scanned({ status: 'ended' })
+    const before = [...calls]
+    await store.setMeta('acme:s1', { notes: 'kept' })
+    expect(await store.setArchived('acme:s1', true)).toEqual({ ok: true })
+    expect(store.list()[0]).toMatchObject({ archived: true, meta: { notes: 'kept' } })
+    expect(await store.setArchived('acme:s1', false)).toEqual({ ok: true })
+    expect(store.list()[0]).toMatchObject({ archived: false, meta: { notes: 'kept' } })
+    expect(changed).toHaveBeenCalledTimes(3)
+    expect(calls).toEqual(before)
+  })
+
+  it('archives one whose last activity is ahead of this clock', async () => {
+    const { store } = await scanned({ status: 'ended', updatedAt: '2999-01-01T00:00:00.000Z' })
+    await store.setArchived('acme:s1', true)
+    expect(store.list()[0].archived).toBe(true)
+  })
+
+  it('refuses a running session, and one that is not there', async () => {
+    const { store, meta } = await scanned({ status: 'running' })
+    expect(await store.setArchived('acme:s1', true)).toEqual({ ok: false, error: 'This session is still running. Close it in its agent first.' })
+    expect(await store.setArchived('acme:nope', true)).toEqual({ ok: false, error: 'This session is no longer there.' })
+    expect(meta.set).not.toHaveBeenCalled()
+  })
+
+  it('gives the reason when it cannot save', async () => {
+    const { store, meta } = await scanned({ status: 'ended' })
+    meta.set.mockRejectedValueOnce(new Error('disk full'))
+    expect(await store.setArchived('acme:s1', true)).toEqual({ ok: false, error: "Couldn't save: disk full" })
+    expect(store.list()[0].archived).toBe(false)
+  })
+})
+
 it('asks every platform of a session which folders may be shown', async () => {
   const { store } = setUp({
     'acme/cli': { scan: () => [record()], revealRoots: () => ['/a'] },

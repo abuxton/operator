@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { ElectronApplication, Page, TestInfo } from '@playwright/test'
 import { expect, resize, test } from './app'
@@ -105,6 +105,52 @@ test('a note goes to the session it was typed in, even when another is opened at
   await detail(page).getByRole('button', { name: 'RENAME' }).click()
   await page.keyboard.press('Escape')
   await expect(detail(page).getByRole('button', { name: 'RENAME' })).toBeFocused()
+})
+
+test('archives a session in Operator only, and brings it back when asked or when it is used again', async ({ launch }, testInfo) => {
+  const { cwd, env } = claudeIn(testInfo)
+  const folder = env.CLAUDE_CONFIG_DIR
+  const transcript = path.join(folder, 'projects', '-work', `${ID}.jsonl`)
+  const files = () => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name)).map((file) => [file, readFileSync(file, 'utf8'), statSync(file).mtimeMs])
+  const before = files()
+  const first = await launch({ env })
+  await open(first)
+  await expect(first.page.getByRole('button', { name: /^ARCHIVED/ })).toHaveCount(0)
+  await openSession(first.page, 'Tidy the shelves')
+  await detail(first.page).getByRole('button', { name: 'ARCHIVE', exact: true }).click()
+  await expect(detail(first.page).getByRole('status')).toContainText('Nothing changed in Claude')
+  await expect(detail(first.page).getByRole('button', { name: 'UNARCHIVE' })).toBeFocused()
+  await expect(rows(first.page)).toHaveCount(0)
+  await first.app.close()
+
+  const { page } = await launch({ env })
+  await open({ page })
+  await expect(rows(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'ARCHIVED (1)' }).click()
+  await expect(rows(page)).toHaveCount(1)
+  await openSession(page, 'Tidy the shelves')
+  await detail(page).getByRole('button', { name: 'UNARCHIVE' }).click()
+  await expect(rows(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'CLEAR FILTERS' }).click()
+  await expect(rows(page)).toHaveCount(1)
+  await detail(page).getByRole('button', { name: 'ARCHIVE', exact: true }).click()
+  await expect(rows(page)).toHaveCount(0)
+  expect(files()).toEqual(before)
+
+  appendFileSync(transcript, `\n${JSON.stringify({ type: 'user', cwd, timestamp: new Date(Date.now() + 1000).toISOString(), message: { content: 'And the floor' } })}`)
+  await page.evaluate(() => window.operator.sessions.refresh())
+  await expect(rows(page)).toHaveCount(1)
+})
+
+test('refuses to archive a running session', async ({ launch }) => {
+  const { page } = await launch({ env: { OPERATOR_DEMO: '1' } })
+  await open({ page })
+  await page.getByLabel('Status').selectOption('running')
+  await rows(page).first().getByRole('button').click()
+  await detail(page).getByRole('button', { name: 'ARCHIVE', exact: true }).click()
+  await expect(detail(page).getByRole('alert')).toHaveText('This session is still running. Close it in its agent first.')
+  await expect(detail(page).getByRole('button', { name: 'ARCHIVE', exact: true })).toBeVisible()
 })
 
 test('leaves a damaged notes file alone and says where it is', async ({ launch }, testInfo) => {

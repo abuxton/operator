@@ -5,7 +5,7 @@ import { pickRabbitSession, visitWords } from './rabbit'
 const NOW = Date.parse('2027-01-02T12:00:00Z')
 const MINUTE = 60_000
 const session = (key: string, { ago = 0, ...over }: Partial<Session> & { ago?: number } = {}): Session => ({
-  key, agent: 'demo', platforms: ['demo'], badges: [], folderTags: [], displayTitle: key, meta: { tags: [], notes: '', pinned: false }, stale: false,
+  key, agent: 'demo', platforms: ['demo'], badges: [], folderTags: [], displayTitle: key, meta: { tags: [], notes: '', pinned: false }, stale: false, archived: false,
   can: { detail: true, archive: false, remove: false, reveal: false }, status: 'running', turn: 'working',
   createdAt: new Date(NOW - 300 * MINUTE).toISOString(), updatedAt: new Date(NOW - ago * MINUTE).toISOString(), ...over,
 } as Session)

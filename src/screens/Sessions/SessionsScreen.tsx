@@ -54,6 +54,8 @@ export default function SessionsScreen() {
 
   const all = sessions ?? NONE
   const matching = useMemo(() => pinnedFirst(filterSessions(all, filter)), [all, filter])
+  const archived = useMemo(() => filterSessions(all, { ...filter, archived: true }).length, [all, filter])
+  const hidden = all.filter((session) => session.archived).length
   const tags = useMemo(() => tagsOf(all), [all])
   const pages = Math.max(1, Math.ceil(matching.length / PER_PAGE))
   const current = Math.min(page, pages - 1)
@@ -101,13 +103,13 @@ export default function SessionsScreen() {
 
   return (
     <div className={`${screen.screen} ${styles.wide}`} onKeyDown={onKeyDown}>
-      <ScreenHeader label="SESSIONS" solid="screen">{running} running · {all.length} all</ScreenHeader>
+      <ScreenHeader label="SESSIONS" solid="screen">{running} running · {all.length - hidden} all{hidden > 0 && ` · ${hidden} archived`}</ScreenHeader>
       {!ready && <p className={screen.dim}>Looking for sessions…</p>}
       {ready && !all.length && <NoSessions plugins={plugins} />}
       {ready && all.length > 0 && (
         <>
-          <Filters filter={filter} plugins={plugins} tags={tags} onChange={change} />
-          <p className={screen.spoken} aria-live="polite">{changed && `${matching.length} of ${all.length} sessions match.`}</p>
+          <Filters filter={filter} plugins={plugins} tags={tags} archived={hidden ? archived : null} onChange={change} />
+          <p className={screen.spoken} aria-live="polite">{changed && `${matching.length} of ${filter.archived ? `${hidden} archived` : all.length - hidden} sessions match.`}</p>
           <div className={styles.layout} data-open={Boolean(open)}>
             {open && <SessionDetail key={`${open.key} ${anchor}`} session={open} gone={!listed} agent={agents.get(open.agent)} now={now} anchor={anchor} onClose={close} />}
             <div ref={list} className={styles.list} tabIndex={-1} data-list data-pane>

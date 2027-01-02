@@ -10,6 +10,7 @@ const sessionMeta = z.object({
   notes: z.string(),
   pinned: z.boolean(),
   title: z.string().optional(),
+  archivedAt: z.iso.datetime().optional(),
 })
 
 /** How much there is of one agent's sessions. */
@@ -30,14 +31,15 @@ export interface MetaStore {
 /** A session's file, and what a save that was cut off left behind. */
 const OURS = /^(.+)\.json(\.[\da-f-]+\.tmp)?$/
 
-const hasAny = ({ tags, notes, pinned, title }: SessionMeta) => tags.length > 0 || notes !== '' || pinned || Boolean(title)
+const hasAny = ({ tags, notes, pinned, title, archivedAt }: SessionMeta) =>
+  tags.length > 0 || notes !== '' || pinned || Boolean(title) || Boolean(archivedAt)
 
 const list = (dir: string) => readdir(dir).catch((error: NodeJS.ErrnoException) => {
   if (!['ENOENT', 'ENOTDIR'].includes(error.code ?? '')) console.error('Could not read session notes:', error)
   return []
 })
 
-/** Tags, notes, pins and renames, in `<dir>/<agent>/<nativeId>.json`. */
+/** Tags, notes, pins, renames and what is archived, in `<dir>/<agent>/<nativeId>.json`. */
 export async function openMetaStore(dir: string): Promise<MetaStore> {
   const known = new Map<string, SessionMeta>()
   const corrupt = new Set<string>()

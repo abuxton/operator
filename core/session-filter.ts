@@ -12,18 +12,21 @@ export interface SessionFilter {
   tags: string[]
   /** Those that used this skill of this agent. Null means any session. */
   skill: { agent: string; name: string; pluginName?: string } | null
+  /** The archived sessions instead of the others. */
+  archived: boolean
 }
 
-export const NO_FILTER: SessionFilter = { text: '', agent: '', platform: '', status: '', kind: '', tags: [], skill: null }
+export const NO_FILTER: SessionFilter = { text: '', agent: '', platform: '', status: '', kind: '', tags: [], skill: null, archived: false }
 
 /** The person's own, and those of its folder. */
 const allTags = ({ meta, folderTags }: Session) => [...meta.tags, ...folderTags]
 
 /** Every word of the text must be somewhere in what the person can see or remember of the session. */
-export function filterSessions(sessions: Session[], { text, agent, platform, status, kind, tags, skill }: SessionFilter): Session[] {
+export function filterSessions(sessions: Session[], { text, agent, platform, status, kind, tags, skill, archived }: SessionFilter): Session[] {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean)
   const wanted = new Set(tags.map((tag) => tag.toLowerCase()))
   return sessions.filter((session) => {
+    if (session.archived !== archived) return false
     if (agent && session.agent !== agent) return false
     if (platform && !session.platforms.includes(platform)) return false
     if (status && session.status !== status) return false

@@ -60,6 +60,16 @@ describe('clear', () => {
     expect(store.counts()).toEqual([{ agent: 'demo', sessions: 2, damaged: 1 }, { agent: 'other', sessions: 1, damaged: 0 }])
   })
 
+  it('keeps when a session was archived, counts it, and forgets it again', async () => {
+    const archivedAt = '2026-01-01T00:00:00.000Z'
+    await (await openMetaStore(dir)).set('demo:a', { archivedAt })
+    const store = await openMetaStore(dir)
+    expect(store.all().get('demo:a')).toMatchObject({ archivedAt })
+    expect(store.counts()).toEqual([{ agent: 'demo', sessions: 1, damaged: 0 }])
+    await store.set('demo:a', { archivedAt: undefined })
+    expect((await openMetaStore(dir)).counts()).toEqual([])
+  })
+
   it('deletes one agent\'s files and leaves the others', async () => {
     const store = await openMetaStore(dir)
     await store.set('demo:a', { pinned: true })

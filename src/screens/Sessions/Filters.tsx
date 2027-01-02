@@ -9,17 +9,19 @@ const KINDS = [['coding', 'Coding'], ['research', 'Research'], ['review', 'Revie
 
 const TAGS_AT_FIRST = 12
 
-export function Filters({ filter, plugins, tags, onChange }: {
+export function Filters({ filter, plugins, tags, archived, onChange }: {
   filter: SessionFilter
   plugins: PluginList['plugins']
   /** Every tag in use, the most used first. */
   tags: string[]
+  /** How many archived sessions match, or null if there are none at all. */
+  archived: number | null
   onChange(filter: SessionFilter): void
 }) {
   const { agents, platforms } = choicesOf(plugins)
   const named = (list: typeof plugins) => list.map(({ id, name }) => [id, name])
 
-  const choice = (field: Exclude<keyof SessionFilter, 'text' | 'tags' | 'skill'>, label: string, options: string[][]) => (
+  const choice = (field: Exclude<keyof SessionFilter, 'text' | 'tags' | 'skill' | 'archived'>, label: string, options: string[][]) => (
     <label key={field}>
       <span>{label}</span>
       <select value={filter[field]} onChange={(event) => onChange({ ...filter, [field]: event.target.value })}>
@@ -39,6 +41,9 @@ export function Filters({ filter, plugins, tags, onChange }: {
       {(platforms.length > 1 || filter.platform) && choice('platform', 'Platform', named(platforms))}
       {choice('status', 'Status', STATUSES)}
       {choice('kind', 'Kind', KINDS)}
+      {(archived !== null || filter.archived) && (
+        <button className={styles.archived} aria-pressed={filter.archived} onClick={() => onChange({ ...filter, archived: !filter.archived })}>ARCHIVED ({archived ?? 0})</button>
+      )}
       {filter.skill && (
         <div className={styles.tagFilter}>
           <button className={styles.mine} aria-pressed onClick={() => onChange({ ...filter, skill: null })}>USED THE SKILL {filter.skill.name} <span aria-hidden="true">✕</span></button>
