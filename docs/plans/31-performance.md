@@ -39,6 +39,8 @@ Each character is kept with room around it for its glow, and all of that room wa
 
 `core/session-files.ts` takes what the Claude and Copilot plugins each have a copy of: reading line by line, doing a few at a time, remembering what a file said until it changes, whether a program still runs, and whether the agent's folder is there. The contract stays as it is.
 
+The plugins for Codex and Grok (tickets 27 and 28) were written beside this with copies of their own, and moved to it afterwards, with reading only what is new (31.3).
+
 **Done when:** both plugins use it, their tests pass unchanged, and the guide points a new plugin to it.
 
 ## Job 31.3: Read only what is new

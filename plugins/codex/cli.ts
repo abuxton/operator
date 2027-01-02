@@ -1,10 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { PlatformRuntime, PluginContext, SessionDetail, SessionRecord, SessionUsage, ThreadRecord } from '../../core/contract'
+import { GrowingFiles } from '../../core/growing-files'
 import { matchOpen } from '../../core/open-programs'
-import { detectFolder, FileCache, forEachLine, mapWithConcurrency, type ForEachLine } from './lib/files'
+import { detectFolder, FileCache, forEachLine, mapWithConcurrency } from '../../core/session-files'
 import { findOpen, type System } from './lib/open'
-import { parseRollout, type Rollout, type Uses } from './lib/rollout'
+import { readPacked } from './lib/packed'
+import { readRollout, type Rollout, type Uses } from './lib/rollout'
 
 const AT_ONCE = 8
 const IDLE_FOR = 10 * 60_000
@@ -27,7 +29,6 @@ interface Options {
   platform?: NodeJS.Platform
   /** Told on every scan how many sessions couldn't be read. */
   unreadable?(count: number): void
-  readLines?: ForEachLine
 }
 /** What the list needs of a file. The prompts stay on disk. */
 type Outline = Omit<Rollout, 'prompts'> & { promptCount: number; lastPrompt?: string }
@@ -36,10 +37,11 @@ interface RolloutFile { file: string; id: string; time: string; archived: boolea
 interface Thread<T> { id: string; parts: T[]; archived: boolean; mtimeMs: number }
 
 /** Codex sessions, from the files it writes for them. Only reads. */
-export function createCli({ dir, home, log, system, platform = process.platform, unreadable: tellUnreadable, readLines = forEachLine }: Options) {
+export function createCli({ dir, home, log, system, platform = process.platform, unreadable: tellUnreadable }: Options) {
   const sessions = path.join(dir, 'sessions')
   const archive = path.join(dir, 'archived_sessions')
-  const cache = new FileCache<{ outline?: Outline }>()
+  const cache = new FileCache()
+  const growing = new GrowingFiles()
   let unreadable = new Set<string>()
 
   async function filesOf(): Promise<RolloutFile[]> {
@@ -54,8 +56,11 @@ export function createCli({ dir, home, log, system, platform = process.platform,
     return [...all.values()].sort((a, b) => a.time.localeCompare(b.time) || a.file.localeCompare(b.file))
   }
 
-  const outlineOf = async (file: string) => {
-    const parsed = await parseRollout(file, readLines)
+  /** Undefined when it isn't in a form we know, and null when it can't be read. */
+  const rolloutOf = (file: string) => (file.endsWith('.zst') ? readPacked(file, readRollout()) : growing.read(file, readRollout))
+
+  const outlineOf = async (file: string): Promise<{ outline?: Outline } | null> => {
+    const parsed = await rolloutOf(file)
     if (!parsed) return parsed === null ? null : {}
     const { prompts, ...rest } = parsed
     const last = prompts.at(-1)?.content
@@ -68,7 +73,8 @@ export function createCli({ dir, home, log, system, platform = process.platform,
     const read = await mapWithConcurrency(files, AT_ONCE, ({ file }) => cache.read(file, outlineOf))
     files.forEach(({ file, id, archived }, index) => {
       const found = read[index]
-      if (!found) return
+      // It is gone.
+      if (found.mtimeMs === undefined) return
       if (found.failed || !found.value?.outline) failed.add(file)
       if (!found.value?.outline) return
       const thread = threads.get(id) ?? { id, parts: [], archived, mtimeMs: 0 }
@@ -82,7 +88,7 @@ export function createCli({ dir, home, log, system, platform = process.platform,
   /** The names that Codex or the person gave sessions. The last one of each counts. */
   async function readNames(): Promise<Map<string, string>> {
     const names = new Map<string, string>()
-    await readLines(path.join(dir, 'session_index.jsonl'), (line) => {
+    await forEachLine(path.join(dir, 'session_index.jsonl'), (line) => {
       try {
         const { id, thread_name: name } = JSON.parse(line)
         if (typeof id === 'string' && typeof name === 'string' && name.trim()) names.set(id, name)
@@ -101,7 +107,7 @@ export function createCli({ dir, home, log, system, platform = process.platform,
   }
 
   return {
-    detect: () => detectFolder(dir, [sessions, archive]),
+    detect: () => detectFolder(dir, sessions, archive),
 
     async scan() {
       const [threads, names, { open, servers }] = await Promise.all([
@@ -111,6 +117,7 @@ export function createCli({ dir, home, log, system, platform = process.platform,
       ])
       tellUnreadable?.(unreadable.size)
       cache.sweep()
+      growing.sweep()
 
       const own = [...threads.values()].filter(({ parts }) => !parts[0].parentId && !parts[0].internal)
       const folders = open.length ? await Promise.all(own.map(async ({ parts }) => {
@@ -168,7 +175,7 @@ export function createCli({ dir, home, log, system, platform = process.platform,
       const files = await filesOf()
       const own = files.filter((each) => each.id === id)
       if (!own.length) return null
-      const parts = (await mapWithConcurrency(own, AT_ONCE, ({ file }) => parseRollout(file, readLines))).filter((part) => !!part)
+      const parts = (await mapWithConcurrency(own, AT_ONCE, ({ file }) => rolloutOf(file))).filter((part) => !!part)
       if (!parts.length) throw new Error('This session could not be read.')
       const children = familyOf(await readThreads(files))(id)
       const share = (tokens: number, window?: number) => (window ? Math.round((tokens / window) * 1000) / 10 : 0)
@@ -191,7 +198,7 @@ export function createCli({ dir, home, log, system, platform = process.platform,
       const files = (await filesOf()).filter((each) => each.id === id)
       const last = files.at(-1)
       if (!last) return []
-      const cwd = (await parseRollout(last.file, readLines))?.cwd
+      const cwd = (await rolloutOf(last.file))?.cwd
       return [...(cwd ? [cwd] : []), path.dirname(last.file)]
     },
   } satisfies PlatformRuntime

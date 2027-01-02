@@ -87,6 +87,12 @@ describe('FileCache', () => {
 })
 
 describe('detectFolder', () => {
+  it('needs only one of the folders that an agent keeps sessions in', async () => {
+    const [one, other] = ['one', 'other'].map((name) => path.join(tmp, name))
+    fs.mkdirSync(other)
+    expect(await detectFolder(tmp, one, other)).toEqual({ available: true })
+  })
+
   it('tells an agent that isn’t there from one without sessions', async () => {
     const sessions = path.join(tmp, 'agent', 'sessions')
     expect(await detectFolder(path.join(tmp, 'agent'), sessions)).toMatchObject({ available: false, problem: 'not-installed' })

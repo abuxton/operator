@@ -1,5 +1,6 @@
 import type { SessionRecord, SessionUsage } from '../../../core/contract'
-import type { ForEachLine } from './files'
+import type { LineReader } from '../../../core/growing-files'
+import { localDay } from '../../../core/stats'
 
 // The forms are in Grok's source, xai-grok-shell/src/session and xai-grok-session-events (read on 2027-01-02).
 
@@ -11,10 +12,6 @@ const count = (value: unknown): number => (typeof value === 'number' && Number.i
 const isoTime = (value: unknown): string | undefined => {
   const time = typeof value === 'string' ? Date.parse(value) : typeof value === 'number' ? value : NaN
   return Number.isNaN(time) || Math.abs(time) > 8.64e15 ? undefined : new Date(time).toISOString()
-}
-function localDay(iso: string): string {
-  const date = new Date(iso)
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
 }
 const parsed = (line: string): Json => { try { return object(JSON.parse(line)) } catch { return {} } }
 /** `owner/name`, and never the address, which can hold a password. */
@@ -60,8 +57,8 @@ const DOING: Record<string, SessionRecord['doing']> = {
   run_terminal_command: 'running', monitor: 'running', get_command_or_subagent_output: 'running', spawn_subagent: 'helpers',
 }
 
-/** What events.jsonl says was done, and is being done. Null when the read failed part-way. */
-export async function readEvents(file: string, readLines: ForEachLine): Promise<Activity | null> {
+/** What events.jsonl says was done, and is being done. */
+export function readEvents(): LineReader<Activity> {
   const toolsUsed = new Set<string>()
   const tools: Activity['tools'] = { count: 0 }
   let openSince: string | undefined
@@ -71,8 +68,8 @@ export async function readEvents(file: string, readLines: ForEachLine): Promise<
   let asked: { name: unknown; at: string }[] = []
   const without = <T>(items: T[], is: (item: T) => boolean) => items.filter((_, index) => index !== items.findIndex(is))
 
-  const complete = await readLines(file, (line) => {
-    const event = parsed(line)
+  const line = (content: string) => {
+    const event = parsed(content)
     const at = isoTime(event.ts)
     if (!at) return
     const name = text(event.tool_name)
@@ -103,12 +100,12 @@ export async function readEvents(file: string, readLines: ForEachLine): Promise<
       case 'permission_resolved':
         asked = without(asked, (each) => each.name === name)
     }
-  })
-  if (!complete) return null
-  return {
-    openSince, lastAt, asksSince: asked[0]?.at, question: pending.some((name) => QUESTIONS.includes(name)),
-    doing: pending.length ? DOING[pending.at(-1)!] ?? 'tool' : 'thinking', toolsUsed: [...toolsUsed], tools,
   }
+  const result = (): Activity => ({
+    openSince, lastAt, asksSince: asked[0]?.at, question: pending.some((name) => QUESTIONS.includes(name)),
+    doing: pending.length ? DOING[pending.at(-1)!] ?? 'tool' : 'thinking', toolsUsed: [...toolsUsed], tools: { ...tools },
+  })
+  return { line, result }
 }
 
 export interface Conversation {
@@ -120,8 +117,8 @@ export interface Conversation {
   compactions: { timestamp: string; before: number; after: number; forced: boolean; summary?: string }[]
 }
 
-/** What updates.jsonl says was asked and changed, without what a fork copied. Null when the read failed part-way. */
-export async function readUpdates(file: string, readLines: ForEachLine, forkedAt?: string): Promise<Conversation | null> {
+/** What updates.jsonl says was asked and changed, without what a fork copied. */
+export function readUpdates(forkedAt?: string): LineReader<Conversation> {
   const from = forkedAt ? Date.parse(forkedAt) : -Infinity
   const files = new Set<string>()
   const found: Conversation = { prompts: [], files: [], samples: [], compactions: [] }
@@ -130,8 +127,8 @@ export async function readUpdates(file: string, readLines: ForEachLine, forkedAt
   let promptIndex: unknown
   let automatic = false
 
-  const complete = await readLines(file, (line) => {
-    const { update: given, _meta: about } = object(parsed(line).params)
+  const line = (content: string) => {
+    const { update: given, _meta: about } = object(parsed(content).params)
     const update = object(given)
     const meta = object(about)
     const at = isoTime(meta.agentTimestampMs)
@@ -181,8 +178,12 @@ export async function readUpdates(file: string, readLines: ForEachLine, forkedAt
         hold(after)
       }
     }
+  }
+  // A prompt can still get longer as more lines come in.
+  const result = (): Conversation => ({
+    ...found, prompts: found.prompts.map((each) => ({ ...each })), files: [...files], samples: [...found.samples], compactions: [...found.compactions],
   })
-  return complete ? { ...found, files: [...files] } : null
+  return { line, result }
 }
 
 export interface Used { usage?: SessionUsage; daily: NonNullable<SessionRecord['daily']> }
