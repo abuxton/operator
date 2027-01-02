@@ -3,11 +3,11 @@
 // e2e/sound.spec.ts can run it in a page by itself.
 
 export interface SoundOptions {
-  /** The line opens, two machines find each other, and it drops into a hum. */
+  /** A breaker slams, a generator winds up, plugs are driven home, and the whole hall drops into a rumble. */
   boot: undefined
-  /** Glassy drops fall with the rain, then lock. `screen` is its place in the sidebar, and picks the note. */
+  /** A steel shutter runs down with the rain, and slams. `screen` is its place in the sidebar, and picks the note. */
   load: { screen: number }
-  /** Downpour turns into Monitors: a relay closes for each session that lands. */
+  /** Downpour turns into Monitors: a bolt is driven home for each session that lands. */
   settle: { sessions: number; durationMs: number }
 }
 export type SoundName = keyof SoundOptions
@@ -64,16 +64,16 @@ function hiss(ctx: BaseAudioContext, out: AudioNode, at: number, { from, to, las
   source.start(at)
 }
 
-/** What goes in comes out at once, and again a few times, each fainter and duller. */
+/** A bare hall: what goes in comes out at once, and again a few times, each fainter and duller. */
 function echo(ctx: BaseAudioContext, out: AudioNode): AudioNode {
   const entry = ctx.createGain()
   const delay = ctx.createDelay(0.5)
   const again = ctx.createGain()
   const dull = ctx.createBiquadFilter()
-  delay.delayTime.value = 0.13
-  again.gain.value = 0.32
+  delay.delayTime.value = 0.09
+  again.gain.value = 0.38
   dull.type = 'lowpass'
-  dull.frequency.value = 2600
+  dull.frequency.value = 2200
   entry.connect(out)
   entry.connect(delay)
   delay.connect(dull).connect(again).connect(delay)
@@ -81,69 +81,134 @@ function echo(ctx: BaseAudioContext, out: AudioNode): AudioNode {
   return entry
 }
 
-const boot: Recipe<undefined> = (ctx, out, at) => {
-  hiss(ctx, out, at, { from: 1800, to: 300, lasts: 0.05, level: 0.5 })
-  tone(ctx, out, at, { from: 55, lasts: 2.1, level: 0.22, type: 'triangle' })
-  // Dialling.
-  for (let i = 0; i < 7; i++) {
-    const pitch = 520 + ((i * 5) % 7) * 95
-    tone(ctx, out, at + 0.2 + i * 0.085, { from: pitch, lasts: 0.07, level: 0.1 })
-    tone(ctx, out, at + 0.2 + i * 0.085, { from: pitch * 1.62, lasts: 0.07, level: 0.08 })
+/** Distortion, with the fizz taken off. It gives low notes the overtones that small speakers need to let them be heard. */
+function drive(ctx: BaseAudioContext, out: AudioNode, { amount, below }: { amount: number; below: number }): AudioNode {
+  const shaper = ctx.createWaveShaper()
+  const filter = ctx.createBiquadFilter()
+  shaper.curve = Float32Array.from({ length: 2049 }, (_, i) => Math.tanh((i / 1024 - 1) * amount))
+  filter.type = 'lowpass'
+  filter.frequency.value = below
+  shaper.connect(filter).connect(out)
+  return shaper
+}
+
+interface Slam { from: number; to: number; lasts: number; level: number }
+
+/** Something very heavy lands. */
+function slam(ctx: BaseAudioContext, out: AudioNode, at: number, { from, to, lasts, level }: Slam): void {
+  tone(ctx, out, at, { from, to, lasts: lasts * 0.5, level })
+  tone(ctx, out, at, { from: to * 1.3, to, lasts, level: level * 0.8 })
+  hiss(ctx, out, at, { from: 700, to: 90, lasts: Math.min(0.12, lasts), level: level * 1.2, sharpness: 0.7 })
+}
+
+/** Where the metal rings: bright, and out of the way of the low notes. */
+const hallOf = (ctx: BaseAudioContext, out: AudioNode): AudioNode => echo(ctx, drive(ctx, out, { amount: 2, below: 3500 }))
+
+/** The overtones of struck plate. They fit no scale, which is what makes it sound like metal. */
+const PLATE = [1, 1.47, 2.09, 2.56, 3.39, 4.08]
+
+function clang(ctx: BaseAudioContext, out: AudioNode, at: number, { pitch, lasts, level }: { pitch: number; lasts: number; level: number }): void {
+  PLATE.forEach((ratio, i) => tone(ctx, out, at, { from: pitch * ratio, to: pitch * ratio * 0.98, lasts: lasts / (1 + i * 0.35), level: level / (1 + i * 0.5), type: i % 2 ? 'square' : 'triangle' }))
+}
+
+interface Engine { from: number; to: number; lasts: number; level: number; beats: [number, number] }
+
+/** Two big motors slightly out of step, and a smaller one. They swell, and judder at `beats` a second, from the first speed to the second. */
+function engine(ctx: BaseAudioContext, out: AudioNode, at: number, { from, to, lasts, level, beats }: Engine): void {
+  const swell = ctx.createGain()
+  const judder = ctx.createGain()
+  const shake = ctx.createOscillator()
+  const depth = ctx.createGain()
+  judder.gain.value = 0.6
+  depth.gain.value = 0.4
+  shake.type = 'square'
+  shake.frequency.setValueAtTime(beats[0], at)
+  shake.frequency.exponentialRampToValueAtTime(beats[1], at + lasts)
+  shake.connect(depth).connect(judder.gain)
+  judder.connect(drive(ctx, swell, { amount: 1.6, below: 900 }))
+  swell.connect(out)
+  swell.gain.setValueAtTime(level * 0.35, at)
+  swell.gain.linearRampToValueAtTime(level, at + lasts * 0.85)
+  swell.gain.exponentialRampToValueAtTime(SILENT, at + lasts)
+  const motors = [1, 1.013, 2.02].map((step) => {
+    const motor = ctx.createOscillator()
+    motor.type = 'sawtooth'
+    motor.frequency.setValueAtTime(from * step, at)
+    motor.frequency.exponentialRampToValueAtTime(to * step, at + lasts)
+    motor.connect(judder)
+    return motor
+  })
+  for (const source of [shake, ...motors]) {
+    source.start(at)
+    source.stop(at + lasts)
   }
-  // The other end answers.
-  tone(ctx, out, at + 0.9, { from: 1180, lasts: 0.24, level: 0.09 })
-  tone(ctx, out, at + 1.12, { from: 2050, to: 1960, lasts: 0.2, level: 0.07, type: 'square' })
-  hiss(ctx, out, at + 1.3, { from: 1500, to: 2700, lasts: 0.42, level: 0.3, sharpness: 3 })
-  tone(ctx, out, at + 1.34, { from: 1420, to: 980, lasts: 0.34, level: 0.05, type: 'sawtooth' })
+}
+
+const boot: Recipe<undefined> = (ctx, out, at) => {
+  const rough = drive(ctx, out, { amount: 3, below: 1100 })
+  const hall = hallOf(ctx, out)
+  // The breaker.
+  slam(ctx, rough, at, { from: 150, to: 38, lasts: 0.5, level: 0.5 })
+  clang(ctx, hall, at, { pitch: 140, lasts: 0.35, level: 0.18 })
+  // The generator winds up.
+  engine(ctx, out, at + 0.05, { from: 28, to: 62, lasts: 1.66, level: 0.24, beats: [7, 26] })
+  // Plugs, driven home with the picture.
+  for (let i = 0; i < 5; i++) {
+    const hit = at + 0.38 + i * 0.2
+    slam(ctx, rough, hit, { from: 110, to: 45, lasts: 0.14, level: 0.4 })
+    clang(ctx, hall, hit, { pitch: 170 + ((i * 3) % 5) * 22, lasts: 0.16, level: 0.14 })
+  }
+  // The other end answers, in a growl.
+  engine(ctx, out, at + 1.36, { from: 98, to: 73, lasts: 0.36, level: 0.3, beats: [40, 55] })
+  hiss(ctx, rough, at + 1.36, { from: 300, to: 1100, lasts: 0.36, level: 0.3, sharpness: 4 })
   // Connected.
-  hiss(ctx, out, at + 1.76, { from: 900, to: 200, lasts: 0.04, level: 0.6 })
-  tone(ctx, out, at + 1.78, { from: 92, to: 38, lasts: 0.8, level: 0.4 })
+  slam(ctx, rough, at + 1.76, { from: 170, to: 33, lasts: 1, level: 0.7 })
+  clang(ctx, hall, at + 1.76, { pitch: 110, lasts: 0.6, level: 0.22 })
 }
 
 /** Semitones above the lowest note: one for each screen in the sidebar. */
-const NOTES = [0, 3, 5, 7, 10, 12, 14]
-const CHORD = [0, 3, 7, 10]
-const up = (semitones: number) => 2 ** (semitones / 12)
+const NOTES = [0, 1, 3, 5, 6, 8, 10]
+const LOWEST = 36.7
 
-export const noteOf = (screen: number): number => 196 * up(NOTES[screen % NOTES.length])
+export const noteOf = (screen: number): number => LOWEST * 2 ** (NOTES[screen % NOTES.length] / 12)
 
-const DROPS = 22
-/** When the drops lock, which is when the rain has fallen and the screen resolves. */
-const LOCK = 0.95
+const LINKS = 12
+/** When the shutter slams, which is when the rain has fallen and the screen resolves. */
+const SLAM = 0.95
 
 const load: Recipe<{ screen: number }> = (ctx, out, at, { screen }) => {
   const note = noteOf(screen)
-  const wet = echo(ctx, out)
-  const next = repeatable(screen + 1)
-  for (let i = 0; i < DROPS; i++) {
-    const fallen = i / DROPS
-    const pitch = note * 8 * 2 ** (-fallen * 2.2) * up(CHORD[i % CHORD.length])
-    tone(ctx, wet, at + fallen * 0.85 + next() * 0.03, { from: pitch, to: pitch * 0.82, lasts: 0.09, level: 0.055 * (1 - fallen * 0.4), type: i % 3 ? 'sine' : 'triangle' })
+  const rough = drive(ctx, out, { amount: 3, below: 1000 })
+  const hall = hallOf(ctx, out)
+  engine(ctx, out, at, { from: note * 1.6, to: note, lasts: SLAM - 0.04, level: 0.26, beats: [34, 12] })
+  // Its chain runs out, faster and faster.
+  for (let i = 0; i < LINKS; i++) {
+    const link = at + SLAM * (i / LINKS) ** 0.75
+    tone(ctx, rough, link, { from: note * 2.6, to: note * 1.2, lasts: 0.05, level: 0.09 })
+    clang(ctx, hall, link, { pitch: note * 6.3, lasts: 0.06, level: 0.045 })
   }
-  hiss(ctx, out, at, { from: 5200, to: 420, lasts: LOCK, level: 0.16, sharpness: 1.2 })
-  hiss(ctx, out, at + LOCK, { from: 1400, to: 500, lasts: 0.03, level: 0.4 })
-  tone(ctx, wet, at + LOCK + 0.01, { from: note, lasts: 0.45, level: 0.13, type: 'triangle' })
-  tone(ctx, wet, at + LOCK + 0.01, { from: note * 1.5, lasts: 0.4, level: 0.07 })
-  tone(ctx, out, at + LOCK, { from: 70, to: 45, lasts: 0.3, level: 0.28 })
+  slam(ctx, rough, at + SLAM, { from: 160, to: note * 0.9, lasts: 0.5, level: 0.65 })
+  clang(ctx, hall, at + SLAM, { pitch: note * 3, lasts: 0.45, level: 0.2 })
 }
 
-const MOST_CLACKS = 12
+const MOST_BOLTS = 12
 
-/** When each relay closes, in seconds from the start. The last one is just before the glide ends. */
-export function settleClacks({ sessions, durationMs }: SoundOptions['settle']): number[] {
-  const count = Math.min(MOST_CLACKS, sessions)
+/** When each bolt goes in, in seconds from the start. The last one is just before the glide ends. */
+export function settleHits({ sessions, durationMs }: SoundOptions['settle']): number[] {
+  const count = Math.min(MOST_BOLTS, sessions)
   const [first, last] = [0.35, 0.96].map((part) => (part * durationMs) / 1000)
   return Array.from({ length: count }, (_, i) => first + ((last - first) * (i + 1)) / count)
 }
 
 const settle: Recipe<SoundOptions['settle']> = (ctx, out, at, options) => {
   const seconds = options.durationMs / 1000
-  tone(ctx, out, at, { from: 60, to: 90, lasts: seconds, level: 0.2, type: 'triangle' })
-  hiss(ctx, out, at, { from: 400, to: 2400, lasts: seconds * 0.85, level: 0.12, sharpness: 1.5 })
-  settleClacks(options).forEach((after, i) => {
-    hiss(ctx, out, at + after, { from: 2200, to: 600, lasts: 0.025, level: 0.45 })
-    tone(ctx, out, at + after, { from: 2900 + i * 60, lasts: 0.16, level: 0.022 })
-    tone(ctx, out, at + after, { from: 110, to: 62, lasts: 0.09, level: 0.16 })
+  const rough = drive(ctx, out, { amount: 3, below: 1200 })
+  const hall = hallOf(ctx, out)
+  engine(ctx, out, at, { from: 31, to: 52, lasts: seconds, level: 0.24, beats: [9, 22] })
+  settleHits(options).forEach((after, i, all) => {
+    const last = i === all.length - 1
+    slam(ctx, rough, at + after, { from: 130, to: last ? 36 : 50, lasts: last ? 0.5 : 0.1, level: last ? 0.65 : 0.45 })
+    clang(ctx, hall, at + after, { pitch: last ? 110 : 190 + i * 9, lasts: last ? 0.4 : 0.07, level: last ? 0.2 : 0.12 })
   })
 }
 
@@ -151,13 +216,13 @@ export const RECIPES: { [Name in SoundName]: Recipe<SoundOptions[Name]> } = { bo
 
 /** After how many seconds a sound is over, echo included. */
 export const LASTS: { [Name in SoundName]: (options: SoundOptions[Name]) => number } = {
-  boot: () => 2.65,
+  boot: () => 2.9,
   load: () => 2.3,
-  settle: ({ durationMs }) => durationMs / 1000 + 0.3,
+  settle: ({ durationMs }) => durationMs / 1000 + 0.9,
 }
 
-/** The loudest that Operator gets at full volume: -12 dBFS. */
-export const CEILING = 0.25
+/** The loudest that Operator gets at full volume: -6 dBFS. Low notes need the room. */
+export const CEILING = 0.5
 
 /** Leaves quiet sound as it is, and bends what is loud so that it never passes the ceiling. */
 export function limiter(ctx: BaseAudioContext): AudioNode {

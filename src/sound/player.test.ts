@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createPlayer, gainOf } from './player'
-import { settleClacks } from './recipes'
+import { settleHits } from './recipes'
 
 /** An audio context that makes nothing audible, and counts what is asked of it. */
 function fakeContext() {
@@ -103,10 +103,10 @@ test('broken audio is said once, and nothing else happens', () => {
   error.mockRestore()
 })
 
-test('a clack for each session that lands, 12 at most, all within the glide', () => {
-  expect(settleClacks({ sessions: 0, durationMs: 1300 })).toEqual([])
-  expect(settleClacks({ sessions: 3, durationMs: 1300 })).toHaveLength(3)
-  const many = settleClacks({ sessions: 60, durationMs: 1300 })
+test('a bolt for each session that lands, 12 at most, all within the glide', () => {
+  expect(settleHits({ sessions: 0, durationMs: 1300 })).toEqual([])
+  expect(settleHits({ sessions: 3, durationMs: 1300 })).toHaveLength(3)
+  const many = settleHits({ sessions: 60, durationMs: 1300 })
   expect(many).toHaveLength(12)
   expect(many).toEqual([...many].sort((a, b) => a - b))
   expect(Math.max(...many)).toBeLessThan(1.3)
