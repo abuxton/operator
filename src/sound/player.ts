@@ -35,7 +35,10 @@ export function createPlayer({ create = () => new AudioContext(), volume, quiet 
 
   const open = () => {
     if (audio) return audio
+    const began = performance.now()
     const ctx = create()
+    const note = (window as unknown as { measured: Record<string, number> }).measured = { began, made: performance.now() - began }
+    ctx.addEventListener('statechange', () => { note[ctx.state] ??= performance.now() - began })
     const limited = limiter(ctx)
     const level = ctx.createGain()
     limited.connect(level).connect(ctx.destination)
