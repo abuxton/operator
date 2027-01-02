@@ -4,7 +4,7 @@ import { SCREENS } from './screens'
 import { usePlugins } from './usePlugins'
 
 /** The start-up, with what this copy of Operator has. */
-export function StartUp({ settings, version, onDone }: { settings: Settings; version: string; onDone(): void }) {
+export function StartUp({ settings, version, onDone }: { settings: Settings; version: string; onDone(byItself: boolean): void }) {
   const agents = usePlugins()?.plugins.filter(({ kind, enabled }) => kind === 'agent' && enabled).map(({ name }) => name) ?? []
   return (
     <Boot onDone={onDone} agents={agents} lines={[
