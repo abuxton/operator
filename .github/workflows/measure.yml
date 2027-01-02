@@ -1,0 +1,37 @@
+name: Measure plugins on a Mac
+
+# Temporary, for the slow window tests of 143, 147 and 148. Never merge this.
+on:
+  push:
+    branches: [bugfix/measure-plugins-on-mac]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: |
+          sysctl hw.memsize hw.ncpu
+          cp -R dist-electron/plugins /tmp/all-plugins
+          for round in 1 2; do
+            for which in all without; do
+              rm -rf dist-electron/plugins; cp -R /tmp/all-plugins dist-electron/plugins
+              if [ $which = without ]; then rm -rf dist-electron/plugins/opencode dist-electron/plugins/pi; fi
+              echo "=== $which, round $round"; sysctl vm.swapusage; uptime
+              npx playwright test --trace off e2e/zz-measure.spec.ts || true
+              npx playwright test --trace off e2e/keyboard.spec.ts || true
+              sysctl vm.swapusage; uptime
+            done
+          done
