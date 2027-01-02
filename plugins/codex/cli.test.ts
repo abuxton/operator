@@ -205,13 +205,15 @@ describe('codex/cli', () => {
       expect(await only(here({ startedAt: before }))).toMatchObject({ status: 'running', turn: 'ready' })
       expect((await only(here({ startedAt: new Date().toISOString() }))).status).toBe('ended')
       expect((await only(here({ startedAt: before, folder: dir }))).status).toBe('ended')
-      expect((await only(here({ startedAt: before, command: `node ${root}/codex` }))).status).toBe('ended')
+      // Another program that has Codex's path behind it. The first is npm's script, and the program itself is there too.
+      for (const command of [`node ${root}/codex`, '/usr/bin/node /opt/bin/codex', '/usr/bin/vim /src/codex', '/usr/bin/vim src/codex'])
+        expect((await only(here({ startedAt: before, command }))).status).toBe('ended')
       expect((await only()).status).toBe('ended')
     })
 
     it('runs when the command names it, although nothing was asked since', async () => {
       age(open(event(6, 'task_complete')), 30 * MINUTE)
-      expect((await only(here({ startedAt: new Date().toISOString(), command: `/opt/my tools/codex resume ${ID}` }))).status).toBe('running')
+      expect((await only(here({ startedAt: new Date().toISOString(), command: `/opt/bin/codex resume ${ID}` }))).status).toBe('running')
     })
 
     it('gives each open Codex one session, the one used last', async () => {
