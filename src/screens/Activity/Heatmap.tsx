@@ -8,7 +8,7 @@ const MARKS = ['·', '░', '▒', '▓', '█']
 const WEEKDAYS = ['Mon', '', 'Wed', '', 'Fri', '', '']
 const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }
 
-/** One character per day, a column per week. Arrow keys move by day and by week. */
+/** One character per day, a column per week. Arrow keys move by day and by week, and out of it at its edges. */
 export function Heatmap({ days, chosen, onChoose }: { days: ActiveDay[]; chosen: string; onChoose(date: string): void }) {
   const [at, setAt] = useState<string>()
   // One stop for the Tab key. The day it was on can have left the map at midnight.
@@ -20,9 +20,13 @@ export function Heatmap({ days, chosen, onChoose }: { days: ActiveDay[]; chosen:
   const onKeyDown = (event: KeyboardEvent) => {
     const to = event.key === 'Home' ? days[0].date : event.key === 'End' ? days[days.length - 1].date
       : STEPS[event.key] ? addDays(stop, STEPS[event.key]) : undefined
-    if (!to || event.metaKey || event.ctrlKey || event.altKey) return
+    const button = to && buttons.current.get(to)
+    if (!button || event.metaKey || event.ctrlKey || event.altKey) return
+    // The next day is at the other end of the column beside it, so here up and down go on to what is above and below.
+    const row = days.findIndex(({ date }) => date === stop) % 7
+    if ((event.key === 'ArrowUp' && row === 0) || (event.key === 'ArrowDown' && row === 6)) return
     event.preventDefault()
-    buttons.current.get(to)?.focus()
+    button.focus()
   }
 
   // A month is named above the first week that begins in it.
