@@ -528,7 +528,7 @@ Pointing at or focusing any stream decodes that session **[adam]**: each stream 
 
 **The rain is continuous [adam].** The app opens in full-page rain, with no titles and nothing below it, and it falls until the person does something:
 
-- A click, Enter or an arrow key shows Downpour. Pointing alone doesn't **[call]**. A session that waits for the person shows all the same, as a large white rabbit.
+- A click, Enter or an arrow key shows Downpour. Pointing alone doesn't **[call]**. A session that waits for the person shows all the same: its white rabbit hops down through its own columns, as small as in Downpour **[adam]**. It gets its columns however many sessions there are.
 - In Downpour, pointing at a session spells it out in place, while its rain keeps falling.
 - A click in Downpour opens Monitors, with that session lit. A click in Monitors opens the session.
 - Escape goes up one level at a time: Monitors, Downpour, full-page rain **[adam]**. DOWNPOUR and FULL RAIN, in the help, go straight there.

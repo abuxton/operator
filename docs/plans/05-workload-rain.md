@@ -210,7 +210,7 @@ adam, 2027-01-02: "the rain page should keep raining until focused then change t
 **As built**
 - RAIN opens as full-page rain: each agent's colour and characters, no titles and no panel below. A click, Enter or an arrow key shows Downpour, and from there everything is as before. Pointing alone only shows the words SHOW THE SESSIONS for a few seconds **[call]**.
 - Escape goes up one level at a time: Monitors, Downpour, full page. On a wall, once more closes it.
-- A session that waits for the person shows as a large white rabbit, the words say how many wait, and `r` goes there. A visit of 17.3 sits in the lower half and can be pressed.
+- A session that waits for the person has its white rabbit here too, as small as in Downpour **[adam]**, hopping down through the session's own columns. It was a large one at first, and adam prefers the small one. The words say how many wait, and `r` goes there. A visit of 17.3 sits in the lower half and can be pressed.
 - FULL RAIN joins the controls in the help. The View menu has only Downpour and Monitors.
 - "For a while" settles into Monitors from the full page too.
 - With reduced motion, in accessible mode and with falling rain off there is no full page, and everything stays as it was.
