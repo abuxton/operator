@@ -13,7 +13,7 @@ test('a page opens from the list, and the list comes back where it was, by keybo
   const { page } = launched
   await resize(launched, 900, 500)
   await openPlugins(page)
-  await page.getByLabel('Find an agent').fill('codex')
+  await page.getByLabel('Find an agent').fill('gemini')
   const name = page.getByRole('heading', { name: 'Demo agent' }).getByRole('button')
   await name.focus()
   const before = await top(page)
@@ -34,7 +34,7 @@ test('a page opens from the list, and the list comes back where it was, by keybo
   await page.keyboard.press('Escape')
   await expect(name).toBeFocused()
   expect(await top(page)).toBe(before)
-  await expect(page.getByLabel('Find an agent')).toHaveValue('codex')
+  await expect(page.getByLabel('Find an agent')).toHaveValue('gemini')
 })
 
 test('the document shows without its facts, and COPY copies exactly what is beside it', async ({ launch }) => {

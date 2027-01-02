@@ -74,7 +74,8 @@ What the app remembers by itself goes in `State` in `core/settings.ts`, not here
 
 1. Add it to `SCREENS` in `src/shell/screens.ts`, and start it with `<ScreenHeader>`.
 2. Call `useStreamTargets(targets)` in it, with `sectionTargets({ elementId: 'Label' })` for a simple screen. The loading rain falls until this says the screen is ready, so without it the rain never ends. A screen that waits for data passes `{ ready: false }` until it has some.
-3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true.
+3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true. That loop rests while the computer is locked (`electron/away.ts`), because the page still counts as visible then.
+4. What someone needs to know about a list, and what they can do with it, goes above it and not under it, in the code too, so that the keyboard has the same order. Only what shows the rest of a list comes at its end, and MARK REVIEWED after what was read. `e2e/above-lists.spec.ts` checks some of it.
 
 To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in a browser. It has every rain mode and layout with its frame cost, and every ASCII piece.
 
@@ -82,7 +83,7 @@ To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in
 
 [docs/accessibility.md](docs/accessibility.md) says what was checked against WCAG 2.2 AA, and what wasn't. Keep it true: if a change alters an answer there, change the page too. Never write that Operator is compliant.
 
-Accessible mode is the setting `accessible`, read with `useLook().accessible` or, in CSS, `:root[data-accessible='on']`. `shownIn` in `core/settings.ts` says which settings it overrules. It never changes them. Something that the usual look can't meet gets its answer there.
+Accessible mode is the setting `accessible`, read with `useLook().accessible` or, in CSS, `:root[data-accessible='on']`. `shownIn` in `core/settings.ts` says which settings it overrules. It never changes them. The one thing that moves by itself is the fall of rain when RAIN opens: `src/rain/useOneFall.ts` ends it within the 5 seconds that WCAG allows. Something that the usual look can't meet gets its answer there.
 
 - An agent's colour comes from `useAgentLooks`: `color` for shapes, and `textColor` for words, which can be read on every surface.
 - What shows when something is pointed at also shows when it has the focus, goes with Escape (`:root[data-tips='off']`), and is somewhere without pointing in accessible mode.
@@ -92,6 +93,8 @@ Accessible mode is the setting `accessible`, read with `useLook().accessible` or
 ## Keys and help
 
 `core/keys.ts` lists every key. The window, the help panel (`src/help/`) and `docs/keyboard.md` read that list, so none of them can say something else. To add one, put it there, teach `pressOf` its press if it is a new kind, answer it with `useKeys` from `src/shell/useKeys.ts`, and run `npm run docs:keys`. Don't add a `keydown` listener for a letter: `useKeys` is what keeps keys quiet while someone types, holds Cmd, Ctrl or Alt, confirms something, or has switched single keys off. No key deletes, clears or saves anything.
+
+`src/shell/useArrows.ts` lets the arrows go through every screen but the rain, from control to control by where they stand (`core/arrows.ts`), so a new screen needs nothing for it. `data-pane` marks a part that up and down stay in, such as a list with a detail beside it, and `data-start` where the first press goes. A part that answers arrows itself, such as the calendar, calls `preventDefault` only when it has somewhere to go, and so does everything that answers Escape: otherwise Escape also lets go of the arrows.
 
 A new screen also gets its words in `src/help/about.ts`. The panel isn't modal, so that keys can be tried while reading them: the rain makes room for it, and below 900 px it closes when the focus goes elsewhere.
 
@@ -123,13 +126,13 @@ Each plugin lists its own agent's skills. `electron/skills.ts` asks them all, pu
 
 `core/skills-search.ts` takes the filler out of what was typed after "Operator, I need…" and checks the answer; `electron/skills/search.ts` asks skills.sh, only when the person presses Return or SEARCH: once with all the words and once with each useful one (`questionsFor`), because it finds less the more words it gets. Of up to three useful words, each is also asked as someone's name on GitHub, with the others as their skill's (`ownersFor`), and what fits comes first. The list doesn't know everyone, so a word that found nothing gets a button to open `<name>/skills` (`maybeOwner`). `mergeFound` makes one list of the answers, and of a word's own answer only the skills named after it count (`isNamed`). Those fixed words always show and are never sent. Nothing but the words goes out, and no search is kept. `src/screens/Skills/find/` draws it, and a result opens its collection in `install/`. `OPERATOR_SKILLS_SEARCH_URL` replaces the address while the app isn't packaged.
 
-One phrase there gets a surprise instead of a search (`core/eggs.ts`, `src/eggs/`), unless the setting `surprises` is off. Keep it out of the help and the README. Its drawings are `src/ascii/art/kit-*.txt`, at most 24 by 8: our own, and nothing that is a real weapon or comes from a film.
+One phrase there gets a surprise instead of a search (`core/eggs.ts`, `src/eggs/`), unless the setting `surprises` is off. Keep it out of the help and the README. Its drawings are `src/ascii/art/kit-*.txt`, at most 24 by 8: our own, and nothing that is a real weapon or comes from a film. Of the film there is only a link to a search for the scene, which opens when it is pressed. With less motion nothing rushes: the kit is a still picture with the link.
 
 ### Installing them
 
 `npx skills` does it, at the fixed version in `core/skills-cli.ts`, which also writes every command line: nothing else does. Before raising the version, repeat the checks in plan 15. `electron/skills/cli.ts` runs it with `--prefix` on a folder of Operator's own, because plain `npx` obeys what a project's `.npmrc` and `node_modules` say. Always pass `-p` or `-g`. An agent can be installed for if its manifest has `skillsId`. The demo has none, so that it never installs anything real.
 
-1. `stage.ts` fetches a whole collection into a folder where no agent looks, and it is reviewed there.
+1. `stage.ts` fetches a whole collection into a folder where no agent looks, and it is reviewed there. It gets `STAGE_LIMIT_MS`, and then says why it stopped.
 2. `change.ts` installs, updates and removes, one at a time. It copies every folder and lock file that it can touch first, and puts back whatever isn't exactly what was reviewed. A skill that is already there is never replaced.
 3. `service.ts` is what the window talks to. It takes names of agents, places and skills, never a path.
 
@@ -149,7 +152,7 @@ The [guide](docs/plugins/guide.md) goes through it step by step, and the [refere
 2. Copy `examples/plugin-template` to `plugins/<id>` and rename what is in it. The build finds it; there is no list.
 3. Fill in `operator.plugin.json`, with `requires`, `limits` and `access` checked against the code and the tool's own documentation. Write `README.md` under its four headings. There are no exceptions, the demo included. Then run `npm run docs:plugins`.
 4. Write the code and its tests, `describePlatformContract` among them, with invented fixtures.
-5. Outside that folder, change only `e2e/app.ts` (an empty folder for the agent), `plugins/support.json` (remove its entry) and what `npm run docs:agents` writes. If that isn't enough, the contract is wrong: stop and ask.
+5. Outside that folder, change only `e2e/app.ts` (an empty folder for the agent), `e2e/fake-npx/npx.mjs` (its skills folder, if it has a `skillsId`), `plugins/support.json` (remove its entry) and what `npm run docs:agents` writes. If that isn't enough, the contract is wrong: stop and ask.
 
 Each field in `core/contract/` has a `.describe()`, which the reference is written from. `lint` fails for a field without one. If what a plugin has to do changes, change the guide and the template in the same pull request.
 

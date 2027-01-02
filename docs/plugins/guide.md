@@ -150,7 +150,7 @@ Give back every session, each as a [SessionRecord](reference.md#sessionrecord). 
 
 - **Read only.** Never write to the agent's folder, lock a file in it or start the agent. What you have to remember goes in `ctx.dataDir`.
 - **Read only what changed.** A scan runs every 10 seconds, and there can be thousands of sessions. Keep what you made of each file, with its size and time, as the template does.
-- **Expect big files.** Go through them line by line, if the form allows it. After 60 seconds Operator stops the plugin and starts it again.
+- **Expect big files.** Go through them line by line, if the form allows it. `core/session-files.ts` has `forEachLine` for that, `FileCache` to read a file again only when it changed, and more that most agents with session files need. A running session's file is written to all the time, and can be hundreds of megabytes: `GrowingFiles` in `core/growing-files.ts` reads only what is new in it. After 60 seconds Operator stops the plugin and starts it again.
 - **Expect half a file.** The agent may be writing it at this moment. Skip a broken last line. If the whole file is one piece of JSON, keep what you made of it before until it can be read again.
 - **Expect newer versions.** Check what you read, with `zod` for example. Ignore fields and lines you don't know.
 - **Give the same answer twice.** If nothing changed, nothing in the record may either. Don't put the current time in one.
@@ -243,8 +243,9 @@ Run yours with `npx vitest run plugins/acme`.
 ## 7. The few things outside your folder
 
 1. **`e2e/app.ts`**: the window tests start the real app, which now has your plugin. Add the variable for its data folder to `noAgents`, with the value `noSessions`, so that they never read someone's own sessions. If the agent has no such variable, read one that is only for tests, such as `OPERATOR_ACME_DIR`, in your `index.ts`, in place of the usual folder.
-2. **`plugins/support.json`** lists the agents without a plugin. Remove yours if it is there.
-3. **Generated pages**: run `npm run docs:plugins` and `npm run docs:agents`. The second adds your plugin to the [list of agents](../supported-agents.md).
+2. **`e2e/fake-npx/npx.mjs`**, only if the agent has a `skillsId`: add that name and the folder for its skills to `DIRS`. The window tests use this in place of the real tool.
+3. **`plugins/support.json`** lists the agents without a plugin. Remove yours if it is there.
+4. **Generated pages**: run `npm run docs:plugins` and `npm run docs:agents`. The second adds your plugin to the [list of agents](../supported-agents.md).
 
 If you were allowed a new library, add it to `dependencies` and run `npm run docs:licences` as well.
 

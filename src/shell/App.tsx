@@ -17,6 +17,7 @@ import styles from './Shell.module.css'
 import { Sidebar } from './Sidebar'
 import { StartUp } from './StartUp'
 import { TitleBar } from './TitleBar'
+import { useArrows } from './useArrows'
 import { useKeys } from './useKeys'
 import { useTips } from './useTips'
 import { useUpdates } from './useUpdates'
@@ -157,8 +158,11 @@ export function App({ initialSettings, platform, version }: {
     requestAnimationFrame(() => requestAnimationFrame(() => void window.operator.window.ready()))
   }, [])
 
+  const main = useRef<HTMLElement>(null)
+  const arrows = useArrows({ main, screen: current })
   const openNth = ({ number }: Pressed, event: KeyboardEvent) => {
     event.preventDefault()
+    arrows.take()
     goTo(SCREENS[number! - 1].id)
   }
   // Any key ends the start-up, and does nothing else. Cmd or Ctrl with a number still opens that screen.
@@ -167,7 +171,6 @@ export function App({ initialSettings, platform, version }: {
   useTips()
 
   // What had the focus can go with its screen. The keyboard and screen readers then go on from the new one.
-  const main = useRef<HTMLElement>(null)
   const before = useRef(current)
   useEffect(() => {
     if (before.current === current) return

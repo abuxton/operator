@@ -3,7 +3,6 @@ import path from 'node:path'
 
 const OUTPUT_LIMIT = 5_000_000
 const TIME_LIMIT = 3 * 60_000
-/** How long a program gets to stop by itself. */
 const GRACE = 3000
 
 export interface ToolRun {
@@ -13,6 +12,8 @@ export interface ToolRun {
   cwd: string
   env?: Record<string, string>
   timeoutMs?: number
+  /** How long it gets to stop by itself. For tests. */
+  graceMs?: number
   signal?: AbortSignal
 }
 export interface ToolResult { code: number | null; stdout: string; stderr: string }
@@ -34,7 +35,7 @@ export function toolEnv(program: string, own: NodeJS.ProcessEnv, extra: Record<s
 }
 
 /** Runs a program without a shell, and waits until it and all it started have ended. Any exit code is an answer. */
-export function runTool({ program, args, cwd, env, timeoutMs = TIME_LIMIT, signal }: ToolRun): Promise<ToolResult> {
+export function runTool({ program, args, cwd, env, timeoutMs = TIME_LIMIT, graceMs = GRACE, signal }: ToolRun): Promise<ToolResult> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new ToolError('stopped', 'Stopped'))
     // In a group of its own, so that what it starts can be ended with it.
@@ -55,7 +56,15 @@ export function runTool({ program, args, cwd, env, timeoutMs = TIME_LIMIT, signa
       if (ended) return
       ended = error
       kill('SIGTERM')
-      force = setTimeout(() => kill('SIGKILL'), GRACE)
+      force = setTimeout(() => {
+        kill('SIGKILL')
+        // A helper that left the group, such as one that keeps a connection open, can hold on to the output. It must not hold us too.
+        force = setTimeout(() => {
+          for (const stream of [child.stdout, child.stderr]) stream.destroy()
+          done()
+          reject(error)
+        }, graceMs)
+      }, graceMs)
     }
     const stop = () => end(new ToolError('stopped', 'Stopped'))
     const limit = setTimeout(() => end(new ToolError('time', `${path.basename(program)} took longer than ${Math.round(timeoutMs / 1000)} seconds`)), timeoutMs)

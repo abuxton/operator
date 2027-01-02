@@ -15,22 +15,22 @@ test('says it does not know an agent, and finds one that has a plugin', async ({
   await expect(others(page)).toHaveCount(0)
   await page.getByLabel('Find an agent').fill('copilot')
   await expect(others(page)).toHaveText(/Copilot CLI.*This one has a plugin/)
-  await page.getByLabel('Find an agent').fill('codex')
-  await expect(others(page)).toHaveText(/Codex CLI.*NOT YET/)
+  await page.getByLabel('Find an agent').fill('gemini')
+  await expect(others(page)).toHaveText(/Gemini CLI.*NOT YET/)
 })
 
 test('puts an agent that is on this computer first, and every empty screen names it', async ({ launch }, testInfo) => {
   const home = testInfo.outputPath('home')
-  mkdirSync(path.join(home, '.codex'), { recursive: true })
+  mkdirSync(path.join(home, '.gemini'), { recursive: true })
   const { page } = await launch({ env: { HOME: home, USERPROFILE: home } })
-  const says = "Codex CLI: Found on this computer. Operator can't watch it yet."
+  const says = "Gemini CLI: Found on this computer. Operator can't watch it yet."
   for (const screen of ['RAIN', 'SESSIONS']) {
     await page.getByRole('navigation').getByRole('button', { name: screen }).click()
     await expect(page.getByRole('listitem').filter({ hasText: says })).toBeVisible()
     await expect(page.getByText('Not found on this computer').first()).toBeVisible()
   }
   await openPlugins(page)
-  await expect(others(page).first()).toHaveText(/Codex CLI.*FOUND ON THIS COMPUTER.*NOT YET/)
+  await expect(others(page).first()).toHaveText(/Gemini CLI.*FOUND ON THIS COMPUTER.*NOT YET/)
 })
 
 test('CHECK AGAIN says it is still missing, then finds it', async ({ launch }, testInfo) => {

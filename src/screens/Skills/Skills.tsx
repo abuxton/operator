@@ -104,7 +104,7 @@ export default function SkillsScreen() {
       document.getElementById(rowId(left.current.key))?.focus({ preventScroll: true })
     }
   }, [chosen])
-  useKeys((open || openPackage) && !installing && !packing && !finding ? { back } : {})
+  useKeys((open || openPackage) && !installing && !packing && !finding ? { back: (_, event) => { event.preventDefault(); back() } } : {})
 
   const targets = useMemo((): StreamTarget[] => (here.length ? here.slice(0, 40).map((skill) => ({
     id: skill.key, label: skill.name, weight: skill.review === 'reviewed' ? 0.5 : 1, speed: skill.facts !== 0 ? 0.7 : 0.4,
@@ -155,7 +155,7 @@ export default function SkillsScreen() {
               <p className={screen.spoken} aria-live="polite">{filtering && `${countSkills(matching)} of ${countSkills(all)} skills match.`}</p>
               <div className={styles.layout}>
                 <PlaceList places={places} skills={matching} current={place?.id} onChoose={(id) => { setPlace(id); choose(null) }} onAdd={() => act(window.operator.skills.addProject())} />
-                <div className={styles.pane}>
+                <div className={styles.pane} data-pane data-start>
                   {open && place ? (
                     <SkillPage key={open.key} skill={open} placeDir={place.dir} agent={agents.get(open.agent)} others={sharing(open)} used={usedIn(open)} onReviewed={reload} onBack={back}
                       onInstall={(start) => setInstalling({ ...start, placeId: place.id })} onRemoved={async () => { back(); await reload() }} />
@@ -226,6 +226,8 @@ function PlaceList({ places, skills, current, onChoose, onAdd }: {
   const rest = counted.length - shown.length
   return (
     <nav id="skill-places" className={styles.places} aria-label="Places">
+      <p>Projects come from your sessions.</p>
+      <button className={sessionStyles.button} onClick={onAdd}>ADD A FOLDER</button>
       <ul>
         {shown.map(({ id, name, dir, sessions, added, skills: n }) => (
           <li key={id}>
@@ -237,8 +239,6 @@ function PlaceList({ places, skills, current, onChoose, onAdd }: {
         ))}
       </ul>
       {rest > 0 && <button className={styles.more} onClick={() => setAll(true)}>{rest} MORE WITHOUT {rest === 1 ? 'ITS' : 'THEIR'} OWN</button>}
-      <p>Projects come from your sessions.</p>
-      <button className={sessionStyles.button} onClick={onAdd}>ADD A FOLDER</button>
     </nav>
   )
 }
@@ -262,8 +262,8 @@ function AgentSkills({ agent, look, place, plugins, any, everywhere, packages, c
         <b style={{ color: look?.color }} aria-hidden="true"><AgentMark {...look} /></b> {name}
         {agent.state === 'listed' && clients.map(({ id, name: client }) => <span key={id} className={styles.client}>{client}</span>)}
       </h3>
-      {any && <ul>{children}</ul>}
       {(line || also) && <p data-failed={agent.state === 'failed' || undefined}>{[line, also].filter(Boolean).join(' ')}</p>}
+      {any && <ul>{children}</ul>}
       {packages}
     </section>
   )

@@ -32,7 +32,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   })
 
   test(`the keyboard reaches a day and opens its session, with motion ${reducedMotion}`, async ({ launch }, testInfo) => {
-    const dir = claudeFolder(testInfo.outputPath('claude'), [on('harbour', 9), on('copper', 1)])
+    const dir = claudeFolder(testInfo.outputPath('claude'), [on('harbour', 8), on('copper', 1)])
     const { page } = await launch({ env: { CLAUDE_CONFIG_DIR: dir } })
     await page.emulateMedia({ reducedMotion })
     await open(page)
@@ -41,8 +41,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     for (let presses = 0; presses < 40 && !await chosen.evaluate((button) => button === document.activeElement); presses++) await page.keyboard.press('Tab')
     await expect(chosen).toBeFocused()
     await page.keyboard.press('ArrowLeft')
-    await page.keyboard.press('ArrowUp')
-    await expect(calendar(page).getByRole('button', { name: formatDay(ago(9)) })).toBeFocused()
+    await expect(calendar(page).getByRole('button', { name: formatDay(ago(8)) })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(listed(page)).toHaveText([/harbour/])
     await page.keyboard.press('Tab')

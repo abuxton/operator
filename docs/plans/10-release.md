@@ -88,7 +88,7 @@ adam asked for a version tag in the left column, and for the app to update when 
 
 **Needs:** 10.2, and 10.9 for the release itself. The cask is written after the first release is published. **Files:** `scripts/brew-cask.mjs` and test, `Casks/operator.rb`, `.github/workflows/ci.yml`, `electron/build-info.ts`, `core/api.ts`, `src/screens/Settings/About.tsx` and tests, `README.md`
 
-adam asked for this on 2027-01-01: this repository is its own Homebrew tap **[adam]**. The rest is **[call]**, from Homebrew's documentation. None of it has been tried on a Mac.
+adam asked for this on 2027-01-01: this repository is its own Homebrew tap **[adam]**. The rest is **[call]**, from Homebrew's documentation. Homebrew installed 0.1.2 on adam's Mac on 2027-01-02. Whether macOS asks for Open Anyway again after an upgrade shows with the next version.
 
 **A cask, not a formula.** Both live in a tap, and both are installed with `brew install`.
 
