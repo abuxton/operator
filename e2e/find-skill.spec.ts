@@ -1,4 +1,4 @@
-import { chmod, mkdir, readFile, symlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
@@ -93,6 +93,14 @@ test('finds a skill, reviews its collection and installs it, with the keyboard a
   await expect(page.getByRole('heading', { name: 'What happened' })).toBeVisible()
   expect(await readFile(at('shop/.claude/skills/beacon/SKILL.md'), 'utf8')).toContain('Does beacon.')
   expect(list.asked).toHaveLength(5)
+
+  // The list still has a skill that was taken out of its repository since.
+  await rm(at('kit/skills/beacon'), { recursive: true })
+  await page.getByRole('button', { name: 'BACK' }).click()
+  await page.getByRole('button', { name: 'BACK' }).click()
+  await find(page).getByRole('button', { name: /^beacon/ }).click()
+  await expect(page.getByRole('region', { name: 'harbour/kit' }).getByText('“beacon” isn’t in this repository any more')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('list', { name: 'Skills in this collection' })).toContainText('anchor')
 })
 
 test('says what went wrong, and a repository can still be named', async ({ launch, list }) => {
