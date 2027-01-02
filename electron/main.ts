@@ -6,6 +6,7 @@ import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import { SCREEN_IDS, type MenuCommand, type View } from '../core/menu'
 import { RAIN_LAYOUTS } from '../core/rain-layout'
+import { MAIN_SCREEN } from '../core/rain-walls'
 import { expandHome, shortenHome } from '../core/auto-tags'
 import { configPatch } from '../core/config'
 import { watchAway } from './away'
@@ -20,6 +21,7 @@ import { findPlugins, setUpPlugins } from './plugin-setup'
 import { isScreenLocked } from './screen-lock'
 import { isAllowedExternal } from './security'
 import { openSettings } from './settings-store'
+import { createRabbitVisits } from './rabbit-visits'
 import { setUpTray } from './tray'
 import { createUpdates } from './updates'
 import { setUpWalls } from './wall-setup'
@@ -69,7 +71,7 @@ async function start(): Promise<void> {
   const config = await openConfig(dir, { manifests: found.packages.map(({ manifest }) => manifest), unmoved })
   const settings = await openSettings(config, stateFile)
   const send = (event: OperatorEvent) => BrowserWindow.getAllWindows().filter(isOpen).forEach((each) => each.webContents.send(event))
-  const plugins = await setUpPlugins(found, config, userData, () => win, send, () => isAway())
+  const plugins = await setUpPlugins(found, config, userData, () => win, send, () => isAway(), (key) => rabbit.opened(key))
   const isAway = watchAway({
     computer: powerMonitor, windows: app, isLocked: isScreenLocked,
     onChange() {
@@ -188,6 +190,22 @@ async function start(): Promise<void> {
       menu.update()
     },
   })
+  // The window tests don't wait for it.
+  const soon = !app.isPackaged && process.env.OPERATOR_RABBIT_SOON === '1' ? { firstMs: 0, lookMs: 500 } : {}
+  const rabbit = createRabbitVisits({
+    sessions: plugins.sessions.list, enabled: () => settings.get().surprises, isAway,
+    isShown(key) {
+      const { shares, open: screens } = walls.state()
+      const on = shares[key] ?? MAIN_SCREEN
+      if (on !== MAIN_SCREEN) return screens.includes(on)
+      return Boolean(win && isOpen(win) && win.isVisible() && !win.isMinimized() && view.screen === 'rain')
+    },
+    onChange: () => send('rabbit.changed'),
+    ...soon,
+  })
+  handle('rabbit.visit', none, rabbit.now)
+  plugins.sessions.onChange(rabbit.changed)
+  app.on('will-quit', rabbit.stop)
   config.onStatus(() => send('config.changed'))
   // Runs for a change made in Settings and for one made in the file.
   config.onChange((before, after) => {
@@ -198,6 +216,7 @@ async function start(): Promise<void> {
     }
     send('settings.changed')
     walls.settingsChanged()
+    rabbit.changed()
     tray.update()
     if (before.config.checkForUpdates !== after.config.checkForUpdates) updates.settingChanged()
   })
@@ -238,6 +257,7 @@ async function start(): Promise<void> {
   open()
   plugins.start()
   updates.start()
+  rabbit.start()
   app.on('activate', () => { if (!win || !isOpen(win)) open?.() })
 }
 

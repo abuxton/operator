@@ -1,0 +1,19 @@
+.visit { position: absolute; z-index: 1; max-width: 100%; }
+.visit button { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px; border: 1px solid var(--op-border); background: var(--op-panel); color: var(--op-text); font-size: calc(13px * var(--op-text-scale)); white-space: nowrap; }
+.visit button:hover { background: var(--op-accent); color: var(--op-on-accent); }
+.visit b { font-size: 20px; line-height: 22px; transform: scaleY(-1); }
+.visit button:hover b { color: inherit !important; }
+
+/* Three hops from the left, and then it sits. */
+.visit[data-moving='true'] button { animation: appear 0.3s 0.9s backwards; }
+.visit[data-moving='true'] b { animation: hop 1.2s ease-in-out backwards; }
+@keyframes appear { from { border-color: transparent; background: transparent; color: transparent; } }
+@keyframes hop {
+  0% { transform: translate(-72px, 0) scaleY(-1); opacity: 0; }
+  17% { transform: translate(-60px, -12px) rotate(14deg) scaleY(-1); opacity: 1; }
+  33% { transform: translate(-48px, 0) scaleY(-1); }
+  50% { transform: translate(-36px, -12px) rotate(14deg) scaleY(-1); }
+  67% { transform: translate(-24px, 0) scaleY(-1); }
+  84% { transform: translate(-12px, -12px) rotate(14deg) scaleY(-1); }
+  100% { transform: translate(0, 0) scaleY(-1); }
+}
