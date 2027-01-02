@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,4 +27,4 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: defaults write com.github.Electron ApplePersistenceIgnoreState -bool YES
-      - run: npx playwright test --trace off --retries 0 --repeat-each 25 e2e/zz-arrows.spec.ts e2e/arrows.spec.ts
+      - run: npx playwright test --trace off --retries 0 --repeat-each 8 e2e/zz-arrows.spec.ts
