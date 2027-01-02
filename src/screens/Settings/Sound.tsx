@@ -1,6 +1,7 @@
 import { useContext } from 'react'
 import { GLIDE_MS } from '../../../core/rain-settle'
 import { VOLUME, type Settings, type SettingsPatch } from '../../../core/settings'
+import { INSPIRED_BY } from '../../sound/credits'
 import { SoundContext } from '../../sound/useSound'
 import { useLook } from '../../theme/look'
 import styles from './Settings.module.css'
@@ -36,6 +37,14 @@ export function Sound({ settings: { sound, volume }, locked, onChange }: {
           <button disabled={silent} onClick={() => play('boot')}>START-UP</button>
           <button disabled={silent} onClick={() => play('load', { screen: 6 })}>A SCREEN</button>
           <button disabled={silent} onClick={() => play('settle', { sessions: 9, durationMs: GLIDE_MS })}>MONITORS</button>
+        </div>
+      </div>
+      <div className={styles.field}>
+        <span className={styles.explain}>Operator makes these sounds itself. Ideas for them came from sounds on Envato Elements, with thanks to their makers:</span>
+        <div className={styles.choices}>
+          {INSPIRED_BY.map(({ title, maker, url }) => (
+            <button key={url} onClick={() => void window.operator.app.openExternal(url).catch(console.error)}>{title}, by {maker}</button>
+          ))}
         </div>
       </div>
     </section>

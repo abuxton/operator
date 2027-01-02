@@ -1,6 +1,6 @@
 // Operator's own sounds, made from oscillators and noise. Nothing is sampled, and nothing comes from a film.
 // Each takes any audio context, so the same code plays live and renders to a file. It imports nothing, so that
-// e2e/sound.spec.ts can run it in a page by itself.
+// e2e/sound.spec.ts can run it in a page by itself. Ideas came from the sounds named in credits.ts.
 
 export interface SoundOptions {
   /** A breaker slams, a generator winds up, plugs are driven home, and the whole hall drops into a rumble. */
@@ -111,6 +111,55 @@ function clang(ctx: BaseAudioContext, out: AudioNode, at: number, { pitch, lasts
   PLATE.forEach((ratio, i) => tone(ctx, out, at, { from: pitch * ratio, to: pitch * ratio * 0.98, lasts: lasts / (1 + i * 0.35), level: level / (1 + i * 0.5), type: i % 2 ? 'square' : 'triangle' }))
 }
 
+/** Noise that a list of loudnesses shapes, sample by sample, and a filter thins out. */
+function shaped(ctx: BaseAudioContext, out: AudioNode, at: number, { lasts, above, fill }: { lasts: number; above: number; fill(samples: Float32Array, rate: number): void }): void {
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * lasts), ctx.sampleRate)
+  const source = ctx.createBufferSource()
+  const filter = ctx.createBiquadFilter()
+  fill(buffer.getChannelData(0), ctx.sampleRate)
+  source.buffer = buffer
+  filter.type = 'highpass'
+  filter.frequency.value = above
+  source.connect(filter).connect(out)
+  source.start(at)
+}
+
+/** High voltage jumps a gap: sparks of a few thousandths of a second, never evenly spaced. */
+function crackle(ctx: BaseAudioContext, out: AudioNode, at: number, { lasts, level, sparks, seed }: { lasts: number; level: number; sparks: number; seed: number }): void {
+  shaped(ctx, out, at, { lasts, above: 1400, fill(samples, rate) {
+    const next = repeatable(seed)
+    for (let spark = 0; spark < sparks; spark++) {
+      const start = Math.floor(next() * samples.length)
+      const loud = level * (0.3 + 0.7 * next() ** 2)
+      const fades = rate * (0.001 + 0.006 * next())
+      for (let i = 0; i < fades * 5 && start + i < samples.length; i++) samples[start + i] += (next() * 2 - 1) * loud * Math.exp(-i / fades)
+    }
+  } })
+}
+
+/** A bad signal: coarse noise that holds each value too long, and drops out. */
+function badSignal(ctx: BaseAudioContext, out: AudioNode, at: number, { lasts, level, seed }: { lasts: number; level: number; seed: number }): void {
+  shaped(ctx, out, at, { lasts, above: 120, fill(samples, rate) {
+    const next = repeatable(seed)
+    for (let i = 0; i < samples.length;) {
+      const ends = Math.min(samples.length, i + Math.floor(rate * (0.012 + 0.03 * next())))
+      const holds = Math.floor(rate / (500 + 3500 * next()))
+      const loud = next() < 0.4 ? 0 : level
+      for (let value = 0, n = 0; i < ends; i++, n++) {
+        if (n % holds === 0) value = next() * 2 - 1
+        samples[i] = value * loud
+      }
+    }
+  } })
+}
+
+/** A sheet of metal comes down, rings and washes away. */
+function crash(ctx: BaseAudioContext, out: AudioNode, at: number, { pitch, lasts, level }: { pitch: number; lasts: number; level: number }): void {
+  clang(ctx, out, at, { pitch, lasts, level })
+  clang(ctx, out, at + 0.012, { pitch: pitch * 2.76, lasts: lasts * 0.8, level: level * 0.5 })
+  hiss(ctx, out, at, { from: 5200, to: 700, lasts, level: level * 1.4, sharpness: 0.5 })
+}
+
 interface Engine { from: number; to: number; lasts: number; level: number; beats: [number, number] }
 
 /** Two big motors slightly out of step, and a smaller one. They swell, and judder at `beats` a second, from the first speed to the second. */
@@ -152,18 +201,20 @@ const boot: Recipe<undefined> = (ctx, out, at) => {
   clang(ctx, hall, at, { pitch: 140, lasts: 0.35, level: 0.18 })
   // The generator winds up.
   engine(ctx, out, at + 0.05, { from: 28, to: 62, lasts: 1.66, level: 0.24, beats: [7, 26] })
+  crackle(ctx, hall, at + 0.1, { lasts: 1.2, level: 0.3, sparks: 34, seed: 7 })
   // Plugs, driven home with the picture.
   for (let i = 0; i < 5; i++) {
     const hit = at + 0.38 + i * 0.2
     slam(ctx, rough, hit, { from: 110, to: 45, lasts: 0.14, level: 0.4 })
     clang(ctx, hall, hit, { pitch: 170 + ((i * 3) % 5) * 22, lasts: 0.16, level: 0.14 })
   }
-  // The other end answers, in a growl.
+  // The other end answers, in a growl, on a bad line.
+  badSignal(ctx, rough, at + 1.36, { lasts: 0.36, level: 0.16, seed: 11 })
   engine(ctx, out, at + 1.36, { from: 98, to: 73, lasts: 0.36, level: 0.3, beats: [40, 55] })
   hiss(ctx, rough, at + 1.36, { from: 300, to: 1100, lasts: 0.36, level: 0.3, sharpness: 4 })
   // Connected.
   slam(ctx, rough, at + 1.76, { from: 170, to: 33, lasts: 1, level: 0.7 })
-  clang(ctx, hall, at + 1.76, { pitch: 110, lasts: 0.6, level: 0.22 })
+  crash(ctx, hall, at + 1.76, { pitch: 110, lasts: 0.85, level: 0.22 })
 }
 
 /** Semitones above the lowest note: one for each screen in the sidebar. */
@@ -187,8 +238,11 @@ const load: Recipe<{ screen: number }> = (ctx, out, at, { screen }) => {
     tone(ctx, rough, link, { from: note * 2.6, to: note * 1.2, lasts: 0.05, level: 0.09 })
     clang(ctx, hall, link, { pitch: note * 6.3, lasts: 0.06, level: 0.045 })
   }
-  slam(ctx, rough, at + SLAM, { from: 160, to: note * 0.9, lasts: 0.5, level: 0.65 })
-  clang(ctx, hall, at + SLAM, { pitch: note * 3, lasts: 0.45, level: 0.2 })
+  // The picture breaks up just before it lands.
+  badSignal(ctx, rough, at + SLAM - 0.3, { lasts: 0.28, level: 0.07, seed: 20 + screen })
+  slam(ctx, rough, at + SLAM, { from: 160, to: note * 0.9, lasts: 0.75, level: 0.75 })
+  crash(ctx, hall, at + SLAM, { pitch: note * 3, lasts: 0.7, level: 0.14 })
+  crackle(ctx, hall, at + SLAM + 0.05, { lasts: 0.5, level: 0.16, sparks: 12, seed: 40 + screen })
 }
 
 const MOST_BOLTS = 12
@@ -205,10 +259,12 @@ const settle: Recipe<SoundOptions['settle']> = (ctx, out, at, options) => {
   const rough = drive(ctx, out, { amount: 3, below: 1200 })
   const hall = hallOf(ctx, out)
   engine(ctx, out, at, { from: 31, to: 52, lasts: seconds, level: 0.24, beats: [9, 22] })
+  crackle(ctx, hall, at, { lasts: seconds, level: 0.2, sparks: 22, seed: 3 })
   settleHits(options).forEach((after, i, all) => {
     const last = i === all.length - 1
     slam(ctx, rough, at + after, { from: 130, to: last ? 36 : 50, lasts: last ? 0.5 : 0.1, level: last ? 0.65 : 0.45 })
-    clang(ctx, hall, at + after, { pitch: last ? 110 : 190 + i * 9, lasts: last ? 0.4 : 0.07, level: last ? 0.2 : 0.12 })
+    if (last) crash(ctx, hall, at + after, { pitch: 110, lasts: 0.55, level: 0.2 })
+    else clang(ctx, hall, at + after, { pitch: 190 + i * 9, lasts: 0.07, level: 0.12 })
   })
 }
 
