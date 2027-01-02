@@ -42,10 +42,11 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 26 | [Mac menus and a menu bar icon](26-mac-menus.md) | 24 | 0.1.1 |
 | 14 | [See and review skills](14-skills.md) | 06 | 0.1.2 |
 | 15 | [Install, update and remove skills](15-install-skills.md) | 14 | 0.1.2 |
-| 27 | [Codex CLI plugin](27-codex.md) | 04, 14, 20 | after 0.1.2 |
-| 28 | [Grok CLI plugin](28-grok.md) | 27 | after 0.1.2 |
-| 29 | [OpenCode plugin](29-opencode.md) | 28 | after 0.1.2 |
-| 30 | [Pi plugin](30-pi.md) | 29 | after 0.1.2 |
+| 27 | [Codex CLI plugin](27-codex.md) | 04, 14, 20 | 0.1.3 |
+| 28 | [Grok CLI plugin](28-grok.md) | 27 | 0.1.3 |
+| 29 | [OpenCode plugin](29-opencode.md) | 28 | 0.1.3 |
+| 30 | [Pi plugin](30-pi.md) | 29 | 0.1.3 |
+| 31 | [Performance](31-performance.md) | 15 | 0.1.3, in part |
 | 11 | [Plugins from outside the app](11-external-plugins.md) | 06 | next |
 | 12 | [Cloud sessions](12-cloud.md) | 06 | next |
 | 16 | [Load sounds](16-load-sounds.md) | 05 | next |
@@ -58,7 +59,7 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 
 02 and 03 can run side by side. So can 05, 06, 07 and 20.
 
-The first release is 0.1.1 (2027-01-01). It has everything planned for the first version, and also 25 and 26. 0.1.2 (2027-01-02) adds 14 and 15, and is the first that Homebrew installs (10.10).
+The first release is 0.1.1 (2027-01-01). It has everything planned for the first version, and also 25 and 26. 0.1.2 (2027-01-02) adds 14 and 15, and is the first that Homebrew installs (10.10). 0.1.3 (2027-01-02) adds Codex, Grok, OpenCode and Pi (27 to 30), the arrow keys on every screen (24.6), one fall of rain in accessible mode, and faster rain and reading (31).
 
 **What comes next:**
 
