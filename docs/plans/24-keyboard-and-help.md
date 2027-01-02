@@ -100,6 +100,7 @@ adam, 2027-01-02: "arrow keys feel right in the rain, but they should allow me t
 - On every screen but the rain, an arrow goes to the nearest control that way, from anywhere in the window. Enter opens, presses or switches it. Where there is only text to read, the screen scrolls.
 - Left at the edge goes to the sidebar, and right comes back.
 - Escape first does what it did, such as closing an open session. With nothing left to close it lets go of the arrows, and so does a mouse click. Then they scroll. Tab, or opening a screen, takes them up again.
+- While a screen still loads as rain, the first arrow ends the rain and goes on the screen, once there is something on it.
 - A field keeps its arrow keys. Only when an arrow led there do up and down leave a field of one line, a slider or a list, so that nobody gets stuck.
 - In Monitors, up and down go to the tile above or below, and from the last row to the buttons for the session's parts. Downpour stays as it is.
 

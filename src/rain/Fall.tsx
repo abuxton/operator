@@ -31,10 +31,11 @@ export function Fall({ targets, ready, onPhase }: { targets: StreamTarget[]; rea
   }
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onPhase('settled') }
+    // An arrow goes somewhere on the screen, which then has to be seen. Before the screen is ready it has nowhere to go.
+    const onKeyDown = ({ key }: KeyboardEvent) => { if (key === 'Escape' || (ready && key.startsWith('Arrow'))) onPhase('settled') }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onPhase])
+  }, [onPhase, ready])
 
   const onClick = ({ nativeEvent: { offsetX, offsetY } }: MouseEvent) => {
     const state = rain.current

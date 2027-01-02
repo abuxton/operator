@@ -43,6 +43,19 @@ test('the arrows go through the sessions, Enter opens one, and Escape goes back 
   await expect(row(page, 0)).toBeFocused()
 })
 
+test('an arrow pressed while a screen still loads as rain ends the rain and goes on the screen', async ({ launch }) => {
+  const launched = await launch(demo)
+  const { page } = launched
+  await resize(launched, 1300)
+  await open(page, 'SESSIONS')
+  await expect(row(page, 0)).toBeVisible()
+  await page.keyboard.press('7')
+  await expect(page.locator('[data-rain="falling"][data-ready="true"]')).toBeAttached()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('[data-rain="settled"]')).toBeAttached({ timeout: 300 })
+  await expect(page.locator('main button:focus')).toHaveCount(1)
+})
+
 test('a mouse click lets go of the arrows, and Tab takes them up again', async ({ launch }) => {
   const launched = await launch(demo)
   const { page } = launched

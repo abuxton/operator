@@ -11,7 +11,7 @@ const text = (over: Partial<PluginStatus>, help?: SectionId) => renderToStaticMa
 it.each<[PluginStatus['problem'], string, string[], string[]]>([
   ['not-installed', 'It looked in /acme', ['Not found on this computer. It looked in /acme', 'CHECK AGAIN'], ['UPDATE CHECK']],
   ['wrong-os', 'Works on macOS only', ['Works on macOS only'], ['CHECK AGAIN', 'UPDATE CHECK', 'Settings']],
-  ['no-data', 'It looked in /acme', ['Installed, but nothing recorded yet', 'Start a session and it will appear here'], ['CHECK AGAIN']],
+  ['no-data', 'It looked in /acme', ['Nothing recorded yet', 'Start a session and it will appear here'], ['CHECK AGAIN']],
   ['needs-setup', 'Another server uses this port', ['Another server uses this port'], ['CHECK AGAIN']],
   ['unreadable', 'A new format', ["This version stores its data in a way Operator can't read", 'UPDATE CHECK', 'REPORT IT'], ['CHECK AGAIN']],
   [undefined, 'It crashed', ['It crashed'], ['CHECK AGAIN', 'UPDATE CHECK']],

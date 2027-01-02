@@ -2,7 +2,7 @@ import type { PluginStatus } from '../../core/plugins'
 
 const WORDS: Partial<Record<NonNullable<PluginStatus['problem']>, string>> = {
   'not-installed': 'Not found on this computer',
-  'no-data': 'Installed, but nothing recorded yet',
+  'no-data': 'Nothing recorded yet',
   unreadable: "This version stores its data in a way Operator can't read",
 }
 

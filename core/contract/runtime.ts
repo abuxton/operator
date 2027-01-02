@@ -8,7 +8,7 @@ export type ActionResult = z.infer<typeof actionResult>
 /** What stops a platform, when it is one of these. Each has its own words and next step in the app. */
 export const platformProblem = z.enum([
   'not-installed',
-  /** It is installed, but has recorded nothing. */
+  /** Its folder is there, with nothing recorded in it. That alone does not say that the agent is installed. */
   'no-data',
   /** The reason says what to set. */
   'needs-setup',
