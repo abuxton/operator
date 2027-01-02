@@ -1,0 +1,59 @@
+{
+  "id": "opencode",
+  "name": "OpenCode",
+  "version": "1.0.0",
+  "contract": 1,
+  "main": "index.js",
+  "contributes": [
+    { "kind": "agent", "id": "opencode", "name": "OpenCode", "sigil": "N", "icon": "M6 20V4H15V20M15 4L20 7V21L15 20M3 20H6M12 12V13", "glyphs": "OPENｵｰﾌﾟﾝ[]", "skillsId": "opencode" },
+    {
+      "kind": "platform",
+      "id": "opencode/cli",
+      "agent": "opencode",
+      "surface": "cli",
+      "name": "OpenCode CLI",
+      "requires": [
+        {
+          "kind": "install",
+          "title": "OpenCode",
+          "why": "Operator shows the sessions that OpenCode records in its database. Without OpenCode there are none.",
+          "how": "Install it with the line from its page, which downloads and runs its installer, or in one of the other ways there. Then run opencode and connect a provider.",
+          "command": "curl -fsSL https://opencode.ai/v2/install | bash",
+          "link": "https://opencode.ai/docs",
+          "undo": "It asks before it removes anything, and your sessions stay. Add --dry-run to only see what it would do.",
+          "undoCommand": "opencode uninstall"
+        }
+      ],
+      "settings": [
+        {
+          "key": "dataDir",
+          "label": "OpenCode data folder",
+          "help": "Leave empty to use the folder opencode in XDG_DATA_HOME, or .local/share/opencode in your home folder.",
+          "type": "folder"
+        }
+      ],
+      "limits": [
+        "OpenCode doesn't record when it asks for your permission. A session that waits for your yes looks as if it is working. The white rabbit shows only for a question that OpenCode asks you.",
+        "An open OpenCode is matched to a session by its folder. If you go back to an earlier session, it can show as IDLE or ENDED until you ask something.",
+        "How full the context is doesn't show, because OpenCode doesn't record how much the model can hold.",
+        "The branch and the repository aren't recorded.",
+        "Skills that opencode.json adds from other folders or addresses don't show. Neither do the ones that come with OpenCode, or skills that are a single file without a folder."
+      ]
+    }
+  ],
+  "access": {
+    "reads": [
+      "~/.local/share/opencode/opencode.db, and the files next to it with its newest changes",
+      "~/.config/opencode/skill and ~/.config/opencode/skills",
+      "~/.agents/skills and ~/.claude/skills, where OpenCode looks too",
+      ".opencode/skill, .opencode/skills, .agents/skills and .claude/skills in your projects and the folders above them",
+      "The list of your running programs, and the folder that each OpenCode runs in"
+    ],
+    "writes": [],
+    "network": [],
+    "env": [
+      { "name": "XDG_DATA_HOME", "use": "The folder that OpenCode's data folder is in, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there." },
+      { "name": "XDG_CONFIG_HOME", "use": "The folder that OpenCode's settings folder is in, where its skills are." }
+    ]
+  }
+}
