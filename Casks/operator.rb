@@ -1,7 +1,7 @@
 # Written by scripts/brew-cask.mjs, after a release is published.
 cask "operator" do
-  version "0.1.2"
-  sha256 "9c4d92821db8a42d626c4b7d68c8aeb9ede60db7f80f053cf4def331204542ab"
+  version "0.1.3"
+  sha256 "629876199e3e64fc5eca025d5569b442925db17ef6433bb41439f5d6816aef09"
 
   url "https://github.com/abuxton/operator/releases/download/v#{version}/Operator-Mac-#{version}-arm64.dmg"
   name "Operator"
