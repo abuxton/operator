@@ -74,7 +74,7 @@ What the app remembers by itself goes in `State` in `core/settings.ts`, not here
 
 1. Add it to `SCREENS` in `src/shell/screens.ts`, and start it with `<ScreenHeader>`.
 2. Call `useStreamTargets(targets)` in it, with `sectionTargets({ elementId: 'Label' })` for a simple screen. The loading rain falls until this says the screen is ready, so without it the rain never ends. A screen that waits for data passes `{ ready: false }` until it has some.
-3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true.
+3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true. That loop rests while the computer is locked (`electron/away.ts`), because the page still counts as visible then.
 4. What someone needs to know about a list, and what they can do with it, goes above it and not under it, in the code too, so that the keyboard has the same order. Only what shows the rest of a list comes at its end, and MARK REVIEWED after what was read. `e2e/above-lists.spec.ts` checks some of it.
 
 To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in a browser. It has every rain mode and layout with its frame cost, and every ASCII piece.
