@@ -74,7 +74,7 @@ What the app remembers by itself goes in `State` in `core/settings.ts`, not here
 
 1. Add it to `SCREENS` in `src/shell/screens.ts`, and start it with `<ScreenHeader>`.
 2. Call `useStreamTargets(targets)` in it, with `sectionTargets({ elementId: 'Label' })` for a simple screen. The loading rain falls until this says the screen is ready, so without it the rain never ends. A screen that waits for data passes `{ ready: false }` until it has some.
-3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true.
+3. Anything that moves uses `onFrame` from `src/rain/loop.ts`, and only while `useLook().moving` is true. That loop rests while the computer is locked (`electron/away.ts`), because the page still counts as visible then.
 4. What someone needs to know about a list, and what they can do with it, goes above it and not under it, in the code too, so that the keyboard has the same order. Only what shows the rest of a list comes at its end, and MARK REVIEWED after what was read. `e2e/above-lists.spec.ts` checks some of it.
 
 To judge the look, run `npm run dev` and open http://localhost:5173/?rain-lab in a browser. It has every rain mode and layout with its frame cost, and every ASCII piece.
@@ -93,6 +93,8 @@ Accessible mode is the setting `accessible`, read with `useLook().accessible` or
 ## Keys and help
 
 `core/keys.ts` lists every key. The window, the help panel (`src/help/`) and `docs/keyboard.md` read that list, so none of them can say something else. To add one, put it there, teach `pressOf` its press if it is a new kind, answer it with `useKeys` from `src/shell/useKeys.ts`, and run `npm run docs:keys`. Don't add a `keydown` listener for a letter: `useKeys` is what keeps keys quiet while someone types, holds Cmd, Ctrl or Alt, confirms something, or has switched single keys off. No key deletes, clears or saves anything.
+
+`src/shell/useArrows.ts` lets the arrows go through every screen but the rain, from control to control by where they stand (`core/arrows.ts`), so a new screen needs nothing for it. `data-pane` marks a part that up and down stay in, such as a list with a detail beside it, and `data-start` where the first press goes. A part that answers arrows itself, such as the calendar, calls `preventDefault` only when it has somewhere to go, and so does everything that answers Escape: otherwise Escape also lets go of the arrows.
 
 A new screen also gets its words in `src/help/about.ts`. The panel isn't modal, so that keys can be tried while reading them: the rain makes room for it, and below 900 px it closes when the focus goes elsewhere.
 

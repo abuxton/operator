@@ -33,7 +33,8 @@ test('every session has five streams, and a button for each part of it', async (
   const buttons = rain(page).locator(`[data-key="${busiest.key}"]`)
   await expect(buttons).toHaveCount(5)
 
-  await buttons.first().press('ArrowUp')
+  await buttons.first().press('ArrowRight')
+  await page.keyboard.press('ArrowLeft')
   await expect(decoded(page)).toContainText(busiest.streams[0].label)
   const parts = decoded(page).getByRole('button')
   await expect(parts).toHaveText(busiest.parts.map(({ label }) => label))
@@ -261,7 +262,8 @@ test('a session that waits for the person says so', async ({ launch }) => {
   await settle(page)
   await expect(rain(page).getByRole('button', { name: /waiting for you/ })).toHaveCount(1)
   await rain(page).locator(`[data-key="${waiting[0].key}"]`).first().focus()
-  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowLeft')
   await expect(decoded(page)).toContainText('waiting for you')
 })
 
@@ -285,15 +287,14 @@ test("a session's columns stand in an order of their own, or with the agent firs
   const mixed = await orders()
   expect(new Set(mixed).size).toBeGreaterThan(keys.length / 2)
   expect(new Set(mixed.map((order) => order.split(' ')[0])).size).toBeGreaterThan(2)
-  await settle(page)
-  expect(await orders()).toEqual(mixed)
-
   // Down goes one column to the right, wherever the agent's is.
   const order = mixed[0].split(' ')
   await rain(page).locator(`[data-key="${keys[0]}"][data-stream="main"]`).focus()
   await page.keyboard.press('ArrowDown')
   const next = order[(order.indexOf('main') + 1) % order.length]
   await expect(rain(page).locator(`[data-key="${keys[0]}"][data-stream="${next}"]`)).toBeFocused()
+  await settle(page)
+  expect(await orders()).toEqual(mixed)
 
   const random = page.getByText('an order of its own')
   await page.keyboard.press('h')

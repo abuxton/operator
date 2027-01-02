@@ -4,6 +4,7 @@ const frames = new Set<Frame>()
 const FRAME_MS = 1000 / 30
 let handle = 0
 let last = 0
+let resting = false
 
 function tick(now: number): void {
   handle = requestAnimationFrame(tick)
@@ -15,13 +16,24 @@ function tick(now: number): void {
   for (const frame of [...frames]) frame(dt)
 }
 
+function start(): void {
+  if (resting || !frames.size) return
+  last = performance.now()
+  handle = requestAnimationFrame(tick)
+}
+
+/** Holds everything that moves where it is, until it may go on. */
+export function restFrames(rest: boolean): void {
+  if (rest === resting) return
+  resting = rest
+  if (rest) cancelAnimationFrame(handle)
+  else start()
+}
+
 /** Runs `frame` up to 30 times a second. Everything that moves shares this one loop, which stops when nothing does. */
 export function onFrame(frame: Frame): () => void {
   frames.add(frame)
-  if (frames.size === 1) {
-    last = performance.now()
-    handle = requestAnimationFrame(tick)
-  }
+  if (frames.size === 1) start()
   return () => {
     frames.delete(frame)
     if (!frames.size) cancelAnimationFrame(handle)

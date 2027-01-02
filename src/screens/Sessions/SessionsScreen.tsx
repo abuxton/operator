@@ -83,10 +83,13 @@ export default function SessionsScreen() {
     const row = open && document.getElementById(rowId(open.key))
     ;(row ?? list.current)?.focus()
   }
-  const onKeyDown = ({ key, target }: KeyboardEvent) => {
+  const onKeyDown = (event: KeyboardEvent) => {
+    const { key, target } = event
     // In the search box, Escape first clears the text.
     const clearing = target instanceof HTMLInputElement && target.value !== ''
-    if (key === 'Escape' && open && !clearing) close()
+    if (key !== 'Escape' || !open || clearing) return
+    event.preventDefault()
+    close()
   }
   // The button for a page that isn't there stays focusable, so the keyboard doesn't lose its place.
   const pageButton = (label: string, to: number) => (
@@ -107,7 +110,7 @@ export default function SessionsScreen() {
           <p className={screen.spoken} aria-live="polite">{changed && `${matching.length} of ${all.length} sessions match.`}</p>
           <div className={styles.layout} data-open={Boolean(open)}>
             {open && <SessionDetail key={`${open.key} ${anchor}`} session={open} gone={!listed} agent={agents.get(open.agent)} now={now} anchor={anchor} onClose={close} />}
-            <div ref={list} className={styles.list} tabIndex={-1} data-list>
+            <div ref={list} className={styles.list} tabIndex={-1} data-list data-pane>
               {pages > 1 && (
                 <nav className={styles.pages} aria-label="Pages">
                   {pageButton('NEWER', current - 1)}
@@ -121,7 +124,7 @@ export default function SessionsScreen() {
                   <button className={styles.button} onClick={() => change(NO_FILTER)}>CLEAR FILTERS</button>
                 </section>
               ) : (
-                <ul aria-label="Sessions">
+                <ul aria-label="Sessions" data-start>
                   {visible.map((session) => (
                     <SessionRow key={session.key} id={rowId(session.key)} session={session} agent={agents.get(session.agent)} now={now}
                       open={open?.key === session.key} onOpen={() => (open?.key === session.key ? close() : show(session))} />

@@ -57,6 +57,8 @@ export async function setUpPlugins(
   userData: string,
   window: () => BrowserWindow | null,
   send: (event: OperatorEvent) => void,
+  /** Whether the computer is locked. */
+  isAway: () => boolean,
 ): Promise<Plugins> {
   const metaFolder = path.join(userData, 'meta')
   const meta = await openMetaStore(metaFolder)
@@ -80,7 +82,7 @@ export async function setUpPlugins(
   const sessions = createSessionStore({
     host, meta,
     folderTags: (cwd) => autoTagsFor(cwd, config.get().autoTags, { platform: process.platform, home: homedir() }),
-    isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
+    isVisible: () => !isAway() && BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
     isWatched: () => hasTray(config.get()),
   })
   const skillStore = await openSkillStore(path.join(userData, 'skills.json'))
