@@ -2,7 +2,7 @@
 import type { Area } from '../../core/rain-layout'
 import type { StreamGroup } from '../../core/workload'
 import { HEAD, type Grid, type Painter } from './draw'
-import { behindDrop, noise, visibleTargets } from './engine'
+import { behindDrop, hash, noise, visibleTargets } from './engine'
 
 export interface FullColumn {
   /** The session that it belongs to, or null without any. */
@@ -27,15 +27,26 @@ export function fullColumns(groups: StreamGroup[], { width, height }: Area, dens
   const count = Math.max(1, Math.ceil((width * density) / CELL.width))
   const rows = Math.ceil(height / CELL.height)
   const cellWidth = width / count
-  const streams = visibleTargets(groups.flatMap(({ key, agent, streams }) => streams.map(({ speed, brightness }) => ({ key, agent, speed, weight: brightness }))), count)
+  // With more streams than columns the brightest stay, and before them those of a session that waits, or its rabbit would have nowhere to hop.
+  const streams = visibleTargets(groups.flatMap(({ key, agent, waiting, streams }) =>
+    streams.map(({ speed, brightness }) => ({ key, agent, speed, brightness, weight: brightness + (waiting ? 1 : 0) }))), count)
   const columns = Array.from({ length: count }, (_, column): FullColumn => {
-    const { key, agent, speed, weight } = streams[column % streams.length] ?? { key: null, agent: null, speed: 0.5, weight: 0.6 }
+    const { key, agent, speed, brightness } = streams[column % streams.length] ?? { key: null, agent: null, speed: 0.5, brightness: 0.6 }
     return {
       key, agent, x: column * cellWidth, seed: column,
-      velocity: 4 + speed * 6 + noise(column, 1) * 4, length: rows * (0.35 + noise(column, 2) * 0.5), brightness: 0.4 + 0.6 * weight,
+      velocity: 4 + speed * 6 + noise(column, 1) * 4, length: rows * (0.35 + noise(column, 2) * 0.5), brightness: 0.4 + 0.6 * brightness,
     }
   })
   return { columns, rows, cellWidth, cellHeight: CELL.height }
+}
+
+/** One place where a session's columns stand side by side, for its rabbit to hop through. Null for a session that has none. */
+export function patchOf({ columns }: FullGrid, key: string): { from: number; count: number } | null {
+  const starts = columns.flatMap((column, i) => (column.key === key && columns[i - 1]?.key !== key ? [i] : []))
+  if (!starts.length) return null
+  const from = starts[Math.floor(noise(hash(key), 1) * starts.length)]
+  const end = columns.findIndex((column, i) => i > from && column.key !== key)
+  return { from, count: (end < 0 ? columns.length : end) - from }
 }
 
 /**

@@ -7,7 +7,7 @@ import type { AgentLook } from '../shell/usePlugins'
 import { useLook } from '../theme/look'
 import { HEAD, painter, putIcon } from './draw'
 import { hash, noise } from './engine'
-import { drawFull, fallFull, fullColumns } from './full'
+import { drawFull, fallFull, fullColumns, patchOf, type FullGrid } from './full'
 import styles from './FullRain.module.css'
 import { favouring } from './glyphs'
 import { RABBIT } from './icons'
@@ -31,7 +31,7 @@ export function FullRain({ shown, groups, agents, takeFocus, onOpen, onFollow, o
   /** What a frame cost to draw, in milliseconds. */
   onCost?(ms: number): void
 }) {
-  const { moving } = useLook()
+  const { moving, rainDensity } = useLook()
   const [there, setThere] = useState(shown)
   useEffect(() => {
     if (shown) return setThere(true)
@@ -45,6 +45,7 @@ export function FullRain({ shown, groups, agents, takeFocus, onOpen, onFollow, o
   useLayoutEffect(() => { if (shown && focusIt.current) button.current?.focus() }, [shown])
 
   const [area, setArea] = useState<Area>({ width: 0, height: 0 })
+  const grid = useMemo(() => fullColumns(groups, area, rainDensity), [groups, area, rainDensity])
   const about = useAbout(groups, agents)
   const places = useMemo(() => visitPlaces(groups, area), [groups, area])
 
@@ -52,8 +53,8 @@ export function FullRain({ shown, groups, agents, takeFocus, onOpen, onFollow, o
   const waiting = groups.filter((group) => group.waiting).map(({ key }) => key)
   return (
     <div className={styles.full} data-full={shown ? 'falling' : 'clearing'}>
-      <Columns groups={groups} agents={agents} area={area} onArea={setArea} onCost={onCost} />
-      {waiting.length > 0 && <Rabbits waiting={waiting} />}
+      <Columns grid={grid} agents={agents} area={area} onArea={setArea} onCost={onCost} />
+      {waiting.length > 0 && <Rabbits waiting={waiting} grid={grid} />}
       {shown && (
         <button ref={button} onClick={({ detail }) => onOpen(!detail)}>
           <span>SHOW THE SESSIONS{waiting.length > 0 && ` · ${waiting.length} ${waiting.length === 1 ? 'WAITS' : 'WAIT'} FOR YOU`}</span>
@@ -73,9 +74,8 @@ const visitPlaces = (groups: StreamGroup[], { width, height }: Area): Layout => 
   })),
 })
 
-function Columns({ groups, agents, area, onArea, onCost }: { groups: StreamGroup[]; agents: Map<string, AgentLook>; area: Area; onArea(area: Area): void; onCost?(ms: number): void }) {
-  const { atlas, rainSpeed, rainDensity } = useLook()
-  const grid = useMemo(() => fullColumns(groups, area, rainDensity), [groups, area, rainDensity])
+function Columns({ grid, agents, area, onArea, onCost }: { grid: FullGrid; agents: Map<string, AgentLook>; area: Area; onArea(area: Area): void; onCost?(ms: number): void }) {
+  const { atlas, rainSpeed } = useLook()
   const now = useRef({ fallen: [] as number[], elapsed: 0, pixels: '', atlas, across: 0 })
 
   const canvas = useRainCanvas(true, (ctx, width, height, dt) => {
@@ -107,22 +107,26 @@ function Columns({ groups, agents, area, onArea, onCost }: { groups: StreamGroup
   return <canvas ref={canvas} aria-hidden="true" />
 }
 
-const HOP = { width: 44, height: 52 }
-
-/** The white rabbit of each session that waits, hopping down the page from side to side. */
-function Rabbits({ waiting }: { waiting: string[] }) {
+/** The white rabbit of each session that waits, as small as in Downpour: it hops down through the session's own columns. */
+function Rabbits({ waiting, grid }: { waiting: string[]; grid: FullGrid }) {
   const { atlas } = useLook()
   const elapsed = useRef(0)
-  const canvas = useRainCanvas(true, (ctx, width, height, dt) => {
+  const canvas = useRainCanvas(true, (ctx, _width, _height, dt) => {
     elapsed.current += dt
-    const across = Math.max(1, Math.floor(width / HOP.width))
+    const { cellWidth, cellHeight } = grid
     waiting.forEach((key, i) => {
+      const patch = patchOf(grid, key)
       // One is on its way from the start. The others set off later.
-      const hop = rabbitAt(elapsed.current / 1000 + 1 + (i ? noise(hash(key), 0) * 20 : 0), Math.min(7, across), Math.max(2, Math.floor(height / HOP.height)))
+      const hop = patch && rabbitAt(elapsed.current / 1000 + 1 + (i ? noise(hash(key), 0) * 20 : 0), patch.count, grid.rows)
       if (!hop) return
-      const from = Math.floor(noise(hash(key), 1) * Math.max(1, across - 6))
-      putIcon(ctx, atlas, RABBIT, HEAD, (from + hop.column) * HOP.width, hop.row * HOP.height, { cellWidth: HOP.width, cellHeight: HOP.height }, 1,
-        { flip: hop.left, tilt: hop.inAir ? (hop.left ? -0.25 : 0.25) : 0 })
+      const [x, y] = [(patch.from + hop.column) * cellWidth, hop.row * cellHeight]
+      // The rain makes room for it.
+      ctx.globalAlpha = 1
+      ctx.fillStyle = atlas.background
+      ctx.beginPath()
+      ctx.ellipse(x + cellWidth / 2, y + cellHeight / 2, cellWidth, cellHeight, 0, 0, 2 * Math.PI)
+      ctx.fill()
+      putIcon(ctx, atlas, RABBIT, HEAD, x, y, { cellWidth, cellHeight }, 1, { size: 1.4, flip: hop.left, tilt: hop.inAir ? (hop.left ? -0.25 : 0.25) : 0 })
     })
   })
   return <canvas ref={canvas} aria-hidden="true" />

@@ -2,9 +2,9 @@
 .full[data-full='clearing'] { opacity: 0; transition: opacity 0.5s; pointer-events: none; }
 @keyframes come { from { opacity: 0; } }
 .full canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.full button { position: absolute; inset: 0; width: 100%; height: 100%; }
-.full button:focus-visible { outline-offset: -2px; }
-.full span {
+.full > button { position: absolute; inset: 0; width: 100%; height: 100%; }
+.full > button:focus-visible { outline-offset: -2px; }
+.full > button > span {
   position: absolute;
   bottom: 24px;
   left: 50%;
@@ -17,7 +17,7 @@
   opacity: 0;
 }
 /* A mouse that only rests there doesn't keep the words over the rain. */
-.full button:hover span { animation: say 4s; }
-.full button:focus-visible span { opacity: 1; animation: none; }
-:root[data-tips='off'] .full button span { opacity: 0; animation: none; }
+.full > button:hover > span { animation: say 4s; }
+.full > button:focus-visible > span { opacity: 1; animation: none; }
+:root[data-tips='off'] .full > button > span { opacity: 0; animation: none; }
 @keyframes say { 0%, 85% { opacity: 1; } }
