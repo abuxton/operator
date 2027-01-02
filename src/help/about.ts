@@ -16,6 +16,7 @@ export const ABOUT: Record<KeyPlace, [string, string][]> = {
   sessions: [
     ['The order', 'Your pinned sessions, then the running ones, then the rest.'],
     ['STALE', 'The plugin couldn’t read this session again, so you see it as it last was.'],
+    ['Archiving', 'ARCHIVE in an open session hides it here and in RAIN. Nothing changes in its agent, and TOKENS and ACTIVITY still count it. ARCHIVED above the list shows those you hid. One comes back by itself when you use it again.'],
     ['Opening one', 'Shows its tools, files and subagents, your tags and note, and, where its agent has one, the command that continues it.'],
   ],
   tokens: [

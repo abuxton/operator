@@ -15,6 +15,7 @@ import { Files } from './Files'
 import { Folded, LongText } from './Folded'
 import { TagsAndNotes } from './TagsAndNotes'
 import { Title } from './Title'
+import { useArchive } from './useArchive'
 import { useDetail } from './useDetail'
 import { useFolderGone, useReveal } from './useReveal'
 
@@ -42,6 +43,7 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
   const folderGone = useFolderGone(session.key, version)
   const folder = useReveal(session.key)
   const { meta, error, change, type } = useMeta(session)
+  const archive = useArchive(session)
   const detail = loaded?.detail
   const panel = useRef<HTMLElement>(null)
   // Focused, so that the keyboard and screen readers go on from here.
@@ -72,10 +74,15 @@ export function SessionDetail({ session, gone, agent, now, anchor, onClose }: Pr
         <Tags session={session} agent={agent} />
         <span className={styles.actions}>
           {!gone && <button className={styles.button} onClick={() => change({ pinned: !meta.pinned })}>{meta.pinned ? 'UNPIN' : 'PIN'}</button>}
+          {!gone && <button className={styles.button} onClick={archive.toggle}>{session.archived ? 'UNARCHIVE' : 'ARCHIVE'}</button>}
           <button className={styles.button} onClick={onClose}>CLOSE</button>
         </span>
       </div>
       <Title shown={meta.title || displayTitle} mine={meta.title} original={session.title} fixed={gone} onRename={(title) => change({ title })} />
+      {session.archived && !gone && (
+        <p role="status">Archived: it's hidden from the list and from RAIN. Nothing changed in {agent?.name ?? 'its agent'}. It comes back by itself when you use it again.</p>
+      )}
+      {archive.problem && <p role="alert" className={styles.problem}>{archive.problem}</p>}
       {error && <p role="alert" className={styles.problem}>{error}</p>}
       {loaded?.error && <p role="alert" className={styles.problem}>ERROR: {loaded.error}</p>}
       {(gone || (session.can.detail && loaded && !loaded.error && !detail)) && <p role="status" className={styles.problem}>This session is no longer on disk.</p>}

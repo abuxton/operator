@@ -25,6 +25,8 @@ export interface SessionStore {
   detail(key: string): Promise<SessionDetail | null>
   /** Changes the person's own tags, notes, pin and name, and says so at once. */
   setMeta(key: string, patch: Partial<SessionMeta>): Promise<ActionResult>
+  /** Hides a session until it is used again, or shows it again. Only Operator knows; its agent's files stay as they are. */
+  setArchived(key: string, archived: boolean): Promise<ActionResult>
   /** The folders that its platforms let Operator show. */
   revealRoots(key: string): Promise<string[]>
   /** Scans now, and settles when every platform has answered. */
@@ -209,6 +211,20 @@ export function createSessionStore({ host, meta, folderTags, isVisible, isWatche
       try {
         if (!sessions.some((session) => session.key === key)) throw new Error('this session is no longer there.')
         await meta.set(key, cleanMeta(patch))
+      } catch (error) {
+        return { ok: false, error: `Couldn't save: ${(error as Error).message}` }
+      }
+      update()
+      return { ok: true }
+    },
+    async setArchived(key, archived) {
+      const session = sessions.find((candidate) => candidate.key === key)
+      if (!session) return { ok: false, error: 'This session is no longer there.' }
+      if (archived && session.status === 'running') return { ok: false, error: 'This session is still running. Close it in its agent first.' }
+      // Not before its last activity, which another clock may have written.
+      const archivedAt = archived ? new Date(Math.max(Date.now(), Date.parse(session.updatedAt))).toISOString() : undefined
+      try {
+        await meta.set(key, { archivedAt })
       } catch (error) {
         return { ok: false, error: `Couldn't save: ${(error as Error).message}` }
       }

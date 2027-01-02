@@ -184,6 +184,8 @@ A plugin's document is treated as written by a stranger. `electron/plugins/docum
 
 Tags by folder are rules in the setting `autoTags`. `core/auto-tags.ts` works them out each time sessions are merged, into `folderTags`; they are never saved in `meta/`. A tag that is also the person's own shows once, as their own. CLEAR in Settings goes through `clear` in the meta store, and then the window forgets its unsaved edits (`forgetEdits`).
 
+ARCHIVE hides a session in Operator only: `archivedAt` in its `meta/` file, set by `setArchived` in `electron/session-store.ts`. `archived` on a session is worked out in `core/merge.ts`, and ends by itself when the session is used again, so nothing at work is ever hidden. The list, the rain and the walls leave archived sessions out; the sums, the history and the skills don't.
+
 `electron/reveal.ts` decides what "show in folder" may show. The window sends a session and a file's position, never a path.
 
 ## Adding an IPC call

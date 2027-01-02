@@ -139,6 +139,7 @@ export async function setUpPlugins(
   })
   handle('sessions.refresh', none, () => sessions.refresh())
   handle('sessions.setMeta', z.tuple([id, metaPatch]), (key, patch) => sessions.setMeta(key, patch))
+  handle('sessions.setArchived', z.tuple([id, z.boolean()]), (key, archived) => sessions.setArchived(key, archived))
   handle('sessions.reveal', z.tuple([id, z.int().nonnegative().optional()]), (key, fileIndex) => reveal.reveal(key, fileIndex))
   handle('sessions.folderGone', z.tuple([id]), (key) => reveal.folderGone(key))
   handle('notes.get', none, () => ({ folder: metaFolder, counts: meta.counts() }))

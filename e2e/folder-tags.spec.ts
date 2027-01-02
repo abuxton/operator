@@ -137,7 +137,7 @@ test('CLEAR deletes what was added to one agent\'s sessions or to all, and nothi
 
   const dialog = page.getByRole('dialog')
   await section.getByRole('button', { name: 'Clear Claude' }).click()
-  await expect(dialog).toContainText("This deletes your tags, notes, pins and names for 2 sessions. It can't be undone. The sessions themselves aren't touched")
+  await expect(dialog).toContainText("This deletes your tags, notes, pins and names for 2 sessions. It can't be undone. Those you archived show again. The sessions themselves aren't touched")
   await expect(dialog.getByRole('button', { name: 'CANCEL' })).toBeFocused()
   await dialog.getByRole('button', { name: 'CANCEL' }).click()
   await expect(section).toContainText('On 3 sessions.')

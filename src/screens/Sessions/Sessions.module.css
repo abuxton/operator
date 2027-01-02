@@ -21,6 +21,10 @@
   font: inherit;
 }
 .filters input::placeholder, .inputs input::placeholder, .notes::placeholder { color: var(--op-text-dim); }
+/* In line with the fields, under the height of their labels. */
+.archived { align-self: end; min-height: 40px; padding: 0 12px; border: 1px solid var(--op-text-dim); color: var(--op-accent-text); }
+.archived:hover { background: var(--op-panel-hover); }
+.archived[aria-pressed='true'] { border-color: var(--op-accent); background: var(--op-accent); color: var(--op-on-accent); }
 .search { flex: 1 1 260px; }
 .tagFilter { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 6px 8px; }
 .tagFilter button { min-height: 32px; padding: 0 10px; }

@@ -41,7 +41,7 @@ export function KeptNotes({ agents, act }: { agents: { id: string; name: string 
     <section id="kept-notes">
       <h2>Your notes and tags</h2>
       <p className={styles.hint}>
-        The tags, notes, pins and names you give sessions are kept here on this computer, and never in an agent's own files.
+        The tags, notes, pins and names you give sessions, and which ones you archived, are kept here on this computer, and never in an agent's own files.
       </p>
       <div className={styles.field}>
         <code className={styles.path}>{kept?.folder}</code>
@@ -62,7 +62,7 @@ export function KeptNotes({ agents, act }: { agents: { id: string; name: string 
       {asking !== null && asked && (
         <Confirm title={`Delete your notes and tags${asking && ` for ${nameOf(asking)}`}?`} action="CLEAR" onCancel={() => setAsking(null)}
           onConfirm={() => { setAsking(null); clear(asking) }}>
-          This deletes your tags, notes, pins and names for {amount(asked)}. It can't be undone. The sessions themselves aren't touched, and tags by folder stay.
+          This deletes your tags, notes, pins and names for {amount(asked)}. It can't be undone. Those you archived show again. The sessions themselves aren't touched, and tags by folder stay.
         </Confirm>
       )}
     </section>

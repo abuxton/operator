@@ -2,7 +2,14 @@ import type { SessionAnnotation, SessionRecord } from './contract'
 import { sessionKey } from './session-key'
 
 /** What the person added to a session. Kept by Operator, never in an agent's own files. */
-export interface SessionMeta { tags: string[]; notes: string; pinned: boolean; title?: string }
+export interface SessionMeta {
+  tags: string[]
+  notes: string
+  pinned: boolean
+  title?: string
+  /** When the person archived it in Operator. Its agent doesn't know. */
+  archivedAt?: string
+}
 
 export const EMPTY_META: SessionMeta = { tags: [], notes: '', pinned: false }
 
@@ -18,6 +25,8 @@ export interface Session extends Omit<SessionRecord, 'nativeId' | 'badges'> {
   meta: SessionMeta
   /** Its platform is down or its last scan failed, so this may be out of date. */
   stale: boolean
+  /** The person archived it here, and it hasn't been used since. */
+  archived: boolean
   /** What can be done with it. */
   can: { detail: boolean; archive: boolean; remove: boolean; reveal: boolean }
 }
@@ -25,6 +34,10 @@ export interface Session extends Omit<SessionRecord, 'nativeId' | 'badges'> {
 interface Source { agent: string; platform: string; stale: boolean; methods: string[] }
 export interface PlatformScan extends Source { records: SessionRecord[] }
 export interface PlatformAnnotations extends Source { byId: Record<string, SessionAnnotation> }
+
+/** Until the session is used again: what is at work must never be hidden. */
+const isArchived = ({ archivedAt }: SessionMeta, { status, updatedAt }: Pick<SessionRecord, 'status' | 'updatedAt'>) =>
+  archivedAt !== undefined && status !== 'running' && Date.parse(updatedAt) <= Date.parse(archivedAt)
 
 const firstText = (...texts: (string | undefined)[]) => texts.map((text) => text?.trim()).find(Boolean)
 
@@ -72,6 +85,7 @@ export function mergeSessions(
       displayTitle: firstText(mine.title, title, fields.lastPrompt?.trim().split('\n')[0]) ?? 'UNTITLED',
       meta: mine,
       stale: copies.every(({ source }) => source.stale),
+      archived: isArchived(mine, fields),
       can: { detail: has('detail'), archive: has('archive'), remove: has('remove'), reveal: has('revealRoots') },
     }
   })

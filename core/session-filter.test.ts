@@ -4,7 +4,7 @@ import { EMPTY_META } from './merge'
 import { filterSessions, NO_FILTER, pinnedFirst, tagsOf, type SessionFilter } from './session-filter'
 
 const session = (key: string, over: Partial<Session> = {}): Session => ({
-  key, agent: 'acme', platforms: ['acme/cli'], badges: [], folderTags: [], displayTitle: key, meta: EMPTY_META, stale: false,
+  key, agent: 'acme', platforms: ['acme/cli'], badges: [], folderTags: [], displayTitle: key, meta: EMPTY_META, stale: false, archived: false,
   can: { detail: true, archive: false, remove: false, reveal: false },
   createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   status: 'ended', kind: 'coding', promptCount: 1, toolsUsed: [], agentTypes: [], models: [], ...over,
@@ -41,6 +41,14 @@ describe('filterSessions', () => {
     [{ text: '  ' }, 'abc'],
     [{ text: 'fix', status: 'ended' }, ''],
   ])('%j', (filter, keys) => expect(found(filter)).toBe(keys))
+})
+
+it('shows archived sessions only when asked, and then only those', () => {
+  const some = [session('a'), session('b', { archived: true }), session('c', { archived: true, kind: 'review' })]
+  const keys = (filter: Partial<SessionFilter>) => filterSessions(some, { ...NO_FILTER, ...filter }).map(({ key }) => key).join('')
+  expect(keys({})).toBe('a')
+  expect(keys({ archived: true })).toBe('bc')
+  expect(keys({ archived: true, kind: 'review' })).toBe('c')
 })
 
 it('finds those that used a skill, also under its plugin\'s name', () => {
