@@ -27,6 +27,15 @@ export const ABOUT: Record<KeyPlace, [string, string][]> = {
     ['The calendar', 'One mark for each day, a column for each week. A fuller mark is a day with more sessions.'],
     ['No longer on disk', 'The agent deleted the session. Operator remembers its numbers, but never its title or your prompts.'],
   ],
+  skills: [
+    ['Places', 'GLOBAL has the skills that work everywhere. Each project has its own, which work only there. Projects are the folders that your sessions ran in.'],
+    ['Worth reading', 'What a skill could do, such as run a command as soon as it loads. Fixed rules find it. It doesn’t mean the skill is bad, and finding nothing doesn’t mean it is safe.'],
+    ['Operator, I need…', 'Say what a skill should do, or who it is from and what it is called, and press Return. Your words go to skills.sh, a public list of skills, and nothing else does. Open a result to read all of its collection first. How often a skill was installed is their count, and doesn’t mean it is safe.'],
+    ['INSTALL SKILLS', 'Name a repository or a folder, read what is in it, and choose. Nothing reaches an agent before you press INSTALL. Operator does it with npx skills, so a project’s skills are in its skills-lock.json.'],
+    ['Security ratings', 'What three services said about a public skill, on skills.sh. Operator only passes them on.'],
+    ['Plugins', 'Whole packages for an agent, if it has them. They can bring programs that run by themselves, and nobody rates them, so read one first. Operator installs, updates and removes them with the agent’s own commands.'],
+    ['CHANGED SINCE REVIEW', 'A file in it is not what it was when you marked it REVIEWED.'],
+  ],
   plugins: [
     ['Agents and platforms', 'An agent is a tool such as a coding assistant. A platform is a place it runs, such as the terminal. Each has its own switch. Choose an agent’s name for its page.'],
     ['LIMITED', 'Operator works with it, but can’t show everything. The plugin says what is missing.'],

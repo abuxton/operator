@@ -38,10 +38,10 @@ The plans were written so [Until](https://until.dev/readme) could run them too, 
 | 08 | [Organise and tidy sessions](08-session-actions.md) | 04, 06, 22 | v1 |
 | 09 | [Tokens and Activity screens](09-tokens-activity.md) | 04, 06, 22 | v1 |
 | 10 | [Installers and updates](10-release.md) | 04 | v1 |
-| 25 | [Meet accessibility standards](25-accessibility.md) | 24 | 0.2 |
-| 26 | [Mac menus and a menu bar icon](26-mac-menus.md) | 24 | 0.2 |
+| 25 | [Meet accessibility standards](25-accessibility.md) | 24 | 0.1.1 |
+| 26 | [Mac menus and a menu bar icon](26-mac-menus.md) | 24 | 0.1.1 |
 | 14 | [See and review skills](14-skills.md) | 06 | first after v1 |
-| 15 | [Install and remove skills](15-install-skills.md) | 14 | first after v1 |
+| 15 | [Install, update and remove skills](15-install-skills.md) | 14 | first after v1 |
 | 11 | [Plugins from outside the app](11-external-plugins.md) | 06 | next |
 | 12 | [Cloud sessions](12-cloud.md) | 06 | next |
 | 16 | [Load sounds](16-load-sounds.md) | 05 | next |
@@ -54,14 +54,15 @@ The first version covers Claude CLI, Claude desktop, Copilot, Ollama and Apple's
 
 02 and 03 can run side by side. So can 05, 06, 07 and 20.
 
-**What is left before the first release** (2027-01-01):
+The first release is 0.1.1 (2027-01-01). It has everything planned for the first version, and also 25 and 26.
+
+**What comes next:**
 
 | When | What |
 |---|---|
-| Done on 2027-01-01 | 09. 18.2 and 18.4, Ollama. 10.2, packaging. 8.3 and 8.4. 23.1, the two standard files. 23.2 and 23.3, the page for each plugin. 23.4, the guide for contributors. 19.4, Apple's `fm`, built by following it. 5.7 to 5.9, the fill, the five marks with the rabbit, and their random order. 24, keyboard control and help. The workflow and the README of 10.9 |
-| Next | 23.5, every requirement and undo on the plugin pages followed once on a Mac. The rest of 10.9: a release candidate, tried on a Mac for a day. Then 10.4, where adam publishes it, and 10.10, which puts it in Homebrew |
-| Beside the release, for the version after it | 25, accessibility. 26, the Mac's menus and an icon in the menu bar (both adam, 2027-01-01) |
-| After the release, in this order (adam, 2027-01-01) | Skills: 14, then 15. The review and refactor for performance (issue #84). 17, easter eggs, and 16, load sounds. 8.5, archive and delete |
+| First | 10.10, which puts Operator in Homebrew once 0.1.1 is published |
+| When someone has time at a Mac | 25.5, VoiceOver. 26.3, the menus and the icon. 24.4, the keys |
+| Then, in this order (adam, 2027-01-01) | Skills: 14, then 15. The review and refactor for performance (issue #84). 17, the other easter eggs, and 16, load sounds. 8.5, archive and delete |
 | Later, in any order | 10.5 to 10.8, 18.1, 19.1 and 19.2. 11, 12 and 13. The project map (issue #45) |
 
 14 and 15 come first after v1; they have higher numbers because they were added later. The first version worth using is after 04.

@@ -12,13 +12,14 @@ A Mac app that shows what your coding agents are doing, drawn as falling code. E
 - **RAIN** shows who is working, and a white rabbit hops through a session that waits for your answer. It can fill every screen you have. [How to read the rain](docs/reading-the-rain.md) explains every mark.
 - **SESSIONS** lists them all, with search, filters, your own tags and notes, and the command that carries each one on.
 - **TOKENS** and **ACTIVITY** show what was used and when, by day, project and model.
+- **SKILLS** lists the skills your agents load, for every project and in each one, and points out what is worth reading in them. Find new ones on skills.sh by saying what you need. Open a repository of skills, review all of it, and install the ones you want with `npx skills`, in one project or everywhere. Update and remove them there too. Claude's plugins as well: read everything that one can run before Claude Code installs it.
 - **In the Mac's menu bar**, an icon shows when a session waits for you, also while the window is closed.
 - **Accessible mode** keeps the rain still and makes everything easier to read. [Accessibility](docs/accessibility.md) says what was checked.
 
 The sessions in these pictures are invented.
 
-| ![A list of sessions, with one open beside it](docs/pictures/sessions.png) | ![Tokens used, by day](docs/pictures/tokens.png) |
-|---|---|
+| ![A list of sessions, with one open beside it](docs/pictures/sessions.png) | ![Tokens used, by day](docs/pictures/tokens.png) | ![Skills, by project, with how much in each is worth reading](docs/pictures/skills.png) |
+|---|---|---|
 
 ## Which agents it can watch
 
@@ -51,9 +52,9 @@ Then go on at step 3. Or by hand:
 
 ## What it reads, keeps and sends
 
-- **Reads:** the files your agents already write, such as those in `~/.claude` and `~/.copilot`, and the list of running programs. It asks Ollama's server on your own Mac what is in use. It never changes an agent's files. [Each agent's page](docs/supported-agents.md) lists exactly what it reads.
+- **Reads:** the files your agents already write, such as those in `~/.claude` and `~/.copilot`, and the list of running programs. It asks Ollama's server on your own Mac what is in use. It changes an agent's files only when you install, update or remove a skill or a plugin, and it shows first what will change. [Each agent's page](docs/supported-agents.md) lists exactly what it reads.
 - **Keeps, on your Mac only:** your settings, and the tags, notes and names you give sessions. It also keeps the daily numbers of each session with its project folder, because agents delete old sessions. Those never include a title or a prompt. Ollama keeps no record of its terminal chats, so Operator remembers for 30 days that they were open.
-- **Sends:** nothing about you or your sessions. Once a day it asks GitHub whether there is a newer version. You can switch that off under SETTINGS, About.
+- **Sends:** nothing about your sessions. Once a day it asks GitHub whether there is a newer version. You can switch that off under SETTINGS, About. When you search for a skill, the words you typed go to skills.sh. When you open or install skills, npm, the site that holds them and skills.sh are asked for them by name.
 
 To remove Operator, move it to the Bin. Its settings, tags and notes stay until you delete [two folders](docs/installing.md#removing-it).
 

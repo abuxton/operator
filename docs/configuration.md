@@ -56,8 +56,10 @@ Don't put passwords or keys in this file.
 | `singleKeys` | `true` | true or false | Whether single keys, such as ? for help and 1 for RAIN, do something. They never do while you type. |
 | `menuBarIcon` | `true` | true or false | Whether Operator has an icon in the menu bar of a Mac, which shows when a session waits for you. With it, sessions are still read every 30 seconds while no window is open. |
 | `menuBarNames` | `false` | true or false | Whether the menu of that icon shows the names of sessions, and not only their agent and where they run. |
+| `surprises` | `true` | true or false | A few small surprises, for those who find them. They change nothing and send nothing. |
 | `startAgent` | `"all"` | text in quotes | The agent that SESSIONS, TOKENS and ACTIVITY show first, by its id, or "all". An id that is not on this computer counts as "all". |
 | `autoTags` | `[]` | a list in [ ], each one a full folder path, or one that starts with ~, and up to 30 tags of at most 50 characters, such as { "folder": "~/work", "tags": ["client"] } | Tags that sessions get from the folder they ran in, or any folder above it. Your own tags stay as they are. |
 | `checkForUpdates` | `true` | true or false | Whether to ask GitHub once a day if there is a new version of Operator. |
+| `npxPath` | `""` | the whole path of a program, or "" | Where `npx` is, which installs skills. Empty means that Operator looks for it. It comes with Node.js. |
 | `plugins.off` | `[]` | a list in [ ], each one text in quotes | Ids of the agents and platforms that are switched off. |
 | `plugins.settings` | `{}` | see each platform's settings under PLUGINS | Each platform's own settings, by platform id. |

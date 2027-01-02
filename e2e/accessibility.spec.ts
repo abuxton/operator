@@ -1,10 +1,10 @@
-import axe from 'axe-core'
 import type { Page } from '@playwright/test'
 import { expect, resize, test } from './app'
+import { scan } from './scan'
 
 // What docs/accessibility.md says that Operator does. VoiceOver itself can't be driven from here.
 
-const SCREENS = ['RAIN', 'SESSIONS', 'TOKENS', 'ACTIVITY', 'PLUGINS', 'SETTINGS']
+const SCREENS = ['RAIN', 'SESSIONS', 'TOKENS', 'ACTIVITY', 'SKILLS', 'PLUGINS', 'SETTINGS']
 const demo = { env: { OPERATOR_DEMO: '1' } }
 const mode = (page: Page) => page.evaluate(() => document.documentElement.dataset.accessible)
 const goTo = async (page: Page, label: string) => {
@@ -124,24 +124,10 @@ for (const config of [{ scale: 2 }, { scale: 2, accessible: 'on' }]) {
     await page.addStyleTag({ content: '[data-scroll] i { letter-spacing: 0.37em }' })
     for (const screen of SCREENS) {
       await goTo(page, screen)
-      await expect(page.getByText(/^(Counting tokens|Counting days|Looking for sessions)…$/)).toHaveCount(0)
+      await expect(page.getByText(/^(Counting tokens|Counting days|Looking for sessions|Looking for skills)…$/)).toHaveCount(0)
       await expect.poll(() => page.locator('[data-scroll]').evaluate((element) => element.scrollWidth - element.clientWidth), screen).toBeLessThanOrEqual(0)
     }
   })
-}
-
-const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-
-/** What axe-core finds wrong with the page as it is, in a line each. It finds only part of what can be wrong. */
-async function scan(page: Page): Promise<string[]> {
-  await page.evaluate(axe.source)
-  return page.evaluate(async (tags) => {
-    const { violations } = await (window as unknown as { axe: typeof import('axe-core') }).axe.run(document, { runOnly: tags, resultTypes: ['violations'], elementRef: true })
-    return violations.flatMap(({ id, nodes }) => nodes
-      // The letter of its agent is drawn on a session in Monitors. The button's name has the agent in full instead.
-      .filter(({ element }) => !(id === 'label-content-name-mismatch' && element?.matches('[data-stream="main"]')))
-      .map(({ target, any }) => `${id}: ${target.join(' ')}: ${any[0]?.message ?? ''}`))
-  }, WCAG)
 }
 
 for (const config of [{}, { accessible: 'on' }]) {
@@ -161,6 +147,11 @@ for (const config of [{}, { accessible: 'on' }]) {
       if (screen === 'SESSIONS') {
         await page.locator('[data-list] li button').first().click()
         await check('an open session')
+      }
+      if (screen === 'SKILLS') {
+        await page.getByRole('button', { name: /^chart-maker/ }).first().click()
+        await expect(page.getByRole('button', { name: 'MARK REVIEWED' })).toBeVisible()
+        await check('an open skill')
       }
       if (screen === 'PLUGINS') {
         await page.getByRole('button', { name: /^DETAILS/ }).first().click()

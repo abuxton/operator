@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parseManifest, type PluginManifest } from '../../core/contract'
-import { describePlatformContract } from '../../core/contract/testkit'
+import { describeAgentContract, describePlatformContract } from '../../core/contract/testkit'
 import type { Place, Process } from '../../core/process-watch'
 import { createOllama } from '.'
 import { chatOf, createCli } from './cli'
@@ -42,6 +42,21 @@ describePlatformContract('ollama', async () => {
     module: createOllama(system()),
     ctx: { dataDir, settings: () => ({ port: '1' }), log: () => {}, unreadable: () => {} },
     expectedIds: [`run-501-${START / 1000}`],
+  }
+})
+
+describeAgentContract('ollama', async () => {
+  setUp()
+  for (const folder of ['skills/own', 'agents/skills/shared', 'repo/.ollama/skills/local']) {
+    fs.mkdirSync(path.join(root, folder), { recursive: true })
+    fs.writeFileSync(path.join(root, folder, 'SKILL.md'), `---\nname: ${path.basename(folder)}\ndescription: Does it.\n---\nSteps.\n`)
+  }
+  vi.stubEnv('OPERATOR_OLLAMA_DIR', root)
+  vi.stubEnv('OPERATOR_AGENTS_DIR', path.join(root, 'agents'))
+  return {
+    module: createOllama(system()), agentId: 'ollama', dir: root, projectDirs: [path.join(root, 'repo')],
+    ctx: { dataDir, settings: () => ({ port: '1' }), log: () => {}, unreadable: () => {} },
+    expectedSkills: ['own', 'shared', 'local'],
   }
 })
 

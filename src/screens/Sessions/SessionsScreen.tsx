@@ -41,6 +41,10 @@ export default function SessionsScreen() {
   useEffect(() => {
     if (!link || !sessions || followed.current === link) return
     followed.current = link
+    if ('skill' in link) {
+      setFilter({ ...NO_FILTER, skill: { agent: link.agent, name: link.skill, pluginName: link.pluginName } })
+      return
+    }
     const session = sessions.find(({ key }) => key === link.key)
     if (!session) return
     setFilter(NO_FILTER)

@@ -1,6 +1,6 @@
 import type { Requirement } from '../../../core/contract'
 import { Command } from './Command'
-import { ExternalLink } from './ExternalLink'
+import { ExternalLink } from '../../shell/ExternalLink'
 import styles from './Plugins.module.css'
 
 /** What the person has to have or change, each with how, and how to undo it. Nothing here is ever run by Operator. */

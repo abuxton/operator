@@ -5,7 +5,7 @@
   "contract": 1,
   "main": "index.js",
   "contributes": [
-    { "kind": "agent", "id": "copilot", "name": "GitHub Copilot", "sigil": "G", "icon": "M3 12L21 4L15 20L11 14ZM11 14L21 4", "glyphs": "COPILTｺﾊﾟｲﾛﾄ<>" },
+    { "kind": "agent", "id": "copilot", "name": "GitHub Copilot", "sigil": "G", "icon": "M3 12L21 4L15 20L11 14ZM11 14L21 4", "glyphs": "COPILTｺﾊﾟｲﾛﾄ<>", "skillsId": "github-copilot" },
     {
       "kind": "platform",
       "id": "copilot/cli",
@@ -31,15 +31,30 @@
           "help": "Leave empty to use COPILOT_HOME, or .copilot in your home folder.",
           "type": "folder"
         }
+      ],
+      "limits": [
+        "Skills in folders named by COPILOT_SKILLS_DIRS can be missing, because an app opened from the Dock doesn't see variables from your shell. Folders in Copilot's own settings do show.",
+        "Skills that VS Code adds from ~/.claude/skills, from its setting chat.agentSkillsLocations or from extensions don't show under Copilot."
       ]
     }
   ],
   "access": {
-    "reads": ["~/.copilot/session-state", "~/.copilot/logs"],
+    "reads": [
+      "~/.copilot/session-state",
+      "~/.copilot/logs",
+      "~/.copilot/skills",
+      "~/.agents/skills",
+      "~/.copilot/settings.json",
+      "~/.copilot/config.json",
+      "~/.copilot/installed-plugins, and plugins from a marketplace on this computer",
+      "The skill folders named in Copilot's settings",
+      ".github/skills, .agents/skills, .claude/skills and Copilot's settings in your projects and the folders above them"
+    ],
     "writes": [],
     "network": [],
     "env": [
-      { "name": "COPILOT_HOME", "use": "Copilot's data folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there." }
+      { "name": "COPILOT_HOME", "use": "Copilot's data folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there." },
+      { "name": "COPILOT_SKILLS_DIRS", "use": "More folders with skills." }
     ]
   }
 }

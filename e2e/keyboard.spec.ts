@@ -16,7 +16,7 @@ async function raining(page: Page) {
 
 test('? and h open the help on every screen, and the same key or Escape closes it', async ({ launch }) => {
   const { page } = await launch(demo)
-  for (const [index, name] of ['RAIN', 'SESSIONS', 'TOKENS', 'ACTIVITY', 'PLUGINS', 'SETTINGS'].entries()) {
+  for (const [index, name] of ['RAIN', 'SESSIONS', 'TOKENS', 'ACTIVITY', 'SKILLS', 'PLUGINS', 'SETTINGS'].entries()) {
     await page.keyboard.press(String(index + 1))
     await expect(heading(page, name)).toBeVisible()
     await page.keyboard.press('?')

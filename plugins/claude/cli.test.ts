@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parseManifest, parseRecords, type PluginManifest } from '../../core/contract'
-import { describePlatformContract } from '../../core/contract/testkit'
+import { describeAgentContract, describePlatformContract } from '../../core/contract/testkit'
 import claude from '.'
 import { createCli } from './cli'
 import { forEachLine } from './lib/files'
@@ -57,6 +57,26 @@ describePlatformContract('claude', async () => {
     ctx: { dataDir: '', settings: () => settings, log: () => {}, unreadable: () => {} },
     // Session 4 has no prompts and no tokens.
     expectedIds: [1, 2, 3, 5].map(id),
+  }
+})
+
+describeAgentContract('claude', async () => {
+  setUp()
+  const put = (folder: string) => {
+    fs.mkdirSync(path.join(dir, folder), { recursive: true })
+    fs.writeFileSync(path.join(dir, folder, 'SKILL.md'), `---\nname: ${path.basename(folder)}\ndescription: Does it.\n---\nSteps.\n`)
+  }
+  put('skills/own')
+  put('skills/synced/org/from-account')
+  put('managed/from-work')
+  put('repo/.claude/skills/local')
+  vi.stubEnv('OPERATOR_CLAUDE_DESKTOP_DIR', path.join(dir, 'no-app'))
+  vi.stubEnv('OPERATOR_CLAUDE_MANAGED_DIR', path.join(dir, 'managed'))
+  const settings = { dataDir: dir }
+  return {
+    module: claude, agentId: 'claude', dir, projectDirs: [path.join(dir, 'repo')],
+    ctx: { dataDir: '', settings: () => settings, log: () => {}, unreadable: () => {} },
+    expectedSkills: ['own', 'from-account', 'from-work', 'local'],
   }
 })
 

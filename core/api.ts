@@ -5,9 +5,18 @@ import type { MenuCommand, View } from './menu'
 import type { PluginList } from './plugins'
 import type { OtherAgent } from './support'
 import type { Settings, SettingsPatch } from './settings'
+import type { SkillDetail, SkillList } from './skills'
+import type { Changed, InstallPlan, Origin, UpdateCheck } from './installing'
+import type { OpenedPackages, Package, PackageAgent, PackageChange, PackagePlan, PackageProgram, PackageUpdate, StagedPackage } from './packages'
+import type { FoundSkill } from './skills-search'
+import type { Staged } from './staging'
+import type { FoundProgram } from './tools'
 
 /** A session to open, and the part of its detail to go to. */
 export interface SessionLink { key: string; anchor?: string }
+
+/** A skill by its name in a session's record. In SKILLS it opens it, or goes to `session` if it isn't installed. In SESSIONS it shows those that used it. */
+export interface SkillLink { skill: string; agent: string; pluginName?: string; session?: SessionLink }
 
 /** What the person added to sessions: where it is, and how much for each agent that has any. */
 export interface KeptNotes { folder: string; counts: { agent: string; sessions: number; damaged: number }[] }
@@ -45,6 +54,8 @@ export interface UpdateStatus {
   build?: string
   /** Whether it runs from a clone, which is updated with git, or was installed. */
   clone: boolean
+  /** Whether Homebrew installed it, which then also brings new versions. Never together with `clone`. */
+  brew: boolean
   /** `unknown` until the first check, and while checking is off. `failed` when GitHub couldn't be asked. */
   state: 'unknown' | 'newest' | 'newer' | 'failed'
   /** With `newer`. */
@@ -135,6 +146,60 @@ interface Calls {
     /** Forgets them, and begins to count again. */
     clear(): Promise<void>
   }
+  skills: {
+    /** Looks for `npx`, which installs skills. */
+    program(): Promise<FoundProgram>
+    /** Asks skills.sh for skills, with these words and nothing else. */
+    search(words: string): Promise<FoundSkill[]>
+    /** The agents that skills can be installed for. */
+    installable(): Promise<string[]>
+    /** Fetches a collection into a folder where no agent looks. `id` is a name of the window's own for it. */
+    open(source: string, id: string): Promise<Staged>
+    openDetail(id: string, skillId: string): Promise<SkillDetail>
+    markOpenReviewed(id: string, skillId: string): Promise<void>
+    /** Stops fetching a collection, or takes it away. */
+    close(id: string): Promise<void>
+    plan(id: string, agents: string[], placeId: string): Promise<InstallPlan>
+    /** What `install` runs, as a line for a terminal. */
+    command(id: string, skillIds: string[], agents: string[], placeId: string): Promise<string>
+    install(id: string, skillIds: string[], agents: string[], placeId: string): Promise<Changed[]>
+    /** Where an installed skill came from. */
+    origin(key: string): Promise<Origin>
+    checkUpdate(key: string): Promise<UpdateCheck>
+    /** Updates a skill to the one that was fetched. */
+    update(key: string, id: string): Promise<Changed>
+    remove(key: string): Promise<void>
+    /** Every agent's skills, and the places they can work in. Looks at the disk each time. */
+    list(): Promise<SkillList>
+    /** A skill's files as they are now, and what is worth reading in them. */
+    detail(key: string): Promise<SkillDetail>
+    /** Remembers that the person reviewed it as it was with this `hash`. */
+    markReviewed(key: string, hash: string): Promise<void>
+    /** Asks for a project's folder in the system's own window. */
+    addProject(): Promise<void>
+    /** Takes away a folder that the person added. */
+    removeProject(placeId: string): Promise<void>
+  }
+  /** What people install for an agent with the agent's own program, such as its plugins. */
+  packages: {
+    /** The agents that have them. */
+    agents(): Promise<PackageAgent[]>
+    /** Looks for the program that changes them. */
+    program(agent: string): Promise<PackageProgram>
+    /** Adds a source in a folder where no agent looks, and lists what it has. `id` is a name of the window's own for it. */
+    open(agent: string, source: string, id: string): Promise<OpenedPackages>
+    /** Fetches one of them into that folder, to be read. */
+    stage(id: string, name: string): Promise<StagedPackage>
+    markReviewed(id: string, name: string): Promise<void>
+    close(id: string): Promise<void>
+    /** The commands for a change, as lines for a terminal. Nothing runs. */
+    plan(change: PackagePlan): Promise<string[]>
+    change(change: PackagePlan): Promise<PackageChange>
+    /** Those that are installed, in the places of the last list of skills. */
+    list(): Promise<Package[]>
+    /** Looks for a version with another number, and stages it under `id`. */
+    check(key: string, id: string): Promise<PackageUpdate>
+  }
   plugins: {
     list(): Promise<PluginList>
     /** The agents without a plugin, those on this computer first. */
@@ -213,6 +278,35 @@ const CHANNELS: Record<Channel, true> = {
   'notes.clear': true,
   'history.get': true,
   'history.clear': true,
+  'skills.program': true,
+  'skills.search': true,
+  'skills.installable': true,
+  'skills.open': true,
+  'skills.openDetail': true,
+  'skills.markOpenReviewed': true,
+  'skills.close': true,
+  'skills.plan': true,
+  'skills.command': true,
+  'skills.install': true,
+  'skills.origin': true,
+  'skills.checkUpdate': true,
+  'skills.update': true,
+  'skills.remove': true,
+  'skills.list': true,
+  'skills.detail': true,
+  'skills.markReviewed': true,
+  'skills.addProject': true,
+  'skills.removeProject': true,
+  'packages.agents': true,
+  'packages.program': true,
+  'packages.open': true,
+  'packages.stage': true,
+  'packages.markReviewed': true,
+  'packages.close': true,
+  'packages.plan': true,
+  'packages.change': true,
+  'packages.list': true,
+  'packages.check': true,
   'plugins.list': true,
   'plugins.others': true,
   'plugins.setEnabled': true,

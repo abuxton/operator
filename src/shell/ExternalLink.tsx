@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import styles from './Document.module.css'
+import styles from './ExternalLink.module.css'
 
 /** A link that opens in the browser. Where it goes shows at the bottom of the window while it is pointed at or has the focus. */
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {

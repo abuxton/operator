@@ -5,7 +5,7 @@
   "contract": 1,
   "main": "index.js",
   "contributes": [
-    { "kind": "agent", "id": "claude", "name": "Claude", "sigil": "C", "icon": "M5 20L8 13C10 7 14 4 20 4C20 10 17 14 11 16L8 16M5 20L14 10", "glyphs": "CLAUDEｶﾗｳﾃ:*" },
+    { "kind": "agent", "id": "claude", "name": "Claude", "sigil": "C", "icon": "M5 20L8 13C10 7 14 4 20 4C20 10 17 14 11 16L8 16M5 20L14 10", "glyphs": "CLAUDEｶﾗｳﾃ:*", "packages": "plugin", "skillsId": "claude-code" },
     {
       "kind": "platform",
       "id": "claude/cli",
@@ -30,6 +30,12 @@
           "label": "Claude data folder",
           "help": "Leave empty to use CLAUDE_CONFIG_DIR, or .claude in your home folder.",
           "type": "folder"
+        },
+        {
+          "key": "program",
+          "label": "Claude Code program",
+          "help": "The whole path of claude, if Operator doesn't find it by itself. It is only used to install, update and remove plugins.",
+          "type": "text"
         }
       ]
     },
@@ -50,18 +56,35 @@
           "undo": "Quit Claude, then move it from Applications to the Bin. What it saved stays in ~/Library/Application Support/Claude."
         }
       ],
-      "limits": ["It names and marks sessions that Claude Code lists, so it needs Claude Code switched on."]
+      "limits": [
+        "It names and marks sessions that Claude Code lists, so it needs Claude Code switched on.",
+        "Chat and Cowork use the skills in your claude.ai account. Operator sees only those that Claude Code has copied to this computer, and only claude.ai can change them.",
+        "The skills that come with Claude desktop itself are in the app, so they don't show."
+      ]
     }
   ],
   "access": {
     "reads": [
       "~/.claude/projects",
       "~/.claude/sessions",
+      "~/.claude/skills",
+      "~/.claude/settings.json",
+      "~/.claude/plugins",
+      ".claude/skills, .claude/settings.json and .claude/settings.local.json in your projects",
+      "/Library/Application Support/ClaudeCode/.claude/skills",
       "~/Library/Application Support/Claude/claude-code-sessions",
       "~/Library/Application Support/Claude/Local Storage"
     ],
     "writes": [],
     "network": [],
+    "runs": [
+      {
+        "program": "claude",
+        "use": "Installs, updates and removes Claude Code's plugins when you ask for it, after showing you the command. Claude Code then changes its own settings and its plugins folder, or .claude/settings.json in the project that you chose.",
+        "least": "2.1.289",
+        "setting": "program"
+      }
+    ],
     "env": [
       { "name": "CLAUDE_CONFIG_DIR", "use": "Claude Code's data folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there." }
     ]

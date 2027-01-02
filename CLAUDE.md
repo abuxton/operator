@@ -115,6 +115,32 @@ Every session has five streams, each with a mark on top: its agent, where it run
 
 `electron/history-store.ts` keeps each session's numbers in `history/<year>.json` in the app's data folder, because agents delete old sessions. `core/history.ts` lists what is kept: never a title, a prompt or a note.
 
+## SKILLS
+
+Each plugin lists its own agent's skills. `electron/skills.ts` asks them all, puts each skill in its places (GLOBAL, or the projects that sessions ran in and the folders the person added) and counts a shared folder once. `core/skill-review.ts` finds what is worth reading, by fixed rules: a fact says what a skill can do, never that it is bad. It must stay quick with a megabyte on one line. `electron/skill-store.ts` keeps `skills.json`: the hash of what the person reviewed, so a change shows as CHANGED SINCE REVIEW, and their added folders. Nothing in a skill is ever rendered: `Source.tsx` shows it as text, with hidden characters spelt out. The window imports only types from `core/skill-review.ts` and `core/skill-folders.ts`, because both use Node.
+
+### Finding them
+
+`core/skills-search.ts` takes the filler out of what was typed after "Operator, I need…" and checks the answer; `electron/skills/search.ts` asks skills.sh, only when the person presses Return or SEARCH: once with all the words and once with each useful one (`questionsFor`), because it finds less the more words it gets. Of up to three useful words, each is also asked as someone's name on GitHub, with the others as their skill's (`ownersFor`), and what fits comes first. The list doesn't know everyone, so a word that found nothing gets a button to open `<name>/skills` (`maybeOwner`). `mergeFound` makes one list of the answers, and of a word's own answer only the skills named after it count (`isNamed`). Those fixed words always show and are never sent. Nothing but the words goes out, and no search is kept. `src/screens/Skills/find/` draws it, and a result opens its collection in `install/`. `OPERATOR_SKILLS_SEARCH_URL` replaces the address while the app isn't packaged.
+
+One phrase there gets a surprise instead of a search (`core/eggs.ts`, `src/eggs/`), unless the setting `surprises` is off. Keep it out of the help and the README. Its drawings are `src/ascii/art/kit-*.txt`, at most 24 by 8: our own, and nothing that is a real weapon or comes from a film.
+
+### Installing them
+
+`npx skills` does it, at the fixed version in `core/skills-cli.ts`, which also writes every command line: nothing else does. Before raising the version, repeat the checks in plan 15. `electron/skills/cli.ts` runs it with `--prefix` on a folder of Operator's own, because plain `npx` obeys what a project's `.npmrc` and `node_modules` say. Always pass `-p` or `-g`. An agent can be installed for if its manifest has `skillsId`. The demo has none, so that it never installs anything real.
+
+1. `stage.ts` fetches a whole collection into a folder where no agent looks, and it is reviewed there.
+2. `change.ts` installs, updates and removes, one at a time. It copies every folder and lock file that it can touch first, and puts back whatever isn't exactly what was reviewed. A skill that is already there is never replaced.
+3. `service.ts` is what the window talks to. It takes names of agents, places and skills, never a path.
+
+An agent's own packages, such as plugins, go another way: `electron/skills/packages.ts` asks the agent's plugin for the commands (`packageCommand`), shows them, and runs them with a program that the manifest names in `access.runs`. It stages a package first, apart from the person's settings, `core/package-review.ts` lists what can run, and what arrives is compared with what was read. Reviewing a package counts for the skills that it brought (`coverReviews`). One that runs a command to be installed, or brings others, is only shown. The screens are in `src/screens/Skills/packages/`. `plugins/claude/lib/packages.real.test.ts` tries it with the real Claude Code, where that is installed. The demo's packages are invented and stay in its data folder.
+
+The screens for skills are in `src/screens/Skills/install/`. `Install.tsx` has the steps and asks for everything; the others draw one step each. `mustBeRead` in `core/installing.ts` says which skills need the person's tick. Window tests use `e2e/fake-npx/npx.mjs` in place of npx.
+
+`real-tool.test.ts` tries all of it with the real tool in folders of its own. It needs npm's registry, and is left out without it, except on CI.
+
+Programs on the person's computer are found with `electron/tools/find.ts` and run with `electron/tools/run.ts`: no shell, a time limit, and the whole group of processes stopped at the end.
+
 ## Adding a plugin
 
 The [guide](docs/plugins/guide.md) goes through it step by step, and the [reference](docs/plugins/reference.md) has every field and method. In short:
@@ -130,6 +156,8 @@ Each field in `core/contract/` has a `.describe()`, which the reference is writt
 `detect` names its `problem` when it is one of those in `core/contract/runtime.ts`: each has its own words and next step in `src/screens/Plugins/Problem.tsx`. A `scan` that meets data it doesn't know throws `PlatformError('unreadable', why)`, and one that skips sessions says how many with `ctx.unreadable`. What a platform can't show goes in `limits` in its manifest, which labels it LIMITED.
 
 An agent that keeps no record of its terminal chats can use `core/terminal-chats.ts`: it finds them among the running programs and remembers them for 30 days. The plugin says which command lines are chats. A command line can hold a prompt, so nothing but what `match` gives back is kept. `core/saved-json.ts` keeps a small file in a plugin's data folder.
+
+An agent's skills come from `listSkills` and `readSkillFile`. `skillsFrom` in `core/skill-folders.ts` makes both from the folders that the plugin names, and never reads outside a skill's folder. An agent that has none says `noSkills` in its manifest; without either, Operator says that it doesn't know. `host.callAgent` asks for them.
 
 `plugins/support.json` lists the agents that have no plugin. `cannot` needs a reason that someone has checked, and the date. `looksFor` is only asked whether it exists.
 

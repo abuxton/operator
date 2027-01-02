@@ -12,6 +12,7 @@
       "sigil": "D",
       "icon": "M9 3H15M10 3V9L4 20H20L14 9V3M7 15H17",
       "glyphs": "ﾃﾓ01",
+      "packages": "plugin",
       "requires": [
         {
           "kind": "environment",
@@ -39,5 +40,10 @@
     },
     { "kind": "platform", "id": "demo/desktop", "agent": "demo", "surface": "desktop", "name": "Demo desktop", "requires": [], "limits": ["It only names sessions that the Demo CLI has."] }
   ],
-  "access": { "reads": [], "writes": [], "network": [] }
+  "access": {
+    "reads": [],
+    "writes": [],
+    "network": [],
+    "runs": [{ "program": "node", "use": "Copies and deletes the invented plugins, in the demo's own folder inside Operator's data and nowhere else." }]
+  }
 }

@@ -48,6 +48,9 @@ const agentContribution = z.object({
   icon: z.string().max(600).regex(/^M[MLHVCSQTAZmlhvcsqtaz0-9 ,.-]+$/, 'use the path of an SVG drawing').optional().describe('Its icon, for people who chose icons instead of letters: one SVG path in a box of 24 by 24, drawn as lines. Your own drawing, not a company\'s logo.'),
   glyphs: z.string().refine((text) => [...text].length >= 4 && [...text].length <= 16, 'use 4 to 16 characters').optional().describe('4 to 16 characters that its rain favours.'),
   requires: requires.describe('What all its platforms need.'),
+  noSkills: z.literal(true).optional().describe('Set it when the agent has no skills at all, and you have checked. Without this and without `listSkills`, Operator says that it doesn\'t know where they are.'),
+  packages: z.string().regex(/^[a-z][a-z ]{1,29}$/, 'use one or two words in lower case').optional().describe('The agent\'s own word for the packages that people install for it, such as `plugin`. Set it when the agent has `packageCommand` and the methods beside it.'),
+  skillsId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, 'use the name that npx skills has for it').optional().describe('The agent\'s name in `npx skills`, which installs skills for it: what `npx skills add --agent` takes. Use `universal` for an agent that reads `.agents/skills` and that the tool doesn\'t know. Without it, Operator can\'t install skills for the agent.'),
 }).meta({ id: 'Agent' })
 
 const platformContribution = z.object({
@@ -82,6 +85,12 @@ export const pluginManifest = z.object({
       name: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,99}$/, 'use the name of a variable').describe('The variable\'s name.'),
       use: z.string().trim().min(1).max(300).describe('What it is for.'),
     })).optional().describe('The variables that a person may set and the plugin reads. Ones that are only for tests stay out.'),
+    runs: z.array(z.object({
+      program: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/, 'use the name of a program').describe('The program\'s name, without a path.'),
+      use: z.string().trim().min(1).max(300).describe('What Operator runs it for, and what it changes.'),
+      least: z.string().regex(/^\d+\.\d+\.\d+$/, 'use a version such as 1.0.0').optional().describe('The oldest version that will do.'),
+      setting: z.string().optional().describe('The `key` of the setting, of one of its platforms, where the person can say where the program is.'),
+    })).optional().describe('The programs that `packageCommand` may name. The plugin never starts them: Operator does, after showing the command.'),
   }).describe('Everything it touches outside Operator. The person sees this list, so it has to be complete.'),
 }).superRefine((manifest, ctx) => {
   const seen = new Set<string>()
@@ -90,7 +99,13 @@ export const pluginManifest = z.object({
       ctx.addIssue({ code: 'custom', path: ['contributes', index, field], message })
     if (seen.has(item.id)) wrong('id', `"${item.id}" is used twice`)
     seen.add(item.id)
+    if (item.kind === 'agent' && item.noSkills && item.skillsId) wrong('skillsId', 'an agent without skills can\'t have one')
     if (item.kind === 'platform' && item.id.split('/')[0] !== item.agent) wrong('agent', `"${item.id}" belongs to another agent`)
+  })
+  manifest.access.runs?.forEach(({ setting }, index) => {
+    if (setting && !manifest.contributes.some((item) => item.kind === 'platform' && item.settings?.some(({ key }) => key === setting))) {
+      ctx.addIssue({ code: 'custom', path: ['access', 'runs', index, 'setting'], message: `no platform has the setting "${setting}"` })
+    }
   })
   if (!manifest.main && manifest.contributes.some((item) => item.kind === 'platform')) {
     ctx.addIssue({ code: 'custom', path: ['main'], message: 'a package with a platform needs an entry file' })

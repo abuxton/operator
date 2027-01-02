@@ -8,7 +8,7 @@ import { SCREEN_IDS, type MenuCommand, type View } from '../core/menu'
 import { RAIN_LAYOUTS } from '../core/rain-layout'
 import { expandHome, shortenHome } from '../core/auto-tags'
 import { configPatch } from '../core/config'
-import { buildOf } from './build-info'
+import { buildOf, isFromBrew } from './build-info'
 import { planUpdate, startUpdate, takeUpdateRun } from './clone-update'
 import { configDir } from './config-path'
 import { CONFIG_FILE, DEFAULTS_FILE, openConfig } from './config-store'
@@ -130,7 +130,7 @@ async function start(): Promise<void> {
   // Not waited for here, so git can't hold up the window.
   const build = app.isPackaged ? PACKAGED_BUILD || undefined : buildOf(app.getAppPath())
   const ran = app.isPackaged ? undefined : takeUpdateRun(userData)
-  const updateStatus = async () => ({ version: app.getVersion(), build: await build, clone: !app.isPackaged, ran: await ran, ...updates.status() })
+  const updateStatus = async () => ({ version: app.getVersion(), build: await build, clone: !app.isPackaged, brew: app.isPackaged && isFromBrew(), ran: await ran, ...updates.status() })
   handle('updates.status', none, updateStatus)
   handle('updates.check', none, async () => {
     await updates.check()

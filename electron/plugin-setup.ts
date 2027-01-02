@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { app, BrowserWindow, dialog, shell } from 'electron'
+import { app, BrowserWindow, dialog, net, shell } from 'electron'
 import { z } from 'zod'
 import type { OperatorEvent } from '../core/api'
 import { autoTagsFor } from '../core/auto-tags'
@@ -23,6 +23,14 @@ import { otherAgents } from './plugins/others'
 import { spawnPlugin } from './plugins/spawn'
 import { createReveal } from './reveal'
 import { createSessionStore, type SessionStore } from './session-store'
+import { openSkillStore } from './skill-store'
+import { createSkills } from './skills'
+import { createChanger } from './skills/change'
+import { createSkillsCli } from './skills/cli'
+import { searchSkills } from './skills/search'
+import { createPackages } from './skills/packages'
+import { createInstaller } from './skills/service'
+import { createStager } from './skills/stage'
 import { hasTray } from './tray'
 
 interface Plugins {
@@ -75,6 +83,17 @@ export async function setUpPlugins(
     isVisible: () => BrowserWindow.getAllWindows().some((each) => each.isVisible() && !each.isMinimized()),
     isWatched: () => hasTray(config.get()),
   })
+  const skillStore = await openSkillStore(path.join(userData, 'skills.json'))
+  const manifests = packages.map(({ manifest }) => manifest)
+  const skills = createSkills({ manifests, host, sessions: () => sessions.list(), home: homedir(), store: skillStore })
+  const cli = createSkillsCli({ npxPath: () => config.get().npxPath, folder: path.join(userData, 'skills-tool') })
+  const stager = createStager({ cli, folder: path.join(userData, 'skill-staging'), store: skillStore })
+  // What is left of an earlier run is of no use any more.
+  void stager.clear().catch((error) => console.error('Could not clear the fetched skills:', error))
+  const changer = createChanger({ cli, folder: path.join(userData, 'skill-copies'), home: homedir(), trash: (folder) => shell.trashItem(folder) })
+  const installer = createInstaller({ manifests, skills, cli, stager, changer, home: homedir() })
+  const installs = createPackages({ manifests, host, skills, store: skillStore, settings: (platform) => valuesIn(config.plugins().settings, platform), folder: path.join(userData, 'package-staging'), home: homedir() })
+  void installs.clear().catch((error) => console.error('Could not clear the opened packages:', error))
   const reveal = createReveal({ sessions, home: homedir(), show: (file) => shell.showItemInFolder(file) })
   sessions.onChange(() => send('sessions.changed'))
   sessions.onScan((platform, startedAt) => {
@@ -138,6 +157,48 @@ export async function setUpPlugins(
     await history.clear()
     send('sessions.changed')
   })
+  handle('skills.program', none, () => cli.find())
+  const ids = z.array(z.string().max(100)).max(500)
+  const searchUrl = app.isPackaged ? undefined : process.env.OPERATOR_SKILLS_SEARCH_URL
+  handle('skills.search', z.tuple([z.string().max(200)]), (words) => searchSkills(words, { fetch: (url, init) => net.fetch(url, init), url: searchUrl }))
+  handle('skills.installable', none, () => installer.agents())
+  handle('skills.open', z.tuple([z.string().max(1000), z.uuid()]), (source, stagedId) => installer.open(source, stagedId))
+  handle('skills.openDetail', z.tuple([id, id]), (stagedId, skillId) => installer.detail(stagedId, skillId))
+  handle('skills.markOpenReviewed', z.tuple([id, id]), (stagedId, skillId) => installer.markReviewed(stagedId, skillId))
+  handle('skills.close', z.tuple([id]), (stagedId) => installer.close(stagedId))
+  handle('skills.plan', z.tuple([id, ids, id]), (stagedId, agents, placeId) => installer.plan(stagedId, agents, placeId))
+  handle('skills.command', z.tuple([id, ids, ids, id]), (stagedId, skillIds, agents, placeId) => installer.command(stagedId, skillIds, agents, placeId))
+  handle('skills.install', z.tuple([id, ids, ids, id]), (stagedId, skillIds, agents, placeId) => installer.install(stagedId, skillIds, agents, placeId))
+  handle('skills.origin', z.tuple([id]), (key) => installer.origin(key))
+  handle('skills.checkUpdate', z.tuple([id]), (key) => installer.check(key))
+  handle('skills.update', z.tuple([id, id]), (key, stagedId) => installer.update(key, stagedId))
+  handle('skills.remove', z.tuple([id]), (key) => installer.remove(key))
+  handle('skills.list', none, () => skills.list())
+  handle('skills.detail', z.tuple([id]), (key) => skills.detail(key))
+  handle('skills.markReviewed', z.tuple([id, z.string().max(100)]), (key, hash) => skills.markReviewed(key, hash))
+  handle('skills.addProject', none, async () => {
+    const win = window()
+    if (!win) return
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { properties: ['openDirectory'] })
+    if (!canceled) await skills.addProject(filePaths[0])
+  })
+  handle('skills.removeProject', z.tuple([id]), (placeId) => skills.removeProject(placeId))
+  const packageKey = z.string().max(6000)
+  const packagePlan = z.discriminatedUnion('do', [
+    z.object({ do: z.literal('install'), id, name: z.string().max(200), placeId: id }),
+    z.object({ do: z.literal('update'), key: packageKey }),
+    z.object({ do: z.literal('remove'), key: packageKey, deleteData: z.boolean() }),
+  ])
+  handle('packages.agents', none, () => installs.agents())
+  handle('packages.program', z.tuple([id]), (agent) => installs.program(agent))
+  handle('packages.open', z.tuple([id, z.string().max(1000), z.uuid()]), (agent, source, openId) => installs.open(agent, source, openId))
+  handle('packages.stage', z.tuple([id, z.string().max(200)]), (openId, name) => installs.stage(openId, name))
+  handle('packages.markReviewed', z.tuple([id, z.string().max(200)]), (openId, name) => installs.markReviewed(openId, name))
+  handle('packages.close', z.tuple([z.uuid()]), (openId) => installs.close(openId))
+  handle('packages.plan', z.tuple([packagePlan]), (change) => installs.plan(change))
+  handle('packages.change', z.tuple([packagePlan]), (change) => installs.change(change))
+  handle('packages.list', none, () => installs.list())
+  handle('packages.check', z.tuple([packageKey, z.uuid()]), (key, openId) => installs.check(key, openId))
   handle('plugins.list', none, () => pluginList(host.status(), sessions.info, refused))
   handle('plugins.others', none, async () => otherAgents(
     parseSupport(JSON.parse(await readFile(path.join(BUNDLED, 'support.json'), 'utf8'))), packages.map(({ manifest }) => manifest), homedir()))

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ThreadRecord } from './contract'
 import { EMPTY_META, type Session } from './merge'
-import { toGroups, workloadSummary } from './workload'
+import { streamLink, toGroups, workloadSummary } from './workload'
 
 const NOW = new Date(2026, 0, 15, 12).getTime()
 const MINUTE = 60_000
@@ -143,4 +143,17 @@ it('sums the tokens of the local day, and says which agents report them', () => 
 it('counts a rough total towards the tokens of the day', () => {
   const daily = [{ date: '2026-01-15', totalTokens: 40, estimated: true as const }]
   expect(workloadSummary([session('a', { daily })], NOW).tokensToday).toBe(40)
+})
+
+describe('where a stream leads', () => {
+  it('is the skill itself for a skill, with its session in case it has gone', () => {
+    const [group] = groups([session('one', { threads: [thread('skill', 'tidy')] })])
+    expect(streamLink(group, { link: { to: 'skill', agent: 'acme', name: 'tidy' } }))
+      .toEqual({ skill: 'tidy', agent: 'acme', session: { key: 'one', anchor: 'session-skills' } })
+  })
+
+  it('is the session for the rest', () => {
+    const [group] = groups([session('one')])
+    expect(streamLink(group, group.streams[0])).toMatchObject({ key: 'one' })
+  })
 })

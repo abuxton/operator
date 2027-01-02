@@ -9,6 +9,8 @@ Shows your Claude Code sessions, wherever you started them: a terminal, VS Code 
 - Its subagents, tools, files and skills.
 - Where it was used last, whose turn it is, and what it is doing now, such as editing a file or running a command.
 - A tag for where it was used: CLI, VS CODE, DESKTOP, PROJECT, CHAT, SDK or CLOUD.
+- The skills that Claude Code would load: your own, your projects', your organisation's, those of plugins that are switched on, and those of your claude.ai account. Skills built into Claude Code aren't files, so they don't show.
+- The plugins that you installed, for everything or for a project. You can install, update and remove them too, and read what is in one first.
 - A command that carries the session on in a terminal. Operator only copies it.
 
 Claude Code deletes old transcripts by itself. Operator keeps the numbers of those sessions, which you can see under TOKENS and ACTIVITY, but not what was said.
@@ -18,6 +20,10 @@ Claude Code deletes old transcripts by itself. Operator keeps the numbers of tho
 Claude Code writes a transcript of each session in its data folder. Operator reads those, and reads one again only when it has changed. A small file for each running session says what is open.
 
 The Claude desktop app runs Claude Code, so its sessions are in the same folder. The app's own files only add titles and tags. That is why Claude desktop needs Claude Code switched on here in PLUGINS.
+
+Plugins are installed, updated and removed by Claude Code itself, with its command `claude plugin`. Operator shows you the command before it runs. It first fetches the plugin into a folder of its own, where Claude Code doesn't look, so that you can read it. Afterwards it compares what was installed with what you read. Operator never writes to Claude Code's files itself. If it can't find `claude`, put its path in the setting **Claude Code program**.
+
+A marketplace that is a folder on your computer is different: Claude Code reads its plugins where they are. What changes there later counts at once, without another look.
 
 <!-- facts -->
 <!-- Written by `npm run docs:plugins` from operator.plugin.json. Change that, not this part. -->
@@ -59,17 +65,26 @@ They are in Operator, under PLUGINS.
 | Setting | For | What it does | Default |
 |---|---|---|---|
 | Claude data folder | Claude Code | Leave empty to use CLAUDE\_CONFIG\_DIR, or .claude in your home folder. |  |
+| Claude Code program | Claude Code | The whole path of claude, if Operator doesn't find it by itself. It is only used to install, update and remove plugins. |  |
 
 ### What it can't show
 
 - Claude desktop: It names and marks sessions that Claude Code lists, so it needs Claude Code switched on.
+- Claude desktop: Chat and Cowork use the skills in your claude.ai account. Operator sees only those that Claude Code has copied to this computer, and only claude.ai can change them.
+- Claude desktop: The skills that come with Claude desktop itself are in the app, so they don't show.
 
 ### What it uses
 
 - Reads: `~/.claude/projects`
 - Reads: `~/.claude/sessions`
+- Reads: `~/.claude/skills`
+- Reads: `~/.claude/settings.json`
+- Reads: `~/.claude/plugins`
+- Reads: .claude/skills, .claude/settings.json and .claude/settings.local.json in your projects
+- Reads: `/Library/Application Support/ClaudeCode/.claude/skills`
 - Reads: `~/Library/Application Support/Claude/claude-code-sessions`
 - Reads: `~/Library/Application Support/Claude/Local Storage`
+- Runs: `claude`, 2.1.289 or later. Installs, updates and removes Claude Code's plugins when you ask for it, after showing you the command. Claude Code then changes its own settings and its plugins folder, or .claude/settings.json in the project that you chose.
 - Variable: `CLAUDE_CONFIG_DIR`. Claude Code's data folder, when the setting is empty. An app opened from the Dock doesn't see variables from your shell, so use the setting there.
 
 <!-- /facts -->

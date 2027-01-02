@@ -5,7 +5,7 @@
   "contract": 1,
   "main": "index.js",
   "contributes": [
-    { "kind": "agent", "id": "apple", "name": "Apple's model", "sigil": "A", "icon": "M4 4H20V16H12L7 20V16H4ZM9 13L12 7L15 13M10 11H14", "glyphs": "APLEｱｯﾌﾙ[]" },
+    { "kind": "agent", "id": "apple", "name": "Apple's model", "sigil": "A", "icon": "M4 4H20V16H12L7 20V16H4ZM9 13L12 7L15 13M10 11H14", "glyphs": "APLEｱｯﾌﾙ[]", "noSkills": true },
     {
       "kind": "platform",
       "id": "apple/fm",

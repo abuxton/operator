@@ -21,7 +21,7 @@ function host(module: PluginModule) {
 const start = { dataDir: '/data', settings: { 'acme/cli': { folder: '/x' } } }
 const module: PluginModule = {
   activate: async () => ({
-    agents: { acme: {} },
+    agents: { acme: { listSkills: async (dirs) => dirs.map((dir) => ({ dir })) as never } },
     platforms: {
       'acme/cli': { detect: async () => ({ available: true }), scan: async () => [], remove: async () => { throw new Error('no') } },
       'acme/desktop': { detect: async () => ({ available: true }), annotate: async (ids) => Object.fromEntries(ids.map((x) => [x, {}])) },
@@ -34,7 +34,7 @@ describe('serve', () => {
     const { ask } = host(module)
     await ask('activate', start)
     expect(await ask('describe')).toEqual({
-      id: 2, ok: true, value: { agents: { acme: [] }, platforms: { 'acme/cli': ['scan', 'remove'], 'acme/desktop': ['annotate'] } },
+      id: 2, ok: true, value: { agents: { acme: ['listSkills'] }, platforms: { 'acme/cli': ['scan', 'remove'], 'acme/desktop': ['annotate'] } },
     })
   })
 
@@ -43,6 +43,15 @@ describe('serve', () => {
     await ask('activate', start)
     expect(await ask('annotate', 'acme/desktop', ['a'])).toMatchObject({ ok: true, value: { a: {} } })
     expect(await ask('remove', 'acme/cli', 'a')).toMatchObject({ ok: false, error: 'no' })
+  })
+
+  it('calls the methods of an agent', async () => {
+    const { ask } = host(module)
+    await ask('activate', start)
+    expect(await ask('listSkills', 'acme', ['/repo'])).toMatchObject({ ok: true, value: [{ dir: '/repo' }] })
+    expect(await ask('readSkillFile', 'acme', 'a', 'SKILL.md')).toMatchObject({ ok: false, error: 'acme has no readSkillFile' })
+    expect(await ask('listSkills', 'acme/cli', [])).toMatchObject({ ok: false })
+    expect(await ask('scan', 'acme')).toMatchObject({ ok: false })
   })
 
   it('refuses calls it does not know', async () => {

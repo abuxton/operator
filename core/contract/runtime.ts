@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { sessionAnnotation, sessionDetail, type SessionAnnotation, type SessionDetail, type SessionRecord } from './session'
+import type { AgentRuntime } from './skill'
 
 const actionResult = z.union([z.object({ ok: z.literal(true) }), z.object({ ok: z.literal(false), error: z.string() })])
 export type ActionResult = z.infer<typeof actionResult>
@@ -43,9 +44,6 @@ export interface PluginRuntime {
   platforms: Record<string, PlatformRuntime>
   dispose?(): Promise<void>
 }
-
-/** Skill methods are added here with the skills work. */
-export type AgentRuntime = Record<never, never>
 
 /** Needs `scan` or `annotate`. The other optional methods are capabilities: the UI offers what is present. */
 export interface PlatformRuntime {

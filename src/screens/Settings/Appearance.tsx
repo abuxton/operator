@@ -16,7 +16,7 @@ interface Props {
 }
 
 const SLIDERS = [['glow', 'Glow'], ['rainSpeed', 'Rain speed'], ['rainDensity', 'Rain density'], ['rainFill', 'Background rain']] as const
-const SWITCHES = [['scanlines', 'Scanlines'], ['rain', 'Falling rain']] as const
+const SWITCHES = [['scanlines', 'Scanlines'], ['rain', 'Falling rain'], ['surprises', 'Surprises']] as const
 
 /** Colours and effects. Every change shows at once. */
 export function Appearance({ settings, agents, locked, onChange, onReplay }: Props) {

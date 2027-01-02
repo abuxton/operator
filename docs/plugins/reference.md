@@ -6,8 +6,8 @@ The tables are written from the schemas in `core/contract/`, which also check ev
 
 - [The two files](#the-two-files)
 - [`operator.plugin.json`](#manifest): [Agent](#agent), [Platform](#platform), [Setting](#setting), [Requirement](#requirement)
-- [The code](#the-code): [what it gets](#what-activate-gets), [what it gives back](#what-activate-gives-back), [the methods of a platform](#the-methods-of-a-platform), [problems](#problems)
-- [The data](#the-data): [SessionRecord](#sessionrecord), [Thread](#thread), [Usage](#usage), [DayOfTokens](#dayoftokens), [RoughDayOfTokens](#roughdayoftokens), [SessionAnnotation](#sessionannotation), [SessionDetail](#sessiondetail)
+- [The code](#the-code): [what it gets](#what-activate-gets), [what it gives back](#what-activate-gives-back), [the methods of a platform](#the-methods-of-a-platform), [the methods of an agent](#the-methods-of-an-agent), [problems](#problems)
+- [The data](#the-data): [SessionRecord](#sessionrecord), [Thread](#thread), [Usage](#usage), [DayOfTokens](#dayoftokens), [RoughDayOfTokens](#roughdayoftokens), [SessionAnnotation](#sessionannotation), [SessionDetail](#sessiondetail), [Skill](#skill), [SkillFile](#skillfile), [PackageRequest](#packagerequest), [PackageStep](#packagestep), [PackageOffer](#packageoffer), [PackageContents](#packagecontents), [PackageRun](#packagerun), [PackagePart](#packagepart), [InstalledPackage](#installedpackage)
 
 ## The two files
 
@@ -38,6 +38,11 @@ The whole of `operator.plugin.json`.
 | `access.env` |  | list of object | The variables that a person may set and the plugin reads. Ones that are only for tests stay out. |
 | `access.env[].name` | Yes | text | The variable's name. |
 | `access.env[].use` | Yes | text, at most 300 characters | What it is for. |
+| `access.runs` |  | list of object | The programs that `packageCommand` may name. The plugin never starts them: Operator does, after showing the command. |
+| `access.runs[].program` | Yes | text | The program's name, without a path. |
+| `access.runs[].use` | Yes | text, at most 300 characters | What Operator runs it for, and what it changes. |
+| `access.runs[].least` |  | text | The oldest version that will do. |
+| `access.runs[].setting` |  | text | The `key` of the setting, of one of its platforms, where the person can say where the program is. |
 
 <!-- /fields -->
 
@@ -55,6 +60,9 @@ The whole of `operator.plugin.json`.
 | `icon` |  | text, at most 600 characters | Its icon, for people who chose icons instead of letters: one SVG path in a box of 24 by 24, drawn as lines. Your own drawing, not a company's logo. |
 | `glyphs` |  | text | 4 to 16 characters that its rain favours. |
 | `requires` |  | list of [Requirement](#requirement) (at most 8 of them) | What all its platforms need. |
+| `noSkills` |  | `true` | Set it when the agent has no skills at all, and you have checked. Without this and without `listSkills`, Operator says that it doesn't know where they are. |
+| `packages` |  | text | The agent's own word for the packages that people install for it, such as `plugin`. Set it when the agent has `packageCommand` and the methods beside it. |
+| `skillsId` |  | text | The agent's name in `npx skills`, which installs skills for it: what `npx skills add --agent` takes. Use `universal` for an agent that reads `.agents/skills` and that the tool doesn't know. Without it, Operator can't install skills for the agent. |
 
 <!-- /fields -->
 
@@ -130,7 +138,7 @@ Something the person has to install or change. Operator shows it and never does 
 
 | | What it is |
 |---|---|
-| `agents` | `{ '<agent id>': {} }`. An agent has no methods yet |
+| `agents` | `{ '<agent id>': { ... } }`, with [the methods](#the-methods-of-an-agent) of the agent. `{}` if it has no skills, or nobody knows where they are |
 | `platforms` | `{ '<platform id>': { ... } }`, with [the methods](#the-methods-of-a-platform) of each platform in the manifest |
 | `dispose()` | Optional. Called before the plugin is stopped, with 1 second to finish |
 
@@ -169,6 +177,47 @@ Not for new plugins: Operator only reads for now, and no screen calls it. It giv
 ### `remove(nativeId)`
 
 The same as `archive`.
+
+### The methods of an agent
+
+The first two are for its skills, and an agent without skills has neither: its manifest says `noSkills`. They go together. `skillsFrom(find)` from `core/skill-folders.ts` makes both, for an agent whose skills are folders with a `SKILL.md`: the plugin only says which folders hold them. They work even if none of the agent's platforms found anything.
+
+#### `listSkills(projectDirs)`
+
+Every skill that the agent would load by itself, as a list of [Skill](#skill): those for every project, and those in the folders it is given, which are full paths where the person has worked. A folder in the list may be gone. It has 60 seconds.
+
+#### `readSkillFile(refId, name)`
+
+The text of one of the `files` of a skill that was listed. `null` for any other name, for a file with `unread`, and for one that leads outside the skill's folder by now.
+
+#### `packageCommand(action, request)`
+
+This and the three after it are for what people install for the agent with the agent's own program, such as its plugins. They go together, and `packages` in the manifest says what the agent calls them. The core says "packages", because "plugin" already means something here.
+
+It gives a list of [PackageStep](#packagestep), from 1 to 5, and runs none of them. Operator shows them, runs them in order without a shell, and stops at the first that doesn't end with 0. Each `program` has to be in `access.runs`. Never add an option that says yes for the person. Throw an error, in words for the person, when it can't be done.
+
+`request` is a [PackageRequest](#packagerequest). `action` is one of these:
+
+| Action | What it does |
+|---|---|
+| `open` | Adds `source` in `stagingDir`, and installs nothing |
+| `stage` | Installs `name` from there, in `stagingDir` only |
+| `install` | Installs `name` from `source` for real, at `scope` |
+| `update` | Gets the newest version of the installed `name` |
+| `disable` | Switches the installed `name` off at `scope`. Operator does this when an update isn't what the person read |
+| `remove` | Removes the installed `name` at `scope` |
+
+#### `listOffers(stagingDir)`
+
+What the opened source has, as a list of [PackageOffer](#packageoffer). It comes from the source's own file, so that nothing has to be installed for it. Throw an error when that file can't be read.
+
+#### `readPackage(stagingDir, name)`
+
+One that was staged, as [PackageContents](#packagecontents), or `null` when it isn't there. Read only inside `stagingDir`, with links followed. `readFolder` in `core/skill-folders.ts` does that.
+
+#### `listPackages(projectDirs)`
+
+Those that are installed, as a list of [InstalledPackage](#installedpackage): those for every project, and those in the folders it is given. It has 60 seconds. `hash` has to be the same as `readPackage` gives for the same files: Operator compares the two after installing.
 
 ### Problems
 
@@ -356,5 +405,175 @@ Give it only if the agent records the tokens of the whole session. A kind of cac
 | `subagents[].outputTokens` | Yes | number | The tokens it wrote. |
 | `subagents[].toolCalls` | Yes | whole number | How many times it used a tool. |
 | `subagents[].costUSD` |  | number | What it cost, in US dollars. |
+
+<!-- /fields -->
+
+### Skill
+
+A folder with instructions for an agent, and the files that belong to it.
+
+<!-- fields: Skill -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `refId` | Yes | text | What Operator calls it when it asks for a file. It stays the same while the skill stays where it is, and is never a path. |
+| `folderId` | Yes | text | Stands for the real folder, with links followed. Two agents that use one folder give the same, so the skill shows once. |
+| `name` | Yes | text, at most 200 characters | The skill's name: from its `SKILL.md`, or else its folder's. |
+| `description` | Yes | text, at most 2000 characters | What it says it is for. Empty if it doesn't say. |
+| `scope` | Yes | `user`, `synced`, `project`, `plugin` or `managed` | Where it comes from: the person's own, their account with the agent, a project, a plugin of the agent, or their organisation. |
+| `projectDir` |  | text | The full path of the project, if it only works in one. |
+| `pluginName` |  | text, at most 200 characters | The agent's plugin that brought it, for the scope `plugin`. |
+| `folder` | Yes | text | The full path of its folder, as the agent finds it. Only shown to the person. |
+| `files` | Yes | list of [SkillFile](#skillfile) (at most 200 of them) | Its files, at most 200. |
+| `estimatedTokens` | Yes | whole number | About how many tokens its `SKILL.md` takes. |
+| `modifiedAt` | Yes | time, in ISO 8601 | When the newest of its files last changed. |
+| `hash` | Yes | text, at most 100 characters | A hash of every file's name and contents, which changes when any of them does. Empty for a skill that is too large to read whole. |
+| `removable` | Yes | true or false | Whether it is the person's to remove. True only for the scopes `user` and `project`. |
+| `notLoaded` |  | text, at most 300 characters | Why the agent passes over this skill although it is there, in one sentence. Leave it out when you aren't sure. |
+
+<!-- /fields -->
+
+### SkillFile
+
+One file of a skill.
+
+<!-- fields: SkillFile -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `name` | Yes | text, at most 1000 characters | Its path inside the skill's folder, always with `/`. `SKILL.md` comes first. |
+| `size` | Yes | whole number | Its size in bytes. |
+| `unread` |  | `binary`, `outside`, `no-access`, `history` or `too-large` | Why its text isn't shown: it isn't text, it is a link that leads out of the skill's folder, it can't be read, it is where git keeps its history, or it is too large. |
+
+<!-- /fields -->
+
+### PackageRequest
+
+What `packageCommand` is asked for. Operator fills it in.
+
+<!-- fields: PackageRequest -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `source` | Yes | text, at most 2000 characters | Where it comes from: `owner/repo`, an https address or the full path of a folder, or else what `listPackages` said. Empty for `disable` and `remove`. |
+| `name` | Yes | text, at most 200 characters | The name of an offer, or for `update`, `disable` and `remove` the `id` of an installed one. Empty for `open`. |
+| `scope` | Yes | `user` or `project` | For every project, or only for the one in `projectDir`. |
+| `projectDir` |  | text | The full path of the project's folder. |
+| `stagingDir` |  | text | A folder of Operator's own, where the agent mustn't look by itself. There for `open`, `stage` and `install`. The first two change nothing outside it. |
+| `deleteData` |  | true or false | For `remove`: the person also wants what the package saved to go. Without it, that stays. |
+
+<!-- /fields -->
+
+### PackageStep
+
+One command, which Operator shows and then runs.
+
+<!-- fields: PackageStep -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `program` | Yes | text | The program's name, without a path. It has to be in `access.runs` of the manifest. |
+| `args` | Yes | list of text, at most 4000 characters (at most 50 of them) | Its arguments, one by one. No shell reads them. |
+| `env` |  | object | Variables to set for it. |
+| `cwd` |  | text | The folder to run it in, as a full path. Without it, the staging folder, or the person's home folder. |
+
+<!-- /fields -->
+
+### PackageOffer
+
+One package that a source has.
+
+<!-- fields: PackageOffer -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `name` | Yes | text, at most 200 characters | What `packageCommand` takes as its `name`. |
+| `description` | Yes | text, at most 2000 characters | What it says it is for. Empty if it doesn't say. |
+| `runsOnInstall` |  | text, at most 4000 characters | The command that the agent would run to install it. Operator shows it, and never installs such a package. |
+
+<!-- /fields -->
+
+### PackageContents
+
+A staged package, whole, so that it can be read before it is installed.
+
+<!-- fields: PackageContents -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `name` | Yes | text, at most 200 characters | Its name, as in the offer. |
+| `version` |  | text, at most 200 characters | The version by which the agent notices an update. |
+| `description` | Yes | text, at most 2000 characters | What it says it is for. Empty if it doesn't say. |
+| `files` | Yes | list of object (at most 1500 of them) | Everything in it. What its source adds to it counts as a file too. |
+| `files[].name` | Yes | text, at most 1000 characters | Its path inside the skill's folder, always with `/`. `SKILL.md` comes first. |
+| `files[].size` | Yes | whole number | Its size in bytes. |
+| `files[].unread` |  | `binary`, `outside`, `no-access`, `history` or `too-large` | Why its text isn't shown: it isn't text, it is a link that leads out of the skill's folder, it can't be read, it is where git keeps its history, or it is too large. |
+| `files[].text` | Yes | text or null | Its text. Null when `unread` says why not. |
+| `hash` | Yes | text, at most 100 characters | A hash of all of it, made in the same way as for an installed one. Empty for one that is too large to read whole, which Operator doesn't install. |
+| `runs` | Yes | list of [PackageRun](#packagerun) (at most 2000 of them) | Everything in it that can run. |
+| `parts` | Yes | list of [PackagePart](#packagepart) (at most 2000 of them) | Its skills, commands and agents. |
+| `brings` | Yes | list of text, at most 300 characters (at most 200 of them) | Other packages that the agent installs with it. Operator doesn't install one that has any. |
+| `downloads` |  | text, at most 500 characters | What else the agent fetches for it, which isn't among the files, in one sentence. |
+| `live` |  | `true` | Set it when the agent goes on reading it from the folder that it came from, so that a later change there counts at once. |
+| `updatesItself` | Yes | true or false | Whether the agent updates it without asking. |
+
+<!-- /fields -->
+
+### PackageRun
+
+One thing in a package that can run.
+
+<!-- fields: PackageRun -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `kind` | Yes | `hook`, `monitor`, `mod`, `mcp`, `lsp`, `program` or `workflow` | What makes it run: an event, the start of a session, the agent's own process, a server for tools, a server for a programming language, the agent by its name, or a workflow. |
+| `name` | Yes | text, at most 300 characters | When it runs or what it is called, such as `PostToolUse, Write`. |
+| `command` | Yes | text, at most 8000 characters | What runs: the command with its arguments, the address that is called, or the file. |
+| `file` | Yes | text, at most 1000 characters | The one of `files` that says so. |
+
+<!-- /fields -->
+
+### PackagePart
+
+A skill, a command or an agent in a package.
+
+<!-- fields: PackagePart -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `kind` | Yes | `skill`, `command` or `agent` | What it is to the agent. |
+| `name` | Yes | text, at most 300 characters | Its name. |
+| `file` | Yes | text, at most 1000 characters | The one of `files` that holds it. |
+
+<!-- /fields -->
+
+### InstalledPackage
+
+One that is installed.
+
+<!-- fields: InstalledPackage -->
+<!-- Written by `npm run docs:plugins` from core/contract/. Change that, not this part. -->
+
+| Field | Needed | What goes in it | What it is |
+|---|---|---|---|
+| `id` | Yes | text, at most 300 characters | What `packageCommand` takes as its `name`. |
+| `name` | Yes | text, at most 200 characters | Its name. |
+| `version` |  | text, at most 200 characters | Its version. |
+| `scope` | Yes | `user`, `project` or `other` | For every project, or for one. `other` is one that Operator only shows, such as an organisation's. |
+| `projectDir` |  | text | The full path of the project, if it only works in one. |
+| `enabled` | Yes | true or false | Whether it is switched on. |
+| `source` |  | text, at most 2000 characters | What `packageCommand` takes as its `source` to get it again. Leave it out when that isn't known, and then Operator can't look for updates. |
+| `hash` | Yes | text, at most 100 characters | The same hash as in PackageContents. |
+| `live` |  | `true` | The same as in PackageContents. |
+| `updatesItself` | Yes | true or false | The same as in PackageContents. |
 
 <!-- /fields -->

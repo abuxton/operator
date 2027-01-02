@@ -1,6 +1,6 @@
 # 25: Meet accessibility standards
 
-**Needs:** 24. **Spec:** sections 5.2, 5.4, 5.7, 5.11. **Issue:** #95. For the version after 0.1.0.
+**Needs:** 24. **Spec:** sections 5.2, 5.4, 5.7, 5.11. **Issue:** #95. In 0.1.1, apart from the try-out by a person.
 
 ## Outcome
 

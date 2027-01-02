@@ -2,7 +2,7 @@
   "name": "operator",
   "productName": "Operator",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "description": "A desktop app that shows what your coding agents are doing, drawn as falling code",
   "license": "MIT",

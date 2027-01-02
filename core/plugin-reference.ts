@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { pluginManifest, sessionAnnotation, sessionDetail, sessionRecord } from './contract'
+import { installedPackage, packageContents, packageOffer, packageRequest, packageStep, pluginManifest, sessionAnnotation, sessionDetail, sessionRecord, skillDef } from './contract'
 
 type Json = z.core.JSONSchema.JSONSchema
 
@@ -29,6 +29,7 @@ function form(schema: Json): string {
     }
     case 'object': return 'object'
     case 'boolean': return 'true or false'
+    case 'null': return 'null'
     case 'integer': return 'whole number'
     case 'number': return 'number'
     case 'string': {
@@ -71,7 +72,7 @@ export function tablesOf(schemas: z.ZodType[]): Map<string, Field[]> {
 }
 
 /** Everything a plugin writes or gives back. */
-export const pluginTables = () => tablesOf([pluginManifest, sessionRecord, sessionAnnotation, sessionDetail])
+export const pluginTables = () => tablesOf([pluginManifest, sessionRecord, sessionAnnotation, sessionDetail, skillDef, packageRequest, packageStep, packageOffer, packageContents, installedPackage])
 
 /** The fields without a description, by name. */
 export const undescribed = (tables: Map<string, Field[]>): string[] =>

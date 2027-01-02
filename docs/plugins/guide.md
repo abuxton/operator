@@ -53,7 +53,7 @@ From here on, change one thing at a time and keep it passing.
 |---|---|
 | `operator.plugin.json` | The facts, for Operator |
 | `README.md` | The explanation, for people |
-| `index.ts` | The entry: reads the settings and makes the platforms |
+| `index.ts` | The entry: reads the settings, makes the platforms and says where the agent's skills are |
 | `cli.ts` | One platform: `detect`, `scan` and the rest |
 | `parse.ts` | Turns one of the agent's files into data |
 | `__fixtures__/` | Invented sessions in the agent's own form |
@@ -178,6 +178,33 @@ The id comes from the window, so check it before you put it in a path.
 ### Carry on with a session
 
 `continueCommand` is one line for a terminal. The person copies it, and Operator never runs it. A session's name can come from anywhere, so a bad one must not be able to run something. Allow only letters, digits, `.`, `_` and `-`, not starting with `-`. Quote folders. If that isn't possible, leave the command out.
+
+### Skills
+
+Some agents load skills: folders with a `SKILL.md` that tells them how to do something. Find out in the agent's documentation which folders it looks in, for every project and in a project. Then name them in the order that counts, and `core/skill-folders.ts` does the rest:
+
+```ts
+agents: {
+  acme: skillsFrom(async (projectDirs) => [
+    { dir: path.join(dir, 'skills'), scope: 'user' },
+    ...(await Promise.all(projectDirs.map(projectFolders))).flat()
+      .map((projectDir) => ({ dir: path.join(projectDir, '.acme', 'skills'), scope: 'project' as const, projectDir })),
+  ]),
+},
+```
+
+`projectFolders` gives a project's folder and those above it, up to its repository. If the agent looks only in the folder itself, leave it out. `pluginSkills` finds those in the agent's own plugins. List only what the agent would load: not a plugin that is switched off, and nothing that is only on offer.
+
+- **Operator can install skills for it.** Look for the agent in the [list of `npx skills`](https://github.com/vercel-labs/skills/blob/main/docs/agents.md), and give its name as `"skillsId"` in the manifest. If it isn't there but reads `.agents/skills`, use `universal`. Otherwise leave it out. That is all it takes: Operator runs the tool.
+- **It has no skills.** Check its documentation, then give the agent `"noSkills": true` in the manifest.
+- **You can't find out where they are.** Leave both out. Operator then says that it doesn't know.
+- **Only one of its clients loads them.** Leave them out, and say so in that platform's `limits`.
+- **It passes over some**, such as the second of one name. List them, and say why in `notLoaded`. Leave that out when you aren't sure.
+- **Some are out of reach**, such as those in an account on the web. List what can be found, and say the rest in the `limits` of that platform.
+
+If people also install whole packages for the agent, such as plugins, with a command of its own, Operator can do that for them. Write the four methods from `packageCommand` on in the [reference](reference.md#packagecommandaction-request), name the program in `access.runs`, and give the agent's word for them as `packages`. The plugin only says what to run. Try it first with the agent's data in an empty folder, and look at what it writes: staging must not touch the person's own settings. `plugins/claude/lib/packages.ts` is a real one. Without such a command, leave all of it out.
+
+Each folder it reads goes in `access`. `describeAgentContract` in the test kit has the rules, and the template shows its use. The tests must not see the skills on your own computer either.
 
 ### Prompts and the log
 

@@ -1,5 +1,4 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { SessionLink } from '../../core/api'
 import type { Pressed } from '../../core/keys'
 import type { HelpPart, MenuCommand } from '../../core/menu'
 import type { RainLayout } from '../../core/rain-layout'
@@ -9,7 +8,7 @@ import { RainLayer } from '../rain/RainLayer'
 import { LookProvider } from '../theme/LookProvider'
 import { useAccessible, useReducedMotion } from '../theme/look'
 import { Announcer } from './Announcer'
-import { HelpContext, LinkContext, NavigationContext, RainLayoutContext, RefreshContext, ReplayContext, SectionContext } from './navigation-context'
+import { HelpContext, LinkContext, NavigationContext, RainLayoutContext, RefreshContext, ReplayContext, SectionContext, type ScreenLink, type SectionLink } from './navigation-context'
 import { createSaver } from './saver'
 import { ScreenBoundary } from './ScreenBoundary'
 import { SCREENS, type ScreenId } from './screens'
@@ -65,19 +64,18 @@ export function App({ initialSettings, platform, version }: {
   const [layout, setLayout] = useState<RainLayout | null>(null)
   const rainLayout = useMemo((): [RainLayout | null, (layout: RainLayout) => void] => [layout, setLayout], [layout])
 
-  const [link, setLink] = useState<SessionLink | null>(null)
+  const [link, setLink] = useState<ScreenLink | null>(null)
   const [section, setSection] = useState<{ id: string } | null>(null)
   const [refreshAsked, setRefreshAsked] = useState<object | null>(null)
-  const goTo = useCallback((screen: ScreenId, to?: SessionLink) => {
-    setLink(to ? { ...to } : null)
-    setSection(null)
+  const goTo = useCallback((screen: ScreenId, to?: ScreenLink | SectionLink) => {
+    setLink(to && !('section' in to) ? { ...to } : null)
+    setSection(to && 'section' in to ? { id: to.section } : null)
     setRefreshAsked(null)
     setCurrent(screen)
   }, [])
   const updates = useUpdates()
   const showVersion = useCallback(() => {
-    goTo('settings')
-    setSection({ id: 'about' })
+    goTo('settings', { section: 'about' })
   }, [goTo])
 
   const [helping, setHelping] = useState(false)
@@ -116,8 +114,7 @@ export function App({ initialSettings, platform, version }: {
     endBoot()
     switch (command.to) {
       case 'screen':
-        goTo(command.screen)
-        if (command.section) setSection({ id: command.section })
+        goTo(command.screen, command.section ? { section: command.section } : undefined)
         break
       case 'session':
         goTo('sessions', { key: command.key })

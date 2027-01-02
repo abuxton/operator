@@ -1,12 +1,16 @@
 import { createContext } from 'react'
-import type { SessionLink } from '../../core/api'
+import type { SessionLink, SkillLink } from '../../core/api'
 import type { RainLayout } from '../../core/rain-layout'
 import type { ScreenId } from './screens'
 
-/** Opens another screen. For SESSIONS, `link` also opens a session, at a part of its detail. */
-export const NavigationContext = createContext<(screen: ScreenId, link?: SessionLink) => void>(() => {})
-/** The session that SESSIONS was asked to open. A new object for each ask. */
-export const LinkContext = createContext<SessionLink | null>(null)
+/** A part of SETTINGS by its element id, or an agent's page in PLUGINS. */
+export interface SectionLink { section: string }
+export type ScreenLink = SessionLink | SkillLink
+
+/** Opens another screen. For SESSIONS, `link` also opens a session, at a part of its detail, or shows those that used a skill. For SKILLS it opens the skill. */
+export const NavigationContext = createContext<(screen: ScreenId, link?: ScreenLink | SectionLink) => void>(() => {})
+/** The session or skill that the screen was asked for. A new object for each ask. */
+export const LinkContext = createContext<ScreenLink | null>(null)
 /** The section that SETTINGS was asked to show, by element id, or the agent whose page PLUGINS was asked for. A new object for each ask. */
 export const SectionContext = createContext<{ id: string } | null>(null)
 /** The help panel. `controls` is its place for what the screen can be told to do, while it is open. */

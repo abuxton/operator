@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import {
-  description, logMessage, PLATFORM_RESULTS, PlatformError, unreadableMessage,
-  type PlatformArgs, type PlatformContribution, type PlatformMethod, type PlatformResult, type Port, type SettingValues,
+  AGENT_RESULTS, description, logMessage, PLATFORM_RESULTS, PlatformError, unreadableMessage,
+  type AgentArgs, type AgentMethod, type AgentResult, type PlatformArgs, type PlatformContribution, type PlatformMethod, type PlatformResult, type Port, type SettingValues,
 } from '../../core/contract'
 import type { LogLine, PluginStatus } from '../../core/plugins'
 import { systemNames } from '../../core/support'
@@ -35,6 +35,8 @@ export interface HostManager {
   recheck(platformId: string): Promise<void>
   status(): PluginStatus[]
   call<M extends PlatformMethod>(platformId: string, method: M, args: PlatformArgs<M>): Promise<PlatformResult<M>>
+  /** Needs the agent's package to run, and not that any of its platforms found something. */
+  callAgent<M extends AgentMethod>(agentId: string, method: M, args: AgentArgs<M>): Promise<AgentResult<M>>
   log(packageId: string, level: LogLine['level'], message: string): void
   onChange(listener: () => void): void
 }
@@ -44,7 +46,7 @@ const CRASH_WINDOW = 10 * 60_000
 const LOG_LINES = 200
 const EXIT_LIMIT = 1_000
 const timeLimit = (method: string) =>
-  (method === 'scan' || method === 'annotate' ? 60_000 : method === 'dispose' ? EXIT_LIMIT : 10_000)
+  (method === 'scan' || method === 'annotate' || method === 'listSkills' || method === 'listPackages' ? 60_000 : method === 'dispose' ? EXIT_LIMIT : 10_000)
 
 /** One life of a package's process. */
 interface Run {
@@ -71,6 +73,7 @@ interface Entry {
   timer?: ReturnType<typeof setTimeout>
   crashes: number[]
   error?: string
+  /** The optional methods of each agent and platform. */
   methods: Record<string, string[]>
   found: Map<string, PlatformResult<'detect'>>
   /** How many sessions each platform's latest scan skipped. */
@@ -177,7 +180,8 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
 
       const settings = Object.fromEntries(entry.platforms.map(({ id }) => [id, deps.settings(id)]))
       await call(entry, 'activate', [{ dataDir: deps.dataDir(entry.pkg.manifest.id), settings }], z.unknown())
-      entry.methods = (await call(entry, 'describe', [], description)).platforms
+      const { agents, platforms } = await call(entry, 'describe', [], description)
+      entry.methods = { ...agents, ...platforms }
       await Promise.all(runnable(entry).map(({ id }) => detect(entry, id)))
       if (entry.run !== run) return
       entry.phase = 'up'
@@ -288,8 +292,8 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
           enabled: !disabled.has(item.id), log: [...entry.log],
         }
         if (item.kind === 'agent') {
-          const state = disabled.has(item.id) ? 'disabled' : 'ready'
-          return { ...common, agent: item.id, sigil: item.sigil, icon: item.icon, glyphs: item.glyphs, state, methods: [], settings: [], values: {} }
+          const on = !disabled.has(item.id)
+          return { ...common, agent: item.id, sigil: item.sigil, icon: item.icon, glyphs: item.glyphs, state: on ? 'ready' : 'disabled', methods: (on && entry.methods[item.id]) || [], settings: [], values: {} }
         }
         return {
           ...common, agent: item.agent, surface: item.surface, ...platformState(entry, item),
@@ -303,6 +307,13 @@ export function createHostManager(deps: HostManagerDeps): HostManager {
       const { state, reason } = platformState(entry, platform)
       if (state !== 'ready') throw new Error(reason ?? `${platform.name} is not running`)
       return call(entry, method, [platformId, ...args], PLATFORM_RESULTS[method] as unknown as z.ZodType<PlatformResult<typeof method>>)
+    },
+    async callAgent(agentId, method, args) {
+      const entry = entries.find(({ pkg }) => pkg.manifest.contributes.some(({ kind, id }) => kind === 'agent' && id === agentId))
+      if (!entry) throw new Error(`There is no agent ${agentId}`)
+      if (disabled.has(agentId)) throw new Error(`${agentId} is switched off`)
+      if (entry.phase !== 'up') throw new Error(entry.error ?? `${agentId} is not running`)
+      return call(entry, method, [agentId, ...args], AGENT_RESULTS[method] as unknown as z.ZodType<AgentResult<typeof method>>)
     },
     log(packageId, level, message) {
       const entry = entries.find(({ pkg }) => pkg.manifest.id === packageId)
