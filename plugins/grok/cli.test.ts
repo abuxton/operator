@@ -91,6 +91,20 @@ describe('grok/cli', () => {
     expect(await only()).toMatchObject({ promptCount: 1, lastPrompt: 'Fix the cart' })
   })
 
+  it('says the same of a session that grows as of one that it reads from the beginning', async () => {
+    const events = [began(1), started(2, 'write'), finished(3, 'write'), started(4, 'ask_user_question'), finished(5, 'ask_user_question'), ended(6), began(7), started(8, 'grep')]
+    now(9)
+    const updates = [said(1, 'Fix '), said(1, 'the cart'), ...edited(3, 'cart.ts'), said(7, 'Now test it', 1)]
+    const followed = cli()
+    for (let many = 1; many <= events.length; many++) {
+      write(dir, { events: events.slice(0, many), updates: updates.slice(0, many) })
+      const anew = cli()
+      expect(await followed.scan()).toEqual(await anew.scan())
+      expect(await followed.detail(ID)).toEqual(await anew.detail(ID))
+    }
+    expect(await followed.scan()).toMatchObject([{ promptCount: 2, lastPrompt: 'Now test it', turn: 'working', doing: 'reading' }])
+  })
+
   it('tags a session without a screen', async () => {
     write(dir, { summary: summary({ session_kind: 'headless' }) })
     expect(await only()).toMatchObject({ where: 'terminal', badges: ['HEADLESS'] })

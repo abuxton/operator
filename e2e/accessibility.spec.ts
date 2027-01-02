@@ -100,11 +100,11 @@ test('in accessible mode a day is a large enough target, and the figures are bes
 test('screen readers hear of a waiting session, another screen and what a search found', async ({ launch }) => {
   const { page } = await launch(demo)
   await expect.poll(() => said(page)).toContain('is waiting for you.')
-  await page.getByRole('button', { name: 'HELP' }).focus()
+  await page.getByRole('button', { name: 'HELP', exact: true }).focus()
   await page.keyboard.press('2')
   await expect.poll(() => said(page)).toContain('SESSIONS opened.')
   // The sidebar stays, so the focus does too.
-  await expect(page.getByRole('button', { name: 'HELP' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'HELP', exact: true })).toBeFocused()
   await page.getByRole('searchbox', { name: 'Search' }).fill('login')
   await expect.poll(() => said(page)).toMatch(/\d+ of 24 sessions match\./)
   // What had the focus goes with its screen.

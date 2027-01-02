@@ -2,7 +2,9 @@
 // codex-rs/protocol/src/protocol.rs and codex-rs/rollout/src/policy.rs (read on 2026-12-28, and tried with 0.180.0).
 // There are two: `legacy`, with an event for each thing, and `paginated`, with `item_completed`. Every field is checked before use.
 import type { SessionDetail, SessionRecord, SessionUsage } from '../../../core/contract'
-import { forEachLine, type ForEachLine } from './files'
+import type { LineReader } from '../../../core/growing-files'
+import { isoTime } from '../../../core/session-files'
+import { localDay } from '../../../core/stats'
 
 type Json = Record<string, unknown>
 type Prompt = SessionDetail['userMessages'][number]
@@ -63,15 +65,6 @@ const object = (value: unknown): Json => (value && typeof value === 'object' && 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() ? value : undefined)
 const count = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : 0)
-const isoTime = (value: unknown): string | undefined => {
-  const time = typeof value === 'string' ? Date.parse(value) : NaN
-  return Number.isNaN(time) ? undefined : new Date(time).toISOString()
-}
-
-function localDay(iso: string): string {
-  const date = new Date(iso)
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
-}
 
 interface Tokens { input: number; cached: number; written: number; output: number }
 const tokensOf = (value: unknown): Tokens => {
@@ -85,8 +78,8 @@ const repositoryOf = (url?: string) => /[/:]([^/:@\s]+\/[^/:@\s]+?)(?:\.git)?\/?
 /** An MCP tool is called by a name and its server's, or by both in one. */
 const toolName = (namespace: unknown, name: string) => (text(namespace)?.startsWith('mcp__') ? `${(namespace as string).replace(/_+$/, '')}__${name}` : name)
 
-/** Reads a session's file in one pass. Undefined when it isn't in a form we know, and null when the read failed part-way. */
-export async function parseRollout(file: string, readLines: ForEachLine = forEachLine): Promise<Rollout | undefined | null> {
+/** Takes in a session's file line by line. Undefined while it isn't in a form we know. */
+export function readRollout(): LineReader<Rollout | undefined> {
   let id: string | undefined
   let parsed: Rollout | undefined
   const models = new Set<string>()
@@ -140,10 +133,10 @@ export async function parseRollout(file: string, readLines: ForEachLine = forEac
     compactedNow = []
   }
 
-  const complete = await readLines(file, (line) => {
-    if (!INTERESTING.some((type) => line.includes(type))) return
+  const line = (content: string) => {
+    if (!INTERESTING.some((type) => content.includes(type))) return
     let entry: Json
-    try { entry = object(JSON.parse(line)) } catch { return }
+    try { entry = object(JSON.parse(content)) } catch { return }
     const data = object(entry.payload)
     const at = isoTime(entry.timestamp) ?? parsed?.startedAt
     if (!at) return
@@ -273,18 +266,22 @@ export async function parseRollout(file: string, readLines: ForEachLine = forEac
         }
       }
     }
-  })
-  if (!complete) return null
-  if (!parsed) return undefined
+  }
 
-  const waiting = [...pending.values()]
-  if (parsed.turn === 'working') {
-    if (waiting.includes(QUESTION)) parsed.turn = 'waiting'
-    else parsed.doing = waiting.length ? DOING[waiting.at(-1)!] ?? 'tool' : 'thinking'
+  const result = (): Rollout | undefined => {
+    if (!parsed) return undefined
+    const waiting = [...pending.values()]
+    const isWaiting = parsed.turn === 'working' && waiting.includes(QUESTION)
+    for (const prompt of parsed.prompts) if (prompt.model) models.add(prompt.model)
+    return {
+      ...parsed, prompts: [...parsed.prompts], samples: [...parsed.samples], skills: { ...parsed.skills },
+      // These can still change as more lines come in.
+      compactions: parsed.compactions.map((each) => ({ ...each })), byModel: [...byModel.values()].map((each) => ({ ...each })),
+      models: [...models], toolsUsed: [...toolsUsed], files: [...files], daily: [...days].map(([date, tokens]) => ({ date, ...tokens })),
+      turn: isWaiting ? 'waiting' : parsed.turn,
+      doing: parsed.turn !== 'working' || isWaiting ? undefined : waiting.length ? DOING[waiting.at(-1)!] ?? 'tool' : 'thinking',
+    }
   }
-  for (const prompt of parsed.prompts) if (prompt.model) models.add(prompt.model)
-  return {
-    ...parsed, models: [...models], toolsUsed: [...toolsUsed], files: [...files], byModel: [...byModel.values()],
-    daily: [...days].map(([date, tokens]) => ({ date, ...tokens })),
-  }
+
+  return { line, result }
 }
