@@ -42,8 +42,14 @@ async function openFile(file: string): Promise<void> {
   if (await shell.openPath(file)) shell.showItemInFolder(file)
 }
 
-/** A window that closes loses its page first. Showing it then can end the app, and sending it something throws. */
-const isOpen = (window: BrowserWindow) => !window.isDestroyed() && !window.webContents.isDestroyed()
+/** Windows that have begun to close. Nothing here stops one that has. */
+const closing = new WeakSet<BrowserWindow>()
+
+/**
+ * A window that closes loses its page first. Showing it then can end the app, and sending it something throws.
+ * Just before that, its page would still take a command, and then go with it.
+ */
+const isOpen = (window: BrowserWindow) => !window.isDestroyed() && !closing.has(window) && !window.webContents.isDestroyed()
 
 /** Shows the main window, opening it if it was closed. A new one shows itself once it has drawn something. */
 function front(): void {
@@ -219,6 +225,7 @@ async function start(): Promise<void> {
   open = () => {
     const opened = win = createWindow(settings.get)
     walls.watch(opened)
+    opened.on('close', () => closing.add(opened))
     opened.on('closed', () => {
       // Another can have opened meanwhile.
       if (win !== opened) return
@@ -251,7 +258,7 @@ async function start(): Promise<void> {
   plugins.start()
   updates.start()
   rabbit.start()
-  app.on('activate', () => { if (!win) open?.() })
+  app.on('activate', () => { if (!win || !isOpen(win)) open?.() })
 }
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })

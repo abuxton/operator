@@ -4,11 +4,13 @@
 
 ## Outcome
 
-More surprises for people who know the film, beside the phrase that rains equipment (15.8): a pair of fuses that change how much you see and come back for an update, a white rabbit worth following, and a way out.
+More surprises for people who know the film, beside the phrase that rains equipment (15.8): a white rabbit worth following, and a way out. The red and the blue pill wait for a later stage.
 
 ## Approach
 
 Each one is a nod, not a copy. The repo is public and the film is copyrighted, so the drawings, movement and words are ours, and no egg restages a scene. Each also does something useful, so they stay fun after the first time. They use the rain engine and the ASCII kit as they are.
+
+Sounds: a recipe goes in `src/sound/recipes.ts`, and `play` comes from `SoundContext` in `src/sound/useSound.ts`.
 
 ## Out of scope
 
@@ -24,25 +26,9 @@ Moved to ticket 15, job 15.8: adam wants it in the skills search (2027-01-01).
 
 ## Job 17.2: Two fuses
 
-**Files:** `src/eggs/Fuses.tsx` and test, `core/sample-sessions.ts`, `src/screens/Rain/`
+Not built as an easter egg. adam, 2027-01-02: the red and the blue pill are left for the stage in which Operator sends out agents (issue #125) **[adam]**. What each one does there is for the plan of that stage. The plan for the two views, every detail or a calm rain of sample data, is in this file's history.
 
-**Build**
-- Two small glass fuses with the rain's controls, at the top of the help (job 24.5), our own design, one amber and one violet. adam asked for a red and a blue pill. Those are a prop from the film, so this keeps the choice between two views and gives it its own look. They are a pair of toggle buttons named FULL DETAIL and CALM. Neither is on at first.
-- Amber, FULL DETAIL: every stream shows its label and every group its panel text, all at once.
-- Violet, CALM: a slow, dim rain of about 12 made-up sessions replaces the real ones on RAIN. They come from a small fixed set in `core/sample-sessions.ts`, because the `demo` plugin is left out of release builds. Agents still run and are still read, and other screens stay real.
-- The panel below the rain says CALM · SAMPLE DATA for as long as it is on, also while a session is being read and with the help closed, and its token count is hidden, so nobody takes it for the real thing. Opening a sample stream explains what it is and offers a way back.
-- A real error, or a plugin that goes stale, still shows in CALM.
-- Pressing the one that is on goes back to normal. The choice lasts until the app closes.
-- Neither uses the error or warning colour, and each fuse has its name as text, so colour is never the only sign.
-
-**Tests**
-- Only one is on at a time, and both can be off.
-- In CALM no real session title is on RAIN, no sample session appears in SESSIONS, TOKENS or ACTIVITY, and a failing plugin still shows its message.
-- After a restart, CALM is off.
-- Both work by keyboard and have `aria-pressed`.
-- With 60 sessions, FULL DETAIL has no overlapping labels: those that don't fit are left out.
-
-**Done when:** tests pass, and both stay under the frame budget with 20 sessions.
+The look planned here still holds: two small glass fuses of our own design, amber and violet, because the pills are a prop from the film. Each has its name as text.
 
 ## Job 17.3: White rabbit
 
@@ -73,7 +59,7 @@ Job 5.8 builds the rabbit itself: one white character, for a session that is wai
 
 **Needs:** 17.2. **Files:** `src/eggs/Fuses.tsx`, `src/screens/Settings/{About,UpdateChoice}.tsx` and tests
 
-adam's, from a comment on the ticket (2027-01-01): updating should bring up the two pills, one to upgrade and one to stay. It uses the amber and violet fuses of 17.2 for the same reason as there. Not built before adam says so.
+adam's, from a comment on the ticket (2027-01-01): updating should bring up the two pills, one to upgrade and one to stay. It uses the amber and violet fuses of 17.2 for the same reason as there. It waits with 17.2 for issue #125, because it needs the same fuses.
 
 **Build**
 - It shows only when there is a newer version, and only after the person presses UPDATE in About, or the version notice in the sidebar. It never appears by itself.
@@ -116,4 +102,4 @@ adam's, from the same comment: "Operator, I need an out" plays the sound of a ph
 
 ## Task 17.4: Find them (person)
 
-Try both fuses, ask for an out, and leave the app open until the rabbit comes. Is each one still fun the third time? Is once every 20 minutes too often?
+Ask for an out, once that is built, and leave the app open until the rabbit comes. Is each one still fun the third time? Is once every 20 minutes too often?
